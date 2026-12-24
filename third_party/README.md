@@ -22,3 +22,19 @@ each time it is replaced.
 The zip also contains `libmpv.dll.a` (MinGW import library, unused: we load
 the DLL through a function table), the `include/mpv` headers, and two
 libbluray `.jar` files that are not shipped.
+
+## planets
+
+`third_party/planets` holds seven pictures from Solar System Scope, https://www.solarsystemscope.com/textures/, downloaded
+2026-12-24 from `/textures/download/` under the names below. License: CC BY 4.0, with credit to Solar System Scope
+(INOVE). They are based on NASA data. Nothing that is shipped uses them yet; `docs/solar-system.md` says what they are for.
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `8k_earth_clouds.jpg` | 11,619,184 bytes | `c792eca228989d36ebb45d3ea6ff1198be5e21a25d70d2fbcb2124ffd14ba7f5` |
+| `8k_earth_daymap.jpg` | 4,565,076 bytes | `88ab060b6e7d241cfc590c69f528fab2b3247b738d40124cb590999a6fe44abc` |
+| `8k_jupiter.jpg` | 3,080,980 bytes | `0bd844bf20822c4e3e80882b077859833c0dac44c7e4e1e0cd63d1b1b6d43085` |
+| `8k_mars.jpg` | 8,396,951 bytes | `4cc52149924abc6ae507d63032f994e1d42a55cb82c09e002d1a567ff66c23ee` |
+| `8k_moon.jpg` | 15,030,356 bytes | `d1875bcec83588ca25e4802e576f6bb9f88b39e1e403cb41ff55867419c54796` |
+| `8k_saturn.jpg` | 1,098,204 bytes | `0d39a4a490c87c3edabe00a3881a29bb3418364178c79c534fe0986e97e09853` |
+| `8k_saturn_ring_alpha.png` | 64,790 bytes | `f1f826933c9ff87d64ecf0518d6256b8ed990b003722794f67e96e3d2b876ae4` |

@@ -3,6 +3,7 @@
 /.vs/
 /target/
 /third_party/libmpv/
+/third_party/planets/
 __pycache__/
 
 /*Setup.exe

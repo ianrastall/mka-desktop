@@ -1,5 +1,9 @@
 # The solar system, for the Metallica Mix and the player
 
+**Shelved by Ian on 2026-12-24**, together with the Metallica Mix, so that the Beastie Boys mix can be redone first.
+
+Step 1 of the order of work below is half done. The code is in the Git stash "Real planet surfaces in Space-time" and has never been drawn or tested: `surface.gdshader` and `saturn_rings.gdshader`, the switch to them in `space_time.gd`, `tools/make_surfaces.py` and the pictures it makes. `git stash apply` brings it back; next come stills, the ride tests and the frame times. The originals are in `third_party/planets`, which Git ignores; `third_party/README.md` lists them. The canvas on `main` and the installed player are unchanged.
+
 2026-12-24. Status: a plan, drawn from Ian's research (`Solar System Gravity Map Modeling.docx`). Ian's decisions are marked **Decided**. The rest is *proposed*.
 
 **Decided**
