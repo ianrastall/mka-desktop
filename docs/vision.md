@@ -87,7 +87,7 @@ The video did not store guitar and synth as separate instruments: they share one
 Decided by Ian on 2026-12-23: at least five new wireframe maps to use as canvases, on top of Tube City. Planning them comes before making them.
 
 1. **Plan.** Drafted: eight canvases in [canvases.md](canvases.md), drawn and moving in `Canvases.html`. Two are Ian's: a massive being skating on space-time, and a jet in the clouds. Ian chooses which to build, starting with Space-time.
-2. **Test.** Godot inside the player's window, with one simple canvas (open question 1).
+2. **Test.** Done on 2026-12-24 with Space-time: it works (`experiments/godot-window`).
 3. **Make.** One at a time. Each plays the same map as Tube City without changes to the map, and is judged on a whole song.
 
 *Proposed:* the canvases differ in kind, not only in color or outline. The rules below apply to all of them, and lighting a canvas in sections matters as much as its shape.
@@ -114,6 +114,7 @@ Ian's verdicts over the two days, with later ones replacing earlier ones. They a
 4. Never sway back and forth. Slide one way and keep going. Spin only when the song calls for it, and gradually.
 5. A lyric that names a movement makes the ride move that way ("round and round").
 6. No stretch may go static. A long song needs new speed, height and movement in its last third.
+7. The camera does the moves: in a 360 the whole view turns. There is never a small figure doing it in front of us (Ian, 2026-12-24).
 
 ### Light and color
 
@@ -160,8 +161,8 @@ Lessons for lyrics:
 
 ## Open questions
 
-1. **Godot inside the player.** Godot is written in C++, and its extension interface, GDExtension, is a C interface, so it suits this structure. *Proposed:* write the canvases themselves in GDScript and shaders, which an LLM can change without a compile step. How Godot plugs in is not settled. *Proposed:* run the canvas inside the player's window, following the clock in the Rust core. This needs a small test of embedding, timing and speed before anything is built on it, and it is an exception to the Titania standard (`titania-exceptions.md`).
-2. **Real time.** The video rendered each frame offline with eight moments of motion blur. The same look has not been measured live.
+1. **Godot inside the player.** Answered on 2026-12-24. The canvases are written in GDScript and shaders, which an LLM can change without a compile step, and run as a program of their own that draws inside the player's window and follows the player's clock. How, and what it costs: `experiments/godot-window/README.md`. The exception is in `titania-exceptions.md`.
+2. **Real time.** Space-time runs live at 60 frames a second, without motion blur. The video rendered each frame offline with eight moments of blur; that look has not been measured live.
 3. **The five new canvases.** Space-time is first and is built. Which others from [canvases.md](canvases.md), and in what order?
 4. **Files without cues.** *Proposed:* play them normally with a simple picture, and offer to make cues with the second program.
 

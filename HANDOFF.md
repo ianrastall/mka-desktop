@@ -1,6 +1,6 @@
 # MKA Desktop, second version
 
-2026-12-23: the first version's code was cleared for a fresh start. [The vision](docs/vision.md) says what the second version is, the rules it follows and what is still open. The player itself is not started. The first canvas is. The program that makes the cue data is `D:\titania\mka-studio`.
+2026-12-23: the first version's code was cleared for a fresh start. [The vision](docs/vision.md) says what the second version is, the rules it follows and what is still open. The player itself is not started: it comes next. The first canvas is built, and drawing it inside a Qt window is tested. The program that makes the cue data is `D:\titania\mka-studio`.
 
 ## Canvases
 
@@ -8,7 +8,8 @@ Space-time runs in Godot 4.8, in `canvases/`, whose `README.md` says how to run 
 
 - It also rides the whole of Xanadu (10:40), from the events recorded for the second Rush film. `canvases/tools/map_from_film.py` makes that song folder in `build/xanadu`; the sound and the map stay out of Git. `Space-time Xanadu.mp4` in this folder is the ride filmed. Maps made by MKA Studio are still to come.
 - The Xanadu map holds 2,308 notes, 1,512 drum hits and 45 big moments, and 94% of the 708 clear events that a separate listener found from 1:52 on.
-- It runs in a window of its own. Showing it inside the player is not tested (open question 1 in the vision).
+- It also runs inside a Qt window, tested in `experiments/godot-window`: 60 frames a second, within 10 ms of the song on the screen. That folder's `README.md` has the numbers, how it works and what the player must still take care of.
+- Ian said yes to the Xanadu ride on 2026-12-24. Seven of its 28 tricks turn only the board and not the view: at 1:26, 2:30, 3:36, 5:07, 6:40, 7:16 and 8:44.
 - Of 330 Xanadu notes measured, 314 change the picture. Most of the rest fall in a trick, when the view is turned away.
 - In Xanadu, outside big moments and tricks, 0.4% of frames change the brightness of more than a quarter of the picture. The three strongest were looked at: they are notes landing and lines passing, not flashes.
 - In Xanadu the solo and the choruses are the brightest parts and the opening the darkest. The quiet parts in the wells are still about as light as the verses.

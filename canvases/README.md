@@ -14,15 +14,18 @@ godot --path canvases
 
 Space pauses, the left and right arrows move five seconds, F fills the screen and Escape closes. After `--`, `--song=FOLDER` plays another folder with a `map.json` and a `song.wav`, `--at=SECONDS` starts later, and `--measure=15` runs through the song in 15 s and prints how long frames take.
 
+`host.tscn` is what the player starts: it draws in a window the player gives it and takes commands from its input. `host.gd` lists them, and `experiments/godot-window` shows it at work. An exported canvas program opens it by itself.
+
 ## Test
 
 ```powershell
+uv run --offline --no-project python canvases/tests/test_host.py GODOT D:/titania/mka-desktop/build/test-song
 godot --headless --path canvases -s res://tests/test_space_time.gd
 godot --path canvases --resolution 640x360 -s res://tests/measure_notes.gd
 godot --path canvases --disable-vsync --resolution 512x288 -s res://tests/measure_flashes.gd -- D:/titania/mka-desktop/build/xanadu 0 160
 ```
 
-The first rides four maps and fails on a jump, a sudden turn or a dip under the sheet. The second counts how much of the picture each note changes. After `--` it takes a song folder, the note to start from and how many to step over. The third draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
+The first line checks the commands and the clock of `host.tscn`, without a window; `GODOT` is the path of Godot itself, not of its console version. The second rides four maps and fails on a jump, a sudden turn or a dip under the sheet. The third counts how much of the picture each note changes. After `--` it takes a song folder, the note to start from and how many to step over. The last draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
 
 ## Parts
 
@@ -30,6 +33,7 @@ The first rides four maps and fails on a jump, a sudden turn or a dip under the 
 | --- | --- |
 | `song_map.gd` | Reads a map. Every canvas gets the same one. |
 | `main.gd` | A stand that plays a song and shows a canvas. It is not the player. |
+| `host.gd` | Shows a canvas inside the player's window and follows the player's clock |
 | `space_time/ride.gd` | The default score: speed, tricks, the bowl and the string, worked out from any map |
 | `space_time/land.gd`, `sheet.gdshader` | The shape of the sheet. Both hold the same sums; change them together. |
 | `space_time/space_time.gd` | Builds the place once, then draws any moment |

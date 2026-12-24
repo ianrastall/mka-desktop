@@ -1,0 +1,10 @@
+# A test, not the player: a Qt window with a Godot canvas inside it. See README.md.
+cmake_minimum_required(VERSION 3.28)
+project(GodotWindow LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+find_package(Qt6 6.12 REQUIRED COMPONENTS Widgets)
+qt_standard_project_setup()
+qt_add_executable(godot_window main.cpp)
+target_compile_options(godot_window PRIVATE /W4 /utf-8 /permissive- /Zc:__cplusplus)
+target_link_libraries(godot_window PRIVATE Qt6::Widgets user32 gdi32)

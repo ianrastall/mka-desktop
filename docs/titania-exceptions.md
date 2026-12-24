@@ -1,4 +1,4 @@
 # Titania exceptions
 
 - Audio decoding and device output use an app-local LGPL libmpv DLL loaded by the Rust core. Carried over from the first version.
-- **Proposed:** Godot draws the canvases. The first one, `canvases/space_time`, is written in GDScript and shaders and runs outside the player. The shell, view models and core stay C++, Qt and Rust. How Godot is embedded, and what it costs, must be tested and recorded here before anything is built on it.
+- Godot 4.8 draws the canvases, written in GDScript and shaders. The shell, view models and core stay C++, Qt and Rust. The canvases are a separate program that draws in a child window of the player and is told the time over its input, which departs from `stack.md` §1 (one process, no message passing) for the picture alone. Tested on 2026-12-24 in `experiments/godot-window`: 60 frames a second without a miss, the picture within 10 ms of the song on the screen, and a canvas that crashes leaves the player running. It adds about 28 MB to the installer.

@@ -50,6 +50,6 @@ The skateboard and the nose of the jet are there because the idea is a point of 
 
 ## Order of work
 
-1. Space-time. **Built and running on a made-up song.** Ian has yet to judge it.
-2. Test Godot inside the player with it.
+1. Space-time. **Built**, and ridden through all of Xanadu. Ian said yes to it on 2026-12-24.
+2. Test Godot inside the player with it. **Done:** `experiments/godot-window`.
 3. Build the others one at a time, each judged on a whole song.
