@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canvases</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b0d10; color: #e8eaed; font: 16px/1.45 "Segoe UI", system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #stage { position: relative; flex: 1 1 auto; min-height: 240px; background: #000; overflow: hidden; }
+  #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #about { padding: 12px 20px 0; }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; }
+  #about p { margin: 2px 0 0; max-width: 100ch; color: #c3c8ce; }
+  #song { display: flex; align-items: center; gap: 8px; padding: 12px 20px; }
+  button { font: inherit; color: inherit; background: #1d2126; border: 1px solid #3a4048; border-radius: 4px; cursor: pointer; }
+  button:hover { background: #2a2f36; }
+  button:focus-visible, #bar:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+  #song button { padding: 5px 14px; min-width: 96px; }
+  #bar { position: relative; flex: 1; height: 32px; display: flex; cursor: pointer; border-radius: 4px; overflow: hidden; }
+  #bar span { display: flex; align-items: center; padding-left: 8px; font-size: 13px; overflow: hidden; white-space: nowrap; border-right: 1px solid #0b0d10; }
+  #head { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; }
+  #list { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; padding: 0 20px 16px; }
+  #list button { padding: 0; overflow: hidden; text-align: left; }
+  #list button[aria-pressed="true"] { border-color: #fff; background: #30363e; }
+  #list canvas { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+  #list span { display: block; padding: 4px 8px 6px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 800px) { #list { grid-template-columns: repeat(4, minmax(0, 1fr)); } #about p { font-size: 14px; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="gl"></canvas></div>
+<div id="about"><h1 id="name"></h1><p id="what"></p></div>
+<div id="song">
+  <button id="play">Pause</button>
+  <button id="sound">Sound on</button>
+  <div id="bar" role="slider" tabindex="0" aria-label="Place in the test tune" aria-valuemin="0" aria-valuemax="48" aria-valuenow="0"><div id="head"></div></div>
+</div>
+<div id="list"></div>
+<script>
+'use strict';
+// Sketches of the canvases planned in docs/canvases.md. Every sketch is a function of the time in
+// the same test tune, as a canvas in the player will be a function of the time in a song's map.
+
+// ---------------------------------------------------------------- the map of the test tune
+const BAR = 2, BARS = 24, LEN = BAR * BARS;
+const SECTIONS = [
+  { name: 'Quiet', from: 0, kind: 0 }, { name: 'Verse', from: 4, kind: 1 }, { name: 'Fill', from: 10, kind: 2 },
+  { name: 'Loud', from: 12, kind: 3 }, { name: 'Quiet', from: 20, kind: 0 }];
+const SPEED = [6, 11, 14, 25], LEVEL = [0.46, 0.68, 0.56, 1];
+const BIG = [12, 16];            // Bars that begin with a big moment.
+const events = [], voice = [];
+{
+  const add = (bar, beat, kind, pitch = 0, power = 1) => events.push({ t: bar * BAR + beat * 0.5, kind, pitch, power });
+  const riff = [0, 3, 5, 3, 7, 5, 3, 2], high = [5, 7, 4, 7, 6, 4, 3, 1];
+  for (let b = 0; b < BARS; b++) {
+    if (b < 4 || b >= 20) { add(b, 0, 'note', b % 4, 0.6); add(b, 1.5, 'note', 3 + b % 3, 0.5); add(b, 3, 'note', 5 + b % 2, 0.5); }
+    else if (b < 10) {
+      add(b, 0, 'kick'); add(b, 2, 'kick'); add(b, 1, 'snare'); add(b, 3, 'snare');
+      for (const i of [0, 3, 4, 6]) add(b, i / 2, 'note', riff[(i + b) % 8], 0.75);
+    } else if (b < 12) {
+      for (let i = 0; i < 4; i++) add(b, i, 'kick');
+      if (b === 10) for (let i = 0; i < 8; i += 2) add(b, i / 2, 'note', i, 0.8);
+      else for (let i = 0; i < 16; i++) add(b, i / 4, 'fill', i / 2, 0.5 + i / 32);
+    } else {
+      for (const i of [0, 1.5, 2]) add(b, i, 'kick');
+      add(b, 1, 'snare'); add(b, 3, 'snare');
+      for (let i = 0; i < 8; i++) add(b, i / 2, 'note', (b % 2 ? high : riff)[i], 1);
+      if (BIG.includes(b)) add(b, 0, 'big');
+    }
+  }
+  for (const [a, b] of [[4.5, 5.7], [6.5, 7.7], [8.5, 9.8], [12.25, 13.7], [14.25, 15.6], [16.25, 17.7], [18.25, 19.8]]) voice.push([a * BAR, b * BAR]);
+  events.sort((a, b) => a.t - b.t);
+}
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const mix = (a, b, k) => a + (b - a) * k;
+const mod = (a, n) => ((a % n) + n) % n;
+const hash = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+
+// A value that is held through each section and changes just before the next one begins.
+function held(values, T) {
+  const t = mod(T, LEN); let v = values[0];
+  for (let i = 1; i < SECTIONS.length; i++) {
+    const at = SECTIONS[i].from * BAR;
+    v = mix(v, values[SECTIONS[i].kind], smooth((t - at + 0.7) / 0.9));
+  }
+  return v;
+}
+const STEP = 1 / 60, way = new Float64Array(LEN / STEP + 2);
+for (let i = 1; i < way.length; i++) way[i] = way[i - 1] + held(SPEED, (i - 0.5) * STEP) * STEP;
+const LAP = way[LEN / STEP];
+function far(T) {                // How far the ride has come at a time.
+  const lap = Math.floor(T / LEN), x = (T - lap * LEN) / STEP, i = Math.floor(x);
+  return lap * LAP + mix(way[i], way[i + 1], x - i);
+}
+function* cues(from, to, kinds) {
+  for (let lap = Math.floor(from / LEN); lap <= Math.floor(to / LEN); lap++)
+    for (const e of events) {
+      const t = e.t + lap * LEN;
+      if (t >= from && t < to && (!kinds || kinds.includes(e.kind))) yield { ...e, t, n: Math.round(t * 8) };
+    }
+}
+function singing(T) {
+  const t = mod(T, LEN); let v = 0;
+  for (const [a, b] of voice) v = Math.max(v, smooth((t - a) / 0.25) * smooth((b - t) / 0.5));
+  return v;
+}
+const glow = (T, t, fade) => T < t ? 0 : Math.min(1, (T - t) / 0.03) * Math.exp(-(T - t) / fade);
+
+// ---------------------------------------------------------------- vectors
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const turn = (v, axis, r) => { const c = Math.cos(r), s = Math.sin(r), d = dot(axis, v) * (1 - c), x = cross(axis, v); return [v[0] * c + x[0] * s + axis[0] * d, v[1] * c + x[1] * s + axis[1] * d, v[2] * c + x[2] * s + axis[2] * d]; };
+const tint = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+const blend = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
+const WHITE = [1, 0.97, 0.9];
+
+// ---------------------------------------------------------------- drawing
+const view = document.getElementById('gl');
+const gl = view.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
+const MAXSEG = 60000, MAXTRI = 60000;
+const segs = new Float32Array(MAXSEG * 10), tris = new Float32Array(MAXTRI * 6);
+let ns = 0, nt = 0;
+function line(a, b, c, w = 0.04) {
+  if (ns >= MAXSEG || c[0] + c[1] + c[2] < 0.006) return;
+  const i = ns++ * 10;
+  segs[i] = a[0]; segs[i + 1] = a[1]; segs[i + 2] = a[2]; segs[i + 3] = b[0]; segs[i + 4] = b[1]; segs[i + 5] = b[2];
+  segs[i + 6] = c[0]; segs[i + 7] = c[1]; segs[i + 8] = c[2]; segs[i + 9] = w;
+}
+function corner(p, c) { if (nt >= MAXTRI) return; const i = nt++ * 6; tris[i] = p[0]; tris[i + 1] = p[1]; tris[i + 2] = p[2]; tris[i + 3] = c[0]; tris[i + 4] = c[1]; tris[i + 5] = c[2]; }
+function face(points, c) {
+  if (c[0] + c[1] + c[2] < 0.006) return;
+  for (let i = 2; i < points.length; i++) { corner(points[0], c); corner(points[i - 1], c); corner(points[i], c); }
+}
+function loop(points, c, w) { for (let i = 0; i < points.length; i++) line(points[i], points[(i + 1) % points.length], c, w); }
+
+let program = null;
+if (gl) {
+  const make = (vs, fs) => {
+    const p = gl.createProgram();
+    for (const [type, text] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const s = gl.createShader(type); gl.shaderSource(s, '#version 300 es\nprecision highp float;\n' + text); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      gl.attachShader(p, s);
+    }
+    gl.linkProgram(p);
+    const at = {}; for (const n of ['V', 'P', 'size', 'fog']) at[n] = gl.getUniformLocation(p, n);
+    return { p, at };
+  };
+  const strips = make(`
+    layout(location=0) in vec2 q; layout(location=1) in vec3 a; layout(location=2) in vec3 b; layout(location=3) in vec4 c;
+    uniform mat4 V; uniform vec2 P, size; uniform float fog; out vec3 col; out float side; flat out float core;
+    void main() {
+      vec3 A = (V * vec4(a, 1.)).xyz, B = (V * vec4(b, 1.)).xyz; const float n = -.15;
+      if (A.z > n && B.z > n) { gl_Position = vec4(2., 2., 2., 1.); col = vec3(0.); side = 0.; core = 1.; return; }
+      if (A.z > n) A = mix(B, A, (n - B.z) / (A.z - B.z)); else if (B.z > n) B = mix(A, B, (n - A.z) / (B.z - A.z));
+      vec3 M = mix(A, B, q.x); vec2 sa = A.xy * P / -A.z, sb = B.xy * P / -B.z;
+      vec2 d = (sb - sa) * size; d = length(d) < 1e-4 ? vec2(1., 0.) : normalize(d);
+      float w = c.w * P.y * size.y * .5 / -M.z, least = size.y / 900., thin = clamp(w / least, .3, 1.); w = clamp(w, least, size.y * .02);
+      float reach = w * 1.2 + size.y * .006; core = w / reach; side = q.y;
+      vec2 s = mix(sa, sb, q.x) + vec2(-d.y, d.x) * q.y * reach * 2. / size;
+      float far = length(M) / fog; col = c.rgb * thin * exp(-far * far) * smoothstep(.1, 1., -M.z);
+      gl_Position = vec4(s, 0., 1.);
+    }`, `
+    in vec3 col; in float side; flat in float core; out vec4 o;
+    void main() { float d = abs(side), k = 1. - smoothstep(core * .5, core, d), h = 1. - d; o = vec4(col * (k + h * h * .22), 1.); }`);
+  const fills = make(`
+    layout(location=0) in vec3 a; layout(location=1) in vec3 c; uniform mat4 V; uniform vec2 P; uniform float fog; out vec3 col;
+    void main() { vec4 p = V * vec4(a, 1.); float far = length(p.xyz) / fog; col = c * exp(-far * far); gl_Position = vec4(p.xy * P, -p.z * .999 - .2, -p.z); }`, `
+    in vec3 col; out vec4 o; void main() { o = vec4(col, 1.); }`);
+  const quad = gl.createBuffer(), sb = gl.createBuffer(), tb = gl.createBuffer(), va = gl.createVertexArray(), vb = gl.createVertexArray();
+  gl.bindVertexArray(va);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferData(gl.ARRAY_BUFFER, segs.byteLength, gl.DYNAMIC_DRAW);
+  [[1, 3, 0], [2, 3, 12], [3, 4, 24]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); gl.vertexAttribDivisor(i, 1); });
+  gl.bindVertexArray(vb);
+  gl.bindBuffer(gl.ARRAY_BUFFER, tb); gl.bufferData(gl.ARRAY_BUFFER, tris.byteLength, gl.DYNAMIC_DRAW);
+  [[0, 3, 0], [1, 3, 12]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 24, o); });
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.disable(gl.DEPTH_TEST);
+  program = (cam, w, h) => {
+    const f = unit(cam.look), r = unit(cross(f, cam.up || [0, 1, 0])), u = cross(r, f), e = cam.eye;
+    const V = [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, e), -dot(u, e), dot(f, e), 1];
+    const k = 1 / Math.tan((cam.fov || 75) * Math.PI / 360);
+    gl.viewport(0, 0, w, h); const b = cam.sky || [0, 0, 0]; gl.clearColor(b[0], b[1], b[2], 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    for (const s of [fills, strips]) {
+      gl.useProgram(s.p); gl.uniformMatrix4fv(s.at.V, false, V); gl.uniform2f(s.at.P, k * h / w, k); gl.uniform1f(s.at.fog, cam.fog || 80);
+      if (s.at.size) gl.uniform2f(s.at.size, w, h);
+    }
+    gl.useProgram(fills.p); gl.bindVertexArray(vb); gl.bindBuffer(gl.ARRAY_BUFFER, tb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, tris, 0, nt * 6); gl.drawArrays(gl.TRIANGLES, 0, nt);
+    gl.useProgram(strips.p); gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, segs, 0, ns * 10); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ns);
+  };
+}
+
+// The light of a big moment starts 1.15 s before it, far away, and arrives on it.
+function arriving(T, reach) {
+  for (const e of cues(T - 0.5, T + 1.15, ['big'])) return { at: Math.max(0, (e.t - T) / 1.15) * reach, power: T < e.t ? 1 : 1 - (T - e.t) / 0.5 };
+  return null;
+}
+const near = (x, w) => Math.exp(-x * x / (w * w));
+function stars(eye, T, c, spread = 90, count = 260) {
+  for (let i = 0; i < count; i++) {
+    const p = [0, 1, 2].map(k => eye[k] + (mod(hash(i * 3 + k) * 2 * spread - eye[k], 2 * spread) - spread));
+    line(p, add(p, [0.12, 0.12, 0]), tint(c, 0.4 + hash(i) * 0.6), 0.1);
+  }
+}
+
+// ---------------------------------------------------------------- 2 Space-time
+const AIR = BIG.map(b => [b * BAR - BAR, b * BAR]);    // Leaves the lip a bar early and lands on the big moment.
+function wells(z) { const out = [], k = Math.floor(z / 30); for (let i = k - 2; i <= k + 2; i++) out.push([i % 3 ? 8.5 + 3 * hash(i) : -9 - 4 * hash(i), 30 * i + 15, 9 + 5 * hash(i + 40), 5.5 + 2 * hash(i + 9)]); return out; }
+function dip(x, z, list) {
+  let y = 0;
+  for (const [wx, wz, d, r] of list) { const q = ((x - wx) ** 2 + (z - wz) ** 2) / (r * r); y -= d / (1 + q); }
+  const lap = Math.floor(z / LAP);
+  for (let l = lap; l <= lap + 1; l++) for (const [a] of AIR) { const u = z - far(l * LEN + a); if (u > -30 && u < 14) y += 7 * (u < 0 ? near(u, 12) : near(u, 4)); }
+  return y;
+}
+function spacetime(T) {
+  const s = far(T), level = held(LEVEL, T), t = mod(T, LEN), x0 = 2;
+  const base = held2([[0.16, 0.24, 0.62], [0.1, 0.45, 0.72], [0.4, 0.3, 0.8], [0.5, 0.32, 1]], T), hot = [1, 0.5, 0.2];
+  const y = z => dip(x0, z, wells(z));
+  let height = 0, spin = 0, flip = 0, air = 0;
+  AIR.forEach(([a, b], i) => { air = Math.max(air, smooth((t - a + 0.35) / 0.7) * smooth((b + 0.35 - t) / 0.7)); if (t > a && t < b) { const u = (t - a) / (b - a); height = 14 * (4 * u * (1 - u)) ** 1.6; const e = smooth((u - 0.08) / 0.84) * Math.PI * 2; if (i) spin = e; else flip = e * 2; } });
+  const slope = (y(s + 10) - y(s - 6)) / 16 * (1 - air), lean = (dip(x0 + 3, s, wells(s)) - dip(x0 - 3, s, wells(s))) / 6 * (1 - air);
+  const even = [-6, -3, 0, 3, 6].reduce((n, d) => n + y(s + d), 0) / 5 + 2.6;    // Smoother than the sheet, but always above it.
+  const eye = [x0, even + Math.log(1 + Math.exp(y(s) + 1.7 - even)) + height, s];
+  let look = unit([0, slope - 0.16 - height * 0.04, 1]), up = unit([-lean * 0.7, 1, 0]);
+  look = turn(look, [0, 1, 0], -spin); up = turn(up, [0, 1, 0], -spin);
+  // The sheet.
+  const g = 1.6, wave = arriving(T, 85), lit = new Map();
+  for (const e of cues(T - 1.6, T, ['note', 'fill'])) {
+    const cz = Math.round((far(e.t) + 34 + 26 * hash(e.n)) / g), cx = Math.round((e.pitch - 3.5) * 7 / g), k = glow(T, e.t, 0.55) * e.power;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) lit.set((cx + i) + ',' + (cz + j), [k, e.pitch]);
+  }
+  const bars = [...cues(T - 0.5, T + 9, ['kick', 'snare'])].map(e => [Math.round(far(e.t) / g), e.kind]);
+  const zmin = Math.floor((s - (height > 0 ? 70 : 9)) / g), zmax = Math.floor((s + 104) / g), X = 40; let last = null;
+  for (let j = zmin; j <= zmax; j++) {
+    const z = j * g, list = wells(z), row = [], bar = bars.find(b => b[0] === j);
+    for (let i = -X; i <= X; i++) row.push([i * g, dip(i * g, z, list), z]);
+    for (let i = 0; i < row.length; i++) {
+      const p = row[i], deep = clamp(-p[1] / 9), d = Math.hypot(p[0] - x0, z - s);
+      let c = tint(blend(base, hot, deep), 0.45 * level + deep * 0.5);
+      if (wave) c = add(c, WHITE, near(d - wave.at, 5) * wave.power);
+      if (i) line(row[i - 1], p, bar ? add(c, bar[1] === 'kick' ? [0.2, 0.7, 1] : [1, 0.4, 0.7], 0.4 * near(p[0] - x0, 20)) : c, bar ? 0.12 : 0.035);
+      if (last) {
+        line(last[i], p, c, 0.035);
+        const hit = i && lit.get((i - X) + ',' + j);
+        if (hit) face([last[i - 1], last[i], p, row[i - 1]], tint(blend([1, 0.55, 0.15], [0.3, 0.9, 1], hit[1] / 7), hit[0] * 0.8));
+      }
+    }
+    last = row;
+  }
+  // Worlds, small beside whoever is riding.
+  const v = singing(T);
+  for (let k = Math.floor(s / 30) - 1; k < s / 30 + 4; k++) {
+    const [wx, wz, d, r] = wells(30 * k + 15)[2], o = [wx, dip(wx, wz, wells(wz)) + 1.5, wz], R = 1.3 + 0.5 * hash(k);
+    for (let m = 0; m < 5; m++) { const ring = []; for (let a = 0; a < 20; a++) { const q = a * Math.PI / 10; ring.push(add(o, turn([Math.cos(q) * R, Math.sin(q) * R, 0], [0, 1, 0], m * Math.PI / 5 + T * 0.4))); } loop(ring, tint([1, 0.75, 0.4], 0.35 + v), 0.03); }
+  }
+  stars(eye, T, [0.5, 0.6, 0.9]);
+  // The board.
+  const f = look, right = unit(cross(f, up)), top = cross(right, f), down = 1.25 + smooth(height / 6) * 0.5, o = add(add(eye, top, -down), f, 1.35);
+  const fw = unit(add(f, top, 0.34 + height * 0.02)), sidev = turn(right, fw, flip), n = cross(sidev, fw), deck = [];
+  for (let i = 0; i < 28; i++) { const q = i * Math.PI / 14, a = Math.cos(q), b = Math.sin(q); deck.push(add(add(o, fw, Math.sign(b) * Math.abs(b) ** 0.7 * 0.95), sidev, Math.sign(a) * Math.abs(a) ** 0.5 * 0.27)); }
+  const bc = tint([1, 0.8, 0.5], 0.35 + 0.45 * level);
+  loop(deck, bc, 0.012); loop(deck.map(p => add(p, n, -0.04)), tint(bc, 0.5), 0.008);
+  for (const a of [-0.55, 0.55]) { const m = add(add(o, fw, a), n, -0.13); line(add(m, sidev, -0.27), add(m, sidev, 0.27), bc, 0.035); }
+  return { eye, look, up, fov: 82, fog: 62, sky: tint(base, 0.03) };
+}
+function held2(colors, T) { return [0, 1, 2].map(i => held(colors.map(c => c[i]), T)); }
+
+// ---------------------------------------------------------------- 3 Clouds
+// Clouds are heaps of wire domes. Low ones leave a way through; above them lies a closed deck.
+const DOME = []; for (let j = 0; j <= 6; j++) { const row = []; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 + j * 0.2, e = -0.3 + j * 0.3, l = 0.9 + 0.24 * Math.abs(Math.sin(a * 2.5) * Math.cos(e * 3.2)); row.push([Math.cos(a) * Math.cos(e) * l, Math.sin(e) * l, Math.sin(a) * Math.cos(e) * l]); } DOME.push(row); }
+function cloudsAt(k) {
+  const out = [], z = k * 11, h = n => hash(k * 31.7 + n);
+  for (const side of [-1, 1]) for (let i = 0; i < 2; i++) { const n = i * 7 + (side + 1) * 20; out.push([side * (15 + 26 * h(n) + i * 9), -9 + 19 * h(n + 1), z + 9 * h(n + 2), 4.5 + 4.5 * h(n + 3)]); }
+  for (let i = -3; i <= 3; i++) { const n = 60 + i * 5; out.push([i * 14 + (k % 2 ? 7 : 0) + 5 * h(n), 20 + 5 * h(n + 1), z + 6 * h(n + 2), 7 + 3.5 * h(n + 3)]); }
+  return out;
+}
+function flight(T) { const t = mod(T, LEN); return 2 + 38 * smooth((t - 21) / 4.6) * (1 - smooth((t - 40) / 6.5)); }
+function clouds(T) {
+  const s = far(T) * 0.9, level = held(LEVEL, T), t = mod(T, LEN), y = flight(T), wave = arriving(T, 120), v = singing(T);
+  const base = held2([[0.2, 0.26, 0.42], [0.26, 0.4, 0.6], [0.42, 0.36, 0.6], [1, 0.52, 0.34]], T);
+  const climb = (flight(T + 0.3) - flight(T - 0.3)) / Math.max(1, (far(T + 0.3) - far(T - 0.3)) * 0.9);
+  const eye = [0, y, s], open = smooth((y - 28) / 9), look = unit([0, climb * 0.8 - 0.1 * open + 0.03, 1]);
+  const rolling = smooth((t - 30) / 2) * Math.PI * 2, up = [Math.sin(rolling), Math.cos(rolling), 0], lit = new Map();
+  for (const e of cues(T - 1.6, T, ['note', 'fill', 'kick', 'snare'])) {      // Lightning inside a cloud ahead.
+    const drum = e.kind === 'kick' || e.kind === 'snare', k = Math.floor(far(e.t) * 0.9 / 11) + 3 + e.n % 3, high = flight(e.t) > 12;
+    const which = high ? 4 + (drum ? (e.kind === 'kick' ? 3 : 1 + 4 * (e.n % 2)) : Math.floor(e.pitch) % 7) : (drum ? (e.kind === 'kick' ? 0 : 2) : Math.floor(e.pitch) % 4);
+    lit.set(k + ',' + which, [glow(T, e.t, drum ? 0.35 : 0.5) * e.power * (drum ? 0.6 : 1), drum ? 8 : e.pitch]);
+  }
+  for (let k = Math.floor(s / 11) - 1; k < s / 11 + 11; k++) cloudsAt(k).forEach(([cx, cy, cz, r], n) => {
+    const o = [cx, cy, cz], d = Math.hypot(cx, cy - y, cz - s), hit = lit.get(k + ',' + n), inside = smooth((d - r * 0.5) / r), spin = hash(k * 7 + n) * 6;
+    const c0 = tint(base, (n > 3 ? mix(0.45, 0.6, open) : 0.95) * level * inside), bolt = hit ? blend([1, 0.7, 0.35], [0.55, 0.8, 1], Math.min(1, hit[1] / 7)) : null;
+    const shine = wave ? near(cz - s - wave.at, 12) * wave.power : 0, P = DOME.map(row => row.map(q => { const l = 1, g = Math.cos(spin), f = Math.sin(spin); return [cx + (q[0] * g - q[2] * f) * r * l * 1.25, cy + q[1] * r * l * 0.8, cz + (q[0] * f + q[2] * g) * r * l * 1.25]; }));
+    for (let j = 0; j < P.length; j++) for (let i = 0; i < 16; i++) {
+      const top = j / 6, c = add(tint(c0, 0.35 + 0.75 * top), WHITE, shine * (0.3 + 0.7 * top)), l = bolt ? add(c, bolt, hit[0] * 0.8) : c, i2 = (i + 1) % 16;
+      line(P[j][i], P[j][i2], l, 0.045); if (j) { line(P[j - 1][i], P[j][i], l, 0.045); if (bolt) face([P[j - 1][i], P[j - 1][i2], P[j][i2], P[j][i]], tint(bolt, hit[0] * 0.3)); }
+    }
+  });
+  // Open sky: the sun, whose light is the voice, and long thin cloud high above.
+  if (open > 0.01) {
+    const o = [18, y + 13, s + 130];
+    for (let i = 1; i <= 9; i++) { const p = [], r = 2 + i * i * 0.32; for (let a = 0; a < 40; a++) p.push(add(o, [Math.cos(a * Math.PI / 20) * r, Math.sin(a * Math.PI / 20) * r, 0])); loop(p, tint([4, 2.4, 1.2], open * (0.5 + v) / i), 0.12); }
+    for (let i = 0; i < 26; i++) { const x = (hash(i) - 0.5) * 190, z = s + mod(hash(i + 50) * 160 - s, 160), h = y + 24 + 14 * hash(i + 9); for (let m = 0; m < 8; m++) line([x + m, h + Math.sin(m) * 0.3, z + m * 4], [x + m + 1, h + Math.sin(m + 1) * 0.3, z + m * 4 + 4], tint(base, open * 0.5), 0.06); }
+  } else if (v) for (let i = 0; i < 7; i++) { const x = (i - 3) * 9 + 4, z = s + 45 + 14 * hash(i); line([x, 24, z], [x - 9, -10, z - 6], tint(WHITE, v * 0.25), 0.5); }
+  // The nose of the plane.
+  const right = unit(cross(look, up)), top = cross(right, look), at = (f, x, h) => add(add(add(eye, look, f), right, x), top, h), nose = tint([0.8, 0.9, 1], 0.25 + 0.3 * level);
+  const rib = f => { const w = 0.62 * Math.sqrt(Math.max(0, 1 - f / 3.6)), p = []; for (let i = 0; i <= 10; i++) { const a = i * Math.PI / 10; p.push(at(f, Math.cos(a) * w, -1.32 + Math.sin(a) * w * 0.75)); } return p; };
+  let last = null; for (const f of [1.2, 1.7, 2.2, 2.7, 3.2, 3.58]) { const p = rib(f); for (let i = 1; i < p.length; i++) line(p[i - 1], p[i], nose, 0.01); if (last) for (let i = 0; i < p.length; i += 2) line(last[i], p[i], nose, 0.01); last = p; }
+  line(at(3.58, 0, -1.29), at(4.3, 0, -1.31), nose, 0.02);
+  return { eye, look, up, fov: 78, fog: mix(62, 130, open), sky: tint(base, mix(0.05, 0.09, open)) };
+}
+
+// ---------------------------------------------------------------- 4 Helix
+function helix(T) {
+  const s = far(T) * 0.62, level = held(LEVEL, T), R = 17, per = 26, drop = 15, inside = held([0, 0, 0.35, 1], T);
+  const base = held2([[0.1, 0.4, 0.36], [0.12, 0.6, 0.45], [0.55, 0.5, 0.2], [0.95, 0.5, 0.18]], T);
+  const at = (q, r, dy = 0) => [Math.cos(q) * r, -q / (2 * Math.PI) * drop + dy, Math.sin(q) * r];
+  const q0 = s / per * 2, on = at(q0, R - 2, 2.6), tangent = [-Math.sin(q0), 0, Math.cos(q0)], inward = [-Math.cos(q0), 0, -Math.sin(q0)];
+  const eye = blend(on, at(q0, 4.5, 2.6), inside);
+  const look = unit(blend(add(add(tangent, inward, 0.75), [0, -0.62, 0]), add(add([0, -1, 0], tangent, 0.25), inward, 0.12), inside));
+  const up = unit(blend([0, 1, 0], add(tangent, inward, 0.3), inside));
+  const step = Math.PI / 24, k0 = Math.floor(q0 / step), lit = new Map(), wave = arriving(T, 200);
+  for (const e of cues(T - 1.8, T, ['note', 'fill', 'kick', 'snare'])) {
+    const drum = e.kind === 'kick' || e.kind === 'snare', q = far(e.t) * 0.62 / per * 2, k = Math.floor(q / step) + (drum ? 30 : 14 + Math.round(e.pitch * 5) + (e.n % 3) * 9), g = glow(T, e.t, 0.6) * e.power;
+    for (let i = 0; i < (drum ? 1 : 3); i++) lit.set((e.n % 2) + ',' + (k + i), [g, drum ? 9 : e.pitch]);
+  }
+  for (let strand = 0; strand < 2; strand++) for (let k = k0 - 40; k < k0 + 210; k++) {
+    const q = k * step, off = strand * Math.PI, a = p => { const v = at(q + p * step + off, 1, strand * drop / 2); return r => [v[0] * r, v[1], v[2] * r]; }, A = a(0), B = a(1), A2 = a(0.8);
+    const c = tint(base, 0.5 * level + (wave ? near(k - k0 - wave.at, 14) * wave.power * 1.3 : 0)), hit = lit.get(strand + ',' + k);
+    line(A(R), B(R), tint(c, 1.5), 0.09); line(A(R - 5), B(R - 5), tint(c, 1.2), 0.07); line(add(A(R), [0, 1.6, 0]), add(B(R), [0, 1.6, 0]), tint(c, 0.7), 0.04);
+    line(A(R), A(R - 5), c, 0.04); if (k % 2 === 0) line(A(R), add(A(R), [0, 1.6, 0]), tint(c, 0.7), 0.03);
+    if (k % 8 === 0) line(A(R - 5), [0, A(1)[1], 0], tint(c, 0.6), 0.04);
+    if (hit) face([A(R), A2(R), A2(R - 5), A(R - 5)], tint(hit[1] === 9 ? WHITE : blend([1, 0.35, 0.2], [0.3, 0.8, 1], hit[1] / 7), hit[0] * 0.95));
+  }
+  const v = singing(T);
+  for (let i = -20; i < 120; i++) { const y = Math.floor(eye[1] / 1.5) * 1.5 - i * 1.5; line([0, y, 0], [0, y - 1.5, 0], tint(WHITE, 0.15 + 0.7 * v * (0.6 + 0.4 * Math.sin(i * 0.7 - T * 9))), 0.05 + 0.25 * v); }
+  return { eye, look, up, fov: 80, fog: 64, sky: tint(base, 0.025) };
+}
+
+// ---------------------------------------------------------------- 5 Lattice
+function lattice(T) {
+  const s = far(T) * 0.85, G = 9, level = held(LEVEL, T), lap = LEN;
+  const base = held2([[0.2, 0.26, 0.5], [0.16, 0.44, 0.75], [0.5, 0.35, 0.7], [0.9, 0.3, 0.55]], T);
+  const dir = unit([0.34, 0.16, 1]), eye = add([4.5, 4.5, 0], dir, s);
+  const roll = T * 0.05 + 0 * lap, up = [Math.sin(roll), Math.cos(roll), 0], look = unit(add(dir, [0.1, -0.05, 0]));
+  const c0 = eye.map(v => Math.floor(v / G)), wave = arriving(T, 85), p = (i, j, k) => [i * G, j * G, k * G];
+  for (let k = c0[2] - 1; k < c0[2] + 11; k++) for (let i = c0[0] - 6; i <= c0[0] + 8; i++) for (let j = c0[1] - 6; j <= c0[1] + 7; j++) {
+    const a = p(i, j, k), d = Math.hypot(...sub(a, eye)), c = tint(base, 0.4 * level + (wave ? near(d - wave.at, 7) * wave.power * 1.5 : 0));
+    line(a, p(i + 1, j, k), c, 0.07); line(a, p(i, j + 1, k), c, 0.07); line(a, p(i, j, k + 1), c, 0.07);
+    line(add(a, [-0.35, 0, 0]), add(a, [0.35, 0, 0]), tint(c, 2), 0.3);
+  }
+  const cube = (i, j, k, c, w, fill) => {
+    const m = G * 0.04, q = (x, y, z) => [(i + x) * G + (x ? -m : m), (j + y) * G + (y ? -m : m), (k + z) * G + (z ? -m : m)];
+    const f = [q(0, 0, 0), q(1, 0, 0), q(1, 1, 0), q(0, 1, 0)], b = [q(0, 0, 1), q(1, 0, 1), q(1, 1, 1), q(0, 1, 1)];
+    loop(f, c, w); loop(b, c, w); f.forEach((v, n) => line(v, b[n], c, w));
+    if (fill) { const h = tint(c, fill); face(f, h); face(b, h); f.forEach((v, n) => face([v, f[(n + 1) % 4], b[(n + 1) % 4], b[n]], h)); }
+  };
+  for (const e of cues(T - 1.9, T, ['note', 'fill', 'kick', 'snare'])) {
+    const g = glow(T, e.t, 0.65) * e.power, o = add([4.5, 4.5, 0], dir, far(e.t) * 0.85 + 46), c = o.map(v => Math.floor(v / G));
+    if (e.kind === 'kick') for (const x of [-2, -1, 0, 1, 2]) cube(c[0] + x, c[1] - 2, c[2], tint([0.2, 0.6, 1], g * 0.7), 0.1, 0.12);
+    else if (e.kind === 'snare') for (const y of [-1, 0, 1]) for (const x of [-3, 3]) cube(c[0] + x, c[1] + y, c[2], tint([0.9, 0.9, 1], g * 0.6), 0.1, 0.12);
+    else { const a = e.pitch / 8 * Math.PI * 2 + 0.4; cube(c[0] + Math.round(Math.cos(a) * 2.4), c[1] + Math.round(Math.sin(a) * 2), c[2] - (e.n % 2), tint(blend([1, 0.6, 0.15], [0.35, 1, 0.75], e.pitch / 7), g), 0.16, 0.28); }
+  }
+  const v = singing(T); if (v > 0) { const c = add([4.5, 4.5, 0], dir, s + 70).map(x => Math.floor(x / G)); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) cube(c[0] + i, c[1] + j, c[2], tint(WHITE, v * 0.45), 0.12, 0.1); }
+  return { eye, look, up, fov: 80, fog: 62, sky: tint(base, 0.03) };
+}
+
+// ---------------------------------------------------------------- 6 Strings
+function strings(T) {
+  const s = far(T), level = held(LEVEL, T), N = 8, F = 21;
+  const base = held2([[0.42, 0.26, 0.12], [0.6, 0.4, 0.16], [0.7, 0.35, 0.3], [0.95, 0.62, 0.25]], T), wave = arriving(T, 95), v = singing(T);
+  // Two sheets of strings twist round the way ahead, always in one direction.
+  const at = (x, y, z) => { const q = z * 0.013, c = Math.cos(q), n = Math.sin(q); return [x * c - y * n, x * n + y * c, z]; }, gap = 7.5;
+  const eye = at(0, held([0, -1.5, -1.5, -3.6], T), s), up = sub(at(0, 1, s), at(0, 0, s)), shake = Array.from({ length: N }, () => []);
+  for (const e of cues(T - 2.4, T, ['note', 'fill'])) shake[Math.floor(e.pitch) % N].push(e);
+  for (const above of [0, 1]) for (let i = 0; i < N; i++) {
+    const x = (i - 3.5) * 5, thick = 0.24 - i * 0.02, hot = blend([1, 0.4, 0.12], [1, 0.95, 0.6], i / 7); let prev = null;
+    for (let k = -4; k < 100; k++) {
+      const dz = k < 40 ? k * 0.8 : 32 + (k - 40) * 1.3, z = s + dz, y = above ? gap : -gap; let light = 0;
+      if ((i + above) % 2 === 0) for (const e of shake[i].concat(shake[(i + 1) % N])) {   // The note runs along its string towards us, from ahead.
+        const age = T - e.t, front = 90 - age * 170; light += Math.exp(-age / 0.7) * e.power * smooth((dz - front) / 14) * near(dz - 36, 42);
+      }
+      const amp = Math.min(light * 1.9, 2.3), a = Math.sin(z * 0.34) * amp;
+      const c = add(tint(base, 0.62 * level + (wave ? near(dz - wave.at, 7) * wave.power * 1.3 : 0)), hot, Math.min(light, 1.2) * 0.8);
+      const now = [at(x, y + a, z), at(x, y - a, z), at(x, y + a * Math.sin(T * 70 + i), z), amp > 0.03];
+      if (prev && (now[3] || prev[3])) {
+        line(prev[0], now[0], tint(c, 0.7), 0.08); line(prev[1], now[1], tint(c, 0.7), 0.08); line(prev[2], now[2], c, thick);
+        face([prev[0], now[0], now[1], prev[1]], tint(hot, Math.min(light, 1) * 0.16));
+      } else if (prev) line(prev[2], now[2], c, thick);
+      prev = now;
+    }
+  }
+  for (let k = Math.floor(s / F); k < s / F + 6; k++) for (const y of [-gap, gap]) for (const o of [0, 0.5]) line(at(-19, y * 1.04, k * F + o), at(19, y * 1.04, k * F + o), tint(base, 0.4 * level), 0.1);
+  for (const e of cues(T - 0.2, T + 6, ['kick', 'snare'])) {
+    const z = far(e.t), kick = e.kind === 'kick', y = kick ? -gap * 1.08 : gap * 1.08; line(at(-17.5, y, z), at(17.5, y, z), tint(kick ? [0.2, 0.55, 1] : [0.95, 0.3, 0.5], 0.85 * level), 0.3);
+  }
+  if (v > 0) { let prev = null; for (let k = 0; k < 90; k++) { const dz = k * 1.1 + 6, p = w => at(w, 1.5 + Math.sin(dz * 0.16 + T * 5) * 1.3 * v, s + dz); const now = [-0.8, 0, 0.8].map(p); if (prev) now.forEach((q, i) => line(prev[i], q, tint([0.7, 0.9, 1], v * 0.7 * near(dz - 55, 40)), 0.07)); prev = now; } }
+  return { eye, look: [0, 0, 1], up, fov: 80, fog: 66, sky: tint(base, 0.025) };
+}
+
+// ---------------------------------------------------------------- 7 Knot
+const KNOT = 1200, knotFrames = [];
+{
+  const P = q => { const r = 64 + 27 * Math.cos(4 * q); return [r * Math.cos(3 * q), 27 * Math.sin(4 * q), r * Math.sin(3 * q)]; };
+  const lens = [0]; const M = 9600; for (let i = 1; i <= M; i++) lens.push(lens[i - 1] + Math.hypot(...sub(P(i / M * 2 * Math.PI), P((i - 1) / M * 2 * Math.PI))));
+  let j = 0; for (let i = 0; i < KNOT; i++) {
+    const want = i / KNOT * lens[M]; while (lens[j + 1] < want) j++;
+    const q = (j + (want - lens[j]) / (lens[j + 1] - lens[j])) / M * 2 * Math.PI, p = P(q), f = unit(sub(P(q + 0.002), P(q - 0.002)));
+    const c = [64 * Math.cos(3 * q), 0, 64 * Math.sin(3 * q)], n = unit(sub(c, p)), r = unit(cross(f, n)); knotFrames.push({ p, f, r, n: cross(r, f) });
+  }
+}
+function knotAt(x) { const i = Math.floor(x), k = x - i, a = knotFrames[mod(i, KNOT)], b = knotFrames[mod(i + 1, KNOT)]; return { p: blend(a.p, b.p, k), f: unit(blend(a.f, b.f, k)), r: unit(blend(a.r, b.r, k)), n: unit(blend(a.n, b.n, k)) }; }
+const KINDS = [[0.14, 0.26, 0.6], [0.12, 0.62, 0.55], [0.75, 0.45, 0.15], [1, 0.25, 0.42]];
+const knotKind = new Array(KNOT);
+{ let j = 0; for (let i = 0; i < KNOT; i++) { const d = i / KNOT * LAP; while (way[j + 1] < d) j++; const bar = j * STEP / BAR; knotKind[i] = SECTIONS.filter(x => x.from <= bar + 0.01).pop().kind; } }
+function knot(T) {
+  const at = t => far(t) / LAP * KNOT, x = at(T), level = held(LEVEL, T), wave = arriving(T, 110), W = 4;
+  const F = knotAt(x), A = knotAt(x + 9), eye = add(F.p, F.n, 2.7), look = unit(add(sub(add(A.p, A.n, 1.9), eye), F.n, held([1.5, 0.6, 0.6, 0], T)));
+  const lit = new Map();
+  for (const e of cues(T - 2, T, ['note', 'fill'])) { const k = Math.round(at(e.t) + 20 + (e.n % 4) * 5), g = glow(T, e.t, 0.6) * e.power; for (let i = 0; i < 3; i++) lit.set(mod(k + i, KNOT), [g, e.pitch]); }
+  const ties = new Map(); for (const e of cues(T - 0.3, T + 8, ['kick', 'snare'])) ties.set(mod(Math.round(at(e.t)), KNOT), e.kind);
+  for (let i = 0; i < KNOT; i++) {
+    const a = knotFrames[i], b = knotFrames[(i + 1) % KNOT], ahead = mod(i - x + KNOT / 2, KNOT) - KNOT / 2, kind = knotKind[i];
+    const c = tint(KINDS[kind], 0.18 + 0.5 * LEVEL[kind] * mix(0.55, 1, level) + (wave ? near(ahead - wave.at, 7) * wave.power : 0));
+    const p = (g, w, h = 0) => add(add(g.p, g.r, w), g.n, h), tie = ties.get(i), hit = lit.get(i);
+    for (const w of [-W, W]) { line(p(a, w), p(b, w), tint(c, 1.4), 0.13); line(p(a, w, -1.5), p(b, w, -1.5), tint(c, 0.6), 0.07); line(p(a, w), p(a, w, -1.5), tint(c, 0.5), 0.05); }
+    for (const w of [-W / 2, 0, W / 2]) line(p(a, w), p(b, w), tint(c, 0.4), 0.04);
+    if (i % 2 === 0) line(p(a, -W), p(a, W), tint(c, 0.7), 0.06);
+    if (tie) line(p(a, -W), p(a, W), tint(tie === 'kick' ? [0.4, 0.75, 1] : [1, 0.6, 0.8], 0.9), 0.28);
+    if (hit) { const w = -W + Math.min(3, Math.floor(hit[1] / 2)) * W / 2; face([p(a, w), p(b, w), p(b, w + W / 2), p(a, w + W / 2)], tint(blend([1, 0.6, 0.15], [0.4, 0.95, 1], hit[1] / 7), hit[0])); }
+  }
+  const v = singing(T); if (v) for (let k = 10; k < 42; k += 1) { const a = knotAt(Math.floor(x) + k), ring = []; if ((Math.floor(x) + k) % 6) continue; for (let m = 0; m <= 16; m++) { const q = m / 16 * Math.PI; ring.push(add(add(a.p, a.r, Math.cos(q) * W * 1.15), a.n, Math.sin(q) * W * 1.7)); } for (let m = 1; m < ring.length; m++) line(ring[m - 1], ring[m], tint(WHITE, v * 0.6 * smooth((k - 9) / 8)), 0.1); }
+  stars(eye, T, [0.35, 0.4, 0.6], 150, 300);
+  return { eye, look, up: F.n, fov: 84, fog: 150, sky: tint(KINDS[0], 0.03) };
+}
+
+// ---------------------------------------------------------------- 8 Shells
+const SOLIDS = [];
+{
+  const g = (1 + Math.sqrt(5)) / 2, solid = (v, size) => {   // Faces are found as planes with every corner on one side.
+    v = v.map(unit); const faces = [], seen = new Set();
+    for (let a = 0; a < v.length; a++) for (let b = a + 1; b < v.length; b++) for (let c = b + 1; c < v.length; c++) {
+      let n = unit(cross(sub(v[b], v[a]), sub(v[c], v[a]))), d = dot(n, v[a]); if (d < 0) { n = tint(n, -1); d = -d; }
+      if (v.some(p => dot(n, p) > d + 1e-6)) continue;
+      const on = v.map((p, i) => i).filter(i => Math.abs(dot(n, v[i]) - d) < 1e-6), key = on.join(); if (on.length !== size || seen.has(key)) continue; seen.add(key);
+      const m = tint(n, d), u = unit(sub(v[on[0]], m)), w = cross(n, u);
+      faces.push(on.sort((i, j) => Math.atan2(dot(sub(v[i], m), w), dot(sub(v[i], m), u)) - Math.atan2(dot(sub(v[j], m), w), dot(sub(v[j], m), u))).map(i => v[i]));
+    }
+    return faces;
+  };
+  const sg = [-1, 1], cube = sg.flatMap(x => sg.flatMap(y => sg.map(z => [x, y, z])));
+  const cyc = (a, b) => sg.flatMap(p => sg.flatMap(q => [[0, a * p, b * q], [a * p, b * q, 0], [b * q, 0, a * p]]));
+  SOLIDS.push(solid(cyc(1, g), 3), solid(cube, 4), solid([...cube, ...cyc(1 / g, g)], 5), solid([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], 3));
+}
+function shells(T) {
+  const at = t => far(t) / 24, u = at(T), level = held(LEVEL, T), O = 30, eye = [0, 0, 0], centre = [0, 0, O];
+  const base = held2([[0.3, 0.2, 0.55], [0.2, 0.35, 0.85], [0.6, 0.3, 0.6], [0.25, 0.85, 0.7]], T), wave = arriving(T, 5), v = singing(T);
+  const lit = new Map();
+  for (const e of cues(T - 1.8, T, ['note', 'fill', 'kick', 'snare'])) {
+    const drum = e.kind === 'kick' || e.kind === 'snare', k = Math.floor(at(e.t)) + (drum ? 3 : 2 + e.n % 2), g = glow(T, e.t, 0.55) * e.power;
+    lit.set(k + ',' + (drum ? (e.kind === 'kick' ? 'k' : 's') : Math.floor(e.pitch * 2.6)), [g, e.pitch]);
+  }
+  for (let k = Math.floor(u) - 2; k < u + 7; k++) {
+    const depth = k - u, r = O * 1.05 * Math.pow(1.9, -depth), solid = SOLIDS[mod(k, 4)], spin = 0.10 * T + k * 0.9, axis = unit([hash(k) - 0.5, 1, hash(k + 5) - 0.5]);
+    const shown = smooth((depth + 2) / 1.4) * smooth((7 - depth) / 2), warm = wave ? near(depth - wave.at, 0.8) * wave.power : 0;
+    const w = 0.0055 * r, c = tint(blend(base, [base[2], base[0], base[1]], mod(k, 4) / 5), (0.75 * level + warm * 1.5) * shown);
+    const drum = lit.get(k + ',k'), snare = lit.get(k + ',s'), cc = add(add(c, [0.2, 0.6, 1], drum ? drum[0] * 0.7 : 0), [1, 0.5, 0.6], snare ? snare[0] * 0.6 : 0);
+    solid.forEach((f, n) => {
+      const p = f.map(q => add(centre, turn(q, axis, spin), r)), m = tint(p.reduce((a, b) => add(a, b), [0, 0, 0]), 1 / p.length), rows = 4;
+      loop(p, cc, w);
+      for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; for (let h = 1; h < rows; h++) line(blend(m, a, h / rows), blend(m, b, h / rows), tint(c, 0.32), w * 0.4); line(m, a, tint(c, 0.25), w * 0.4); }
+      for (let q = 0; q < 20; q++) { const hit = lit.get(k + ',' + q); if (hit && q % solid.length === n) face(p.map(a => blend(m, a, 0.96)), tint(blend([1, 0.5, 0.15], [0.3, 0.85, 1], hit[1] / 7), hit[0] * 0.4 * shown * smooth((depth + 0.1) / 0.8))); }
+    });
+  }
+  if (v) for (let i = 0; i < 24; i++) { const q = i * Math.PI / 12 + T * 0.1, d = [Math.cos(q), Math.sin(q), 0]; line(add(centre, d, 0.4), add(centre, d, 0.4 + 2.6 * v * (0.6 + 0.4 * hash(i))), tint(WHITE, v * 0.8), 0.05); }
+  const roll = 0.03 * T; return { eye, look: [0, 0, 1], up: [Math.sin(roll), Math.cos(roll), 0], fov: 78, fog: 90, sky: tint(base, 0.03) };
+}
+
+// ---------------------------------------------------------------- 9 Orbits
+function orbits(T) {
+  const s = far(T), level = held(LEVEL, T), base = held2([[0.25, 0.25, 0.5], [0.3, 0.42, 0.75], [0.7, 0.45, 0.3], [1, 0.55, 0.2]], T), q0 = s * 0.011, wave = arriving(T, Math.PI);
+  const Rcam = held([60, 52, 50, 43], T), eye = [Math.cos(q0) * Rcam, held([16, 11, 11, 7], T), Math.sin(q0) * Rcam], tangent = [-Math.sin(q0), 0, Math.cos(q0)];
+  const look = unit(add(sub([0, -1, 0], eye), tangent, Rcam * 0.55)), up = unit([0, 1, 0]);
+  const rings = [];
+  const ring = (R, tilt, node, width, color, kinds, ahead, pitch) => rings.push({ R, tilt, node, width, color, kinds, ahead, pitch });
+  ring(12, 0.5, 0.3, 1.2, [1, 0.35, 0.3], ['snare'], 5); ring(19, -0.28, 1.9, 1.6, [0.3, 0.65, 1], ['kick'], 6);
+  for (let i = 0; i < 4; i++) ring(26 + i * 5.5, 0.1 + 0.09 * i, 0.8 * i, 2, blend([1, 0.7, 0.2], [0.35, 1, 0.8], i / 3), ['note', 'fill'], 7, i);
+  ring(72, -0.2, 2.6, 5, [0.5, 0.4, 0.9], [], 0);
+  for (const g of rings) {
+    const axis = [Math.cos(g.node), 0, Math.sin(g.node)], at = (q, r, h = 0) => turn([Math.cos(q) * r, h, Math.sin(q) * r], axis, g.tilt), N = g.R > 60 ? 220 : 160;
+    const rate = 0.42, meet = q0 + 0.42;                       // A note meets us just ahead, on its beat.
+    const marks = [...cues(T - 1.2, T + g.ahead, g.kinds.length ? g.kinds : ['none'])].filter(e => g.pitch === undefined || Math.floor(e.pitch / 2) === g.pitch);
+    const flare = marks.filter(e => e.t <= T);
+    for (let i = 0; i < N; i++) {
+      const q = i / N * 2 * Math.PI, q2 = (i + 1) / N * 2 * Math.PI, from = Math.abs(mod(q - meet + Math.PI, 2 * Math.PI) - Math.PI); let k = 0;
+      for (const e of flare) { const a = T - e.t; k = Math.max(k, Math.exp(-a / 0.4) * near(from, 0.32) * e.power); }
+      const c = add(tint(blend(base, g.color, 0.6), 0.5 * level + (wave ? near(from - wave.at, 0.3) * wave.power : 0)), g.color, k * 0.9);
+      line(at(q, g.R), at(q2, g.R), c, 0.1); line(at(q, g.R + g.width), at(q2, g.R + g.width), c, 0.1);
+      if (i % 2 === 0) line(at(q, g.R), at(q, g.R + g.width), tint(c, 0.6), 0.05);
+      if (k > 0.05) face([at(q, g.R), at(q2, g.R), at(q2, g.R + g.width), at(q, g.R + g.width)], tint(g.color, k * 0.6));
+    }
+    for (const e of marks) {
+      if (e.t < T) continue; const q = meet + (e.t - T) * rate, w = 0.035, a = at(q - w, g.R), b = at(q + w, g.R), c = at(q + w, g.R + g.width), d = at(q - w, g.R + g.width), k = smooth((g.ahead - (e.t - T)) / 1.5);
+      const l = tint(g.color, k * (0.35 + 0.65 * near(e.t - T, 2))); face([a, b, c, d], tint(l, 0.5)); loop([a, b, c, d], l, 0.1);
+    }
+  }
+  const v = singing(T), r = 4.5 + v * 2.2;                      // The voice is the light in the middle.
+  for (let m = 0; m < 9; m++) { const p = []; for (let i = 0; i < 32; i++) { const q = i * Math.PI / 16; p.push(turn([Math.cos(q) * r, Math.sin(q) * r, 0], [0, 1, 0], m * Math.PI / 9 + T * 0.15)); } loop(p, tint(blend(base, WHITE, 0.6), 0.25 + 0.7 * v), 0.06); }
+  for (let m = 1; m < 6; m++) { const h = Math.cos(m * Math.PI / 6) * r, w = Math.sin(m * Math.PI / 6) * r, p = []; for (let i = 0; i < 32; i++) p.push([Math.cos(i * Math.PI / 16) * w, h, Math.sin(i * Math.PI / 16) * w]); loop(p, tint(blend(base, WHITE, 0.6), 0.2 + 0.6 * v), 0.05); }
+  stars(eye, T, [0.4, 0.45, 0.65], 160, 340);
+  return { eye, look, up, fov: 66, fog: 120, sky: tint(base, 0.03) };
+}
+
+const CANVASES = [
+  { n: 2, name: 'Space-time', draw: spacetime, what: 'Someone huge is skating on space-time. Worlds sit in the dips, the curves are the ramps, and each trick lands on a big moment.' },
+  { n: 3, name: 'Clouds', draw: clouds, what: 'From the nose of a jet. Notes light the clouds from inside, like lightning. The big moment breaks out of the top into open sky.' },
+  { n: 4, name: 'Helix', draw: helix, what: 'A spiral stair with no end, always turning the same way. Quiet parts walk down it. Loud parts fall down the middle.' },
+  { n: 5, name: 'Lattice', draw: lattice, what: 'A scaffold that goes on in every direction, with no floor. Each note lights a whole room of it.' },
+  { n: 6, name: 'Strings', draw: strings, what: 'Flying between the strings of an instrument miles long. Each guitar note shakes its own string.' },
+  { n: 7, name: 'Knot', draw: knot, what: 'One road tied in a knot, and one lap is the whole song. The parts still to come hang in the sky, each in its color.' },
+  { n: 8, name: 'Shells', draw: shells, what: 'Solids inside solids. They open and pass us one by one, and each note lights one side.' },
+  { n: 9, name: 'Orbits', draw: orbits, what: 'Circling a giant clockwork of rings, one for each instrument. Notes ride in on the rings and light up on the beat. The voice is the light in the middle.' }];
+
+// ---------------------------------------------------------------- the test tune, made here
+let audio = null, bus = null, queued = 0, noise = null;
+const SCALE = [45, 48, 50, 52, 55, 57, 60, 64], hz = m => 440 * 2 ** ((m - 69) / 12);
+function tone(at, freq, type, length, loud, cut) {
+  const o = audio.createOscillator(), g = audio.createGain(), f = audio.createBiquadFilter();
+  o.type = type; o.frequency.value = freq; f.type = 'lowpass'; f.frequency.value = cut;
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(loud, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0008, at + length);
+  o.connect(f).connect(g).connect(bus); o.start(at); o.stop(at + length + 0.05); return o;
+}
+function hiss(at, length, loud, cut) {
+  const b = audio.createBufferSource(), g = audio.createGain(), f = audio.createBiquadFilter(); b.buffer = noise; f.type = 'highpass'; f.frequency.value = cut;
+  g.gain.setValueAtTime(loud, at); g.gain.exponentialRampToValueAtTime(0.0008, at + length); b.connect(f).connect(g).connect(bus); b.start(at); b.stop(at + length);
+}
+function ring(e, at) {
+  if (e.kind === 'kick') tone(at, 110, 'sine', 0.28, 0.9, 900).frequency.exponentialRampToValueAtTime(42, at + 0.12);
+  if (e.kind === 'snare') { hiss(at, 0.17, 0.35, 1400); tone(at, 190, 'triangle', 0.12, 0.3, 2000); }
+  if (e.kind === 'fill') { hiss(at, 0.09, 0.14 * e.power, 900); tone(at, 260 - e.pitch * 20, 'sine', 0.2, 0.5 * e.power, 1500); }
+  if (e.kind === 'big') hiss(at, 1.8, 0.3, 4000);
+  if (e.kind === 'note') {
+    const f = hz(SCALE[Math.floor(e.pitch)] + (e.power > 0.9 ? 0 : 12)), loud = e.power > 0.9;
+    if (loud) { tone(at, f, 'sawtooth', 0.34, 0.16, 2200); tone(at, f * 1.5, 'sawtooth', 0.34, 0.1, 2200); } else tone(at, f, 'triangle', e.power < 0.7 ? 1.4 : 0.5, 0.26, 1800);
+  }
+}
+function schedule(T) {
+  const to = T + 0.25; if (queued < T) queued = T;
+  for (const e of cues(queued, to)) ring(e, audio.currentTime + e.t - T);
+  for (const [a, b] of voice) { const t = a + Math.floor(queued / LEN) * LEN; if (t >= queued && t < to) { const o = tone(audio.currentTime + t - T, hz(a % 8 < 4 ? 69 : 72), 'sine', b - a, 0.16, 3000); o.frequency.linearRampToValueAtTime(hz(a % 8 < 4 ? 72 : 67), audio.currentTime + t - T + (b - a) * 0.6); } }
+  queued = to;
+}
+
+// ---------------------------------------------------------------- the page
+const $ = id => document.getElementById(id), ask = new URLSearchParams(location.search);
+let current = CANVASES[0], T = 0, playing = true, before = 0, loudOn = false;
+function choose(c) {
+  current = c; $('name').textContent = c.n + '. ' + c.name; $('what').textContent = c.what;
+  document.querySelectorAll('#list button').forEach((b, i) => b.setAttribute('aria-pressed', CANVASES[i] === c));
+}
+function render(c, t, w, h) { ns = nt = 0; program(c.draw(t), w, h); }
+function fit() { const r = $('stage').getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 1920 / r.width, 2); const w = Math.max(2, Math.round(r.width * k)), h = Math.max(2, Math.round(r.height * k)); if (view.width !== w || view.height !== h) { view.width = w; view.height = h; } }
+function show() {
+  const t = mod(T, LEN); $('head').style.left = t / LEN * 100 + '%'; $('bar').setAttribute('aria-valuenow', Math.round(t));
+  $('play').textContent = playing ? 'Pause' : 'Play'; $('sound').textContent = loudOn ? 'Sound off' : 'Sound on';
+}
+function frame(now) {
+  const dt = Math.min(0.1, (now - before) / 1000); before = now; if (playing) T += dt;
+  if (playing && loudOn) schedule(T);
+  fit(); render(current, T, view.width, view.height); show(); requestAnimationFrame(frame);
+}
+function mute() { if (bus) { bus.gain.cancelScheduledValues(0); bus.gain.setTargetAtTime(0, audio.currentTime, 0.02); bus = null; } }
+function open() { bus = audio.createGain(); bus.gain.value = 0.55; const c = audio.createDynamicsCompressor(); bus.connect(c).connect(audio.destination); queued = T; }
+function jump(t) { T = Math.max(0, t); if (loudOn) { mute(); open(); } }
+function toggle() { playing = !playing; if (loudOn) { mute(); if (playing) open(); } show(); }
+$('play').onclick = toggle;
+$('sound').onclick = () => {
+  loudOn = !loudOn;
+  if (loudOn) {
+    if (!audio) { audio = new AudioContext(); noise = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    audio.resume(); open();
+  } else mute();
+  show();
+};
+SECTIONS.forEach((s, i) => {
+  const e = document.createElement('span'), to = i + 1 < SECTIONS.length ? SECTIONS[i + 1].from : BARS;
+  e.textContent = s.name; e.style.width = (to - s.from) / BARS * 100 + '%'; e.style.background = ['#202a3c', '#1f3f4a', '#59431f', '#7a2440'][s.kind]; $('bar').insertBefore(e, $('head'));
+});
+let drag = false; const scrub = e => { const r = $('bar').getBoundingClientRect(); jump(clamp((e.clientX - r.left) / r.width, 0, 0.999) * LEN); };
+$('bar').onpointerdown = e => { drag = true; $('bar').setPointerCapture(e.pointerId); scrub(e); }; $('bar').onpointermove = e => drag && scrub(e); $('bar').onpointerup = () => drag = false;
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const c = CANVASES.find(c => String(c.n) === e.key); if (c) choose(c);
+  if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); toggle(); }
+  if (e.key === 'ArrowRight') jump(T + 2); if (e.key === 'ArrowLeft') jump(T - 2);
+});
+for (const c of CANVASES) {
+  const b = document.createElement('button'), i = document.createElement('canvas'), s = document.createElement('span'); i.width = 384; i.height = 216; s.textContent = c.n + '. ' + c.name; b.append(i, s); b.onclick = () => choose(c); $('list').append(b); c.small = i;
+}
+if (!program) { $('name').textContent = 'This page needs WebGL 2, which this browser does not have.'; }
+else {
+  view.width = 384; view.height = 216;
+  for (const c of CANVASES) { render(c, 27.3, 384, 216); c.small.getContext('2d').drawImage(view, 0, 0); }
+  choose(CANVASES.find(c => String(c.n) === ask.get('canvas')) || CANVASES[0]);
+  if (ask.has('t')) { T = +ask.get('t') || 0; playing = false; }
+  requestAnimationFrame(t => { before = t; frame(t); });
+}
+</script>
+</body>
+</html>
