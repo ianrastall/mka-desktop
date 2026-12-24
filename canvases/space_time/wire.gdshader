@@ -5,7 +5,7 @@ uniform vec3 tint = vec3(1.0, 0.78, 0.45);
 uniform float level = 1.0;
 uniform vec4 plain = vec4(0.0);    // One color for the trucks and wheels.
 void vertex() {
-	// In front of everything else, so that the crest of a ramp never cuts through the board.
+	// In front of everything else, so that the edge of a well never cuts through the board.
 	POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	POSITION.z = mix(POSITION.w, POSITION.z, 0.1);
 }

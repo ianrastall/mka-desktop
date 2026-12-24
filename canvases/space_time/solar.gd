@@ -10,7 +10,7 @@ const Ride := preload("res://space_time/ride.gd")
 
 const OUTERMOST := 75.0      # Astronomical units, at the start of the song and at its end.
 const INNERMOST := 0.25
-const DRIFT := 0.03          # Sideways speed on the sheet for each km/s round the Sun.
+const DRIFT := 0.06          # Sideways speed on the sheet for each km/s round the Sun.
 const MOON_TURN := 14.0      # Seconds in which the innermost moon shown goes round. The others keep the true ratio.
 
 # name, distance from the Sun (au), radius (km), escape speed (km/s), rotation (days), tilt (degrees), kind, color, second color
@@ -266,6 +266,12 @@ func add_moons(body: Dictionary) -> void:
 ## Round the Sun, the way they all go: seen from out here, to the right.
 func place_at(body: Dictionary, t: float) -> Vector2:
 	return sun + (body.place - sun).rotated(-body.drift * (t - body.time))
+
+
+## How something at a place that is passed at a moment goes round the Sun, on the sheet.
+func orbiting(p: Vector2, t: float) -> Vector2:
+	var out := (p - sun).normalized()
+	return Vector2(out.y, -out.x) * 29.78 / sqrt(au_at(t)) * DRIFT
 
 
 func moon_place(body: Dictionary, moon: Dictionary, t: float) -> Vector2:

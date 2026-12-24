@@ -3,11 +3,15 @@ render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabl
 // A comet: its head at UV.y = 0, and its tail blown away from the Sun.
 uniform float level = 1.0;
 uniform float turning = 0.0;
+uniform float now = 0.0;
 varying vec4 c;
 varying float haze;
 void vertex() {
 	c = COLOR;
-	float d = distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
+	// Where it has gone since, or will come from: INSTANCE_CUSTOM holds when we pass it, and its speed.
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + INSTANCE_CUSTOM.yzw * (now - INSTANCE_CUSTOM.x);
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
+	float d = distance(w, CAMERA_POSITION_WORLD);
 	haze = exp(-pow(d / 190.0, 2.0)) * smoothstep(14.0, 42.0, d);
 }
 void fragment() {

@@ -7,9 +7,11 @@ uniform float level = 1.0;
 uniform float sheath = 0.0;
 uniform vec2 sun;
 uniform float start = 1e6;
+uniform vec2 ends;                // Where it begins and ends, along z. It thins out to nothing there.
 varying float lit;
 varying float tone;
 varying float haze;
+varying float whole;
 // The Sun's own well, as in land.gd.
 float well(float q) {
 	float edge = max(0.0, 1.0 - q / 49.0);
@@ -25,6 +27,7 @@ void vertex() {
 		float d = w.z - plucks[i].x, k = plucks[i].y * exp(-d * d / 160.0); lit += k; tone = max(tone, k * plucks[i].w);
 		w.y += k * 0.35 * sin(d * 0.9) * cos(plucks[i].z * 42.0);
 	}
+	whole = smoothstep(0.0, 10.0, w.z - ends.x) * smoothstep(0.0, 14.0, ends.y - w.z);
 	w.y += fall_(w.xz);
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 	haze = exp(-pow(distance(w, CAMERA_POSITION_WORLD) / 150.0, 2.0));
@@ -32,5 +35,5 @@ void vertex() {
 void fragment() {
 	float side = clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0);
 	vec3 c = mix(vec3(0.5, 0.85, 1.0), mix(vec3(1.0, 0.55, 0.15), vec3(1.0, 0.95, 0.6), tone), clamp(lit, 0.0, 1.0));
-	ALBEDO = c * (sheath > 0.5 ? pow(side, 3.0) * (0.10 + 0.35 * lit) : 0.9 + 1.8 * lit) * haze * (0.5 + 0.5 * level);
+	ALBEDO = c * (sheath > 0.5 ? pow(side, 3.0) * (0.10 + 0.35 * lit) : 0.9 + 1.8 * lit) * haze * whole * (0.5 + 0.5 * level);
 }

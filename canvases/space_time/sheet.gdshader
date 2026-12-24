@@ -12,8 +12,6 @@ uniform vec4 wells[WELLS];
 uniform int well_count = 0;
 uniform vec4 bowls[2];
 uniform int bowl_count = 0;
-uniform vec4 ramps[4];
-uniform int ramp_count = 0;
 uniform vec4 ripple;               // x, z, seconds since landing, strength
 uniform vec4 lights[LIGHTS];       // cell x, cell z, half width in cells, strength
 uniform vec3 light_colors[LIGHTS];
@@ -47,7 +45,7 @@ float fall_(vec2 p) {
 	return -start * (0.03 * x + 0.07 * pow(max(x, 0.0), 3.0)) - 82.0 * well(r * r / 1600.0);
 }
 float relief(vec2 p) {
-	float y = 0.9 * sin(p.y * 0.061) * cos(p.x * 0.043 + 0.4);
+	float y = 0.0;
 	for (int i = 0; i < well_count; i++) {
 		vec2 d = wells[i].xy - p;
 		if (abs(d.x) < 7.0 * wells[i].w) y -= wells[i].z * well(dot(d, d) / (wells[i].w * wells[i].w));
@@ -55,10 +53,6 @@ float relief(vec2 p) {
 	for (int i = 0; i < bowl_count; i++) {
 		vec2 d = bowls[i].xy - p;
 		y -= bowls[i].z * well(dot(d, d) / (bowls[i].w * bowls[i].w));
-	}
-	for (int i = 0; i < ramp_count; i++) {
-		float z = p.y - ramps[i].y, side = (p.x - ramps[i].x) / 16.0;
-		y += ramps[i].z * exp(-side * side) * exp(-z * z / (z < 0.0 ? ramps[i].w * ramps[i].w : 14.0));
 	}
 	return y;
 }

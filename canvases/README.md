@@ -38,7 +38,7 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `host.gd` | Shows a canvas inside the player's window and follows the player's clock |
 | `space_time/ride.gd` | The default score: speed, tricks, the bowl and the string, worked out from any map |
 | `space_time/solar.gd` | The solar system: its measurements, and where in the song each planet is passed |
-| `space_time/planet.gdshader`, `ring.gdshader`, `comet.gdshader` | How the planets, their rings and the comets are drawn. `sky.gdshader` draws the Sun. |
+| `space_time/planet.gdshader`, `ring.gdshader`, `comet.gdshader`, `belts.gdshader` | How the planets, their rings, the comets and the Van Allen belts are drawn. `sky.gdshader` draws the Sun. |
 | `space_time/surface.gdshader`, `saturn_rings.gdshader`, `surfaces/` | Jupiter, Saturn, the Earth, the Moon and Mars as they look, from pictures. The other worlds are drawn in lines. |
 | `space_time/land.gd`, `sheet.gdshader` | The shape of the sheet. Both hold the same sums; change them together. `string.gdshader` repeats those of the Sun's well. |
 | `space_time/space_time.gd` | Builds the place once, then draws any moment |
@@ -66,11 +66,12 @@ The ride goes from Eris in to the Sun, once in every song, past Neptune, Uranus,
 | Shape of a well | A round floor inside, 1/r outside, as the potential of a ball has | Led to nothing at 7 radii, so that the wells do not add up to one great hollow |
 | The Sun's well | It lies under everything and grows steeper on the way in: about 3% at the start, 20 to 30% at the end, with a pit under the Sun | The true one would hide every planet, so its slope is chosen |
 | Depth of a well | From the speed needed to escape the body | The logarithm, so that small bodies make a dip at all |
-| Orbits | Direction, and faster nearer the Sun | Speed on the sheet |
+| Orbits | Direction, and faster nearer the Sun, for planets, asteroids and the outer belt alike | Speed on the sheet |
 | Moons | Order, and their periods against each other | The innermost goes round in 14 s |
 | Turning | Periods against each other, tilt, direction | An Earth day is 24 s |
 | Rings | Their distances in radii of the planet, and the gaps in Saturn's | Brightness |
-| Belts, comets | Where the asteroids and the outer belt lie; tails point away from the Sun, and only inside 6 au | How many |
+| Belts, comets | Where the asteroids and the outer belt lie; comets are faster than what goes round, have tails only inside 6 au, and their tails point away from the Sun | How many. Comets are three times as fast as they should be beside the planets. |
+| Van Allen belts | Two shells along the lines of the Earth's field, reaching 2.0 and 4.8 radii, tilted 9.4 degrees; protons drift west and electrons east | How fast, and that they can be seen at all |
 
 The planets do not stand where they are today: each is passed as the ride crosses its orbit. The numbers are from JPL Solar System Dynamics (ssd.jpl.nasa.gov).
 

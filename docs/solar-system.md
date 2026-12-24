@@ -2,7 +2,27 @@
 
 **Music, decided by Ian on 2026-12-24:** the Beastie Boys mix, which Ian has already made and is willing to redo. It takes the place of the Metallica Mix, which is shelved. Ian will give the tracklist.
 
-**Built:** steps 1 and 2 of the order of work, in the canvas. Ian said yes to the stills of step 1 on 2026-12-24 and has not seen step 2. Neither is in the installed player yet.
+**Built:** steps 1 and 2 of the order of work, in the canvas. Neither is in the installed player yet.
+
+**Ian on 2026-12-24, after steps 1 and 2:** most of it is still to be modelled; the rising floors make no sense; the bodies that move around in there are missing (the "Van Whatever Belt", comets), and so are the star maps around it and the real physics of skate tricks. Ian is having Gemini research the tricks.
+
+Done since:
+
+- The rising floors were ramps made up for the tricks, with gentle waves besides. Both are gone. Nothing lifts the sheet; bodies only press it down.
+- Asteroids, the outer (Kuiper) belt and their wells go round the Sun. Comets fall past.
+- The Van Allen belts stand round the Earth. They are particles held by its magnet and press nothing down.
+
+## Still missing
+
+| What | Waits for |
+| --- | --- |
+| A physical reason for every takeoff, turn and landing. Tricks now leave from flat ground. | The research on skate tricks |
+| The real sky: the stars where they are, with their brightness and color, and the Milky Way. Now they are scattered by chance. | Two downloads: `bsc5.dat.gz`, the Yale Bright Star Catalogue (590,228 bytes, tdc-www.harvard.edu/catalogs), and `milkyway_2020_4k.exr` from NASA's Deep Star Maps 2020 (36,436,668 bytes, svs.gsfc.nasa.gov/4851) |
+| Real surfaces for Mercury, Venus, Uranus, Neptune, Pluto, Ceres and the large moons | Step 4 |
+| The rings of Saturn as a rail; Pluto and Charon, the Earth and the Moon as double bowls | Step 3 |
+| Real comets by name on their own paths, Jupiter's Trojans, the gaps in the asteroid belt | |
+| The solar wind, the magnetic fields of the giants, the ring of gas along Io's path | |
+| Orbits that leave the plane | |
 
 2026-12-24. Status: a plan, drawn from Ian's research (`Solar System Gravity Map Modeling.docx`). Ian's decisions are marked **Decided**. The rest is *proposed*.
 

@@ -4,12 +4,16 @@ render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabl
 uniform float voice = 0.0;
 uniform float level = 1.0;
 uniform float turning = 0.0;
+uniform float now = 0.0;
 varying float haze;
 varying vec4 c;
 float lines(float x, float n, float wide) { float u = x * n, px = clamp(fwidth(u), 1e-5, 0.4), w = max(wide, px * 1.2); return smoothstep(w * 0.5 + px * 0.7, w * 0.5 - px * 0.2, abs(fract(u - 0.5) - 0.5)) * min(1.0, wide / w + 0.3); }
 void vertex() {
 	c = COLOR;
-	haze = exp(-pow(distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD) / 150.0, 2.0));
+	// Where it has gone since, or will come from: INSTANCE_CUSTOM holds when we pass it, and its speed.
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + INSTANCE_CUSTOM.yzw * (now - INSTANCE_CUSTOM.x);
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
+	haze = exp(-pow(distance(w, CAMERA_POSITION_WORLD) / 150.0, 2.0));
 }
 void fragment() {
 	float on, around = UV.x + turning * (0.4 + c.a);

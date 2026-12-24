@@ -18,6 +18,7 @@ const BARS := 32
 const ZONES := 5
 const PLUCKS := 12
 const ORBITS := 6
+const COMET_HASTE := 3.0     # Comets move this much faster than they should beside the planets, or it would not be seen.
 const DAY := 24.0            # Seconds in which the Earth turns once.
 const KINDS := ["crater", "jupiter", "saturn", "uranus", "neptune", "earth", "mars", "venus", "mercury", "pluto", "cracks", "io", "haze", "moon"]
 const REAL := ["jupiter", "saturn", "earth", "mars", "moon"]      # Those with a picture in surfaces.
@@ -86,11 +87,6 @@ func shape_land() -> void:
 	dice.seed = int(map.length * 1000)
 	for b in ride.bowls:
 		land.bowls.append(Vector4(b.x, b.z, b.depth, b.radius))
-	for k in ride.tricks:
-		if k.kind == "hop" or k.kind == "drop" or ride.in_bowl(k.from):
-			continue
-		var lip := ride.place(k.from + 0.02)
-		land.ramps.append(Vector4(lip.x, lip.y, 8.0 if k.kind == "great" else 5.5, 13.0))
 	var clear := func(p: Vector2, r: float) -> bool:
 		return land.bowls.all(func(b): return Vector2(b.x, b.y).distance_to(p) > b.w * 3.0 + r * 2) and solar.bodies.all(func(b): return b.place.distance_to(p) > b.width * 2.0 + b.size * maxf(1.0, b.rings) + r * 2)
 	var last := ride.way[-1]
@@ -105,7 +101,7 @@ func shape_land() -> void:
 		var r := dice.randf_range(4.0, 6.0)
 		var at := p + Vector2(side * dice.randf_range(7.0, 12.0) * (1.6 if railed else 1.0), 0)
 		if clear.call(at, r) and not ride.in_bowl(t):
-			land.wells.append(Vector4(at.x, at.y, dice.randf_range(4, 7), r))
+			land.add(Vector4(at.x, at.y, dice.randf_range(4, 7), r), t, solar.orbiting(at, t))
 		d += dice.randf_range(28, 48) * lerpf(1.0, 0.85, crowd)
 	d = 0.0
 	while d < last:           # Others further out.
@@ -113,7 +109,7 @@ func shape_land() -> void:
 		var p: Vector2 = ride.place(t) + Vector2(dice.randf_range(30, 125) * (1 if dice.randf() < 0.5 else -1), 0)
 		var r := dice.randf_range(4, 8)
 		if clear.call(p, r) and not ride.in_bowl(t):
-			land.wells.append(Vector4(p.x, p.y, dice.randf_range(4, 8), r))
+			land.add(Vector4(p.x, p.y, dice.randf_range(4, 8), r), t, solar.orbiting(p, t))
 		d += dice.randf_range(28, 46)
 
 
@@ -131,16 +127,12 @@ func place_notes() -> void:
 		var here := ride.distance(n.time)
 		var level: float = ride.held(n.time, func(s): return s.level)
 		var far := here + maxf(16, ride.pace(level)) * (1.0 + 0.9 * h)
-		for k in ride.tricks:          # Not behind a ramp still to be climbed, but on top of it.
-			var lip := ride.distance(k.from)
-			if k.kind != "hop" and k.kind != "drop" and lip > here + 14 and lip < far + 3:
-				far = lip - 0.5
 		var t := ride.time_at(far)
 		var wide := 13.0 if ride.in_bowl(t) else 40.0
 		var p: Vector2 = ride.place(t) + right_of(ride.heading_at(t)) * (n.pitch - 0.5) * wide
 		if i == 0 or absf(p.y - looked) > 25:
 			looked = p.y
-			land.near = PackedVector4Array((solar.wells_near(p, n.time) + land.wells).filter(func(o): return Vector2(o.x - p.x, o.y - p.y).length() < 150))
+			land.near = PackedVector4Array((solar.wells_near(p, n.time) + land.wells_near(p, n.time)).filter(func(o): return Vector2(o.x - p.x, o.y - p.y).length() < 150))
 		if not ride.in_bowl(t):        # Not down in a well, but on the nearest higher ground.
 			var best := -INF
 			var from := p
@@ -174,15 +166,18 @@ func picture(name_: String) -> Texture2D:
 	return load("res://space_time/surfaces/" + name_)
 
 
-func many(mesh: Mesh, material: Material, places: Array[Transform3D], colors: Array[Color]) -> void:
+## Many small bodies at once. Each moves in a straight line, from where it is as we pass it: moves holds when that is, and its speed.
+func many(mesh: Mesh, material: Material, places: Array[Transform3D], colors: Array[Color], moves: Array[Color]) -> void:
 	var m := MultiMesh.new()
 	m.transform_format = MultiMesh.TRANSFORM_3D
 	m.use_colors = true
+	m.use_custom_data = true
 	m.mesh = mesh
 	m.instance_count = places.size()
 	for i in places.size():
 		m.set_instance_transform(i, places[i])
 		m.set_instance_color(i, colors[i])
+		m.set_instance_custom_data(i, moves[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = m
 	node.material_override = material
@@ -204,7 +199,6 @@ func build() -> void:
 	sheet.sorting_offset = -1000          # Drawn before the lights that hang over it.
 	add_child(sheet)
 	sheet_look.set_shader_parameter("cell", CELL)
-	sheet_look.set_shader_parameter("ramps", pad(land.ramps, 4))
 	sheet_look.set_shader_parameter("sun", solar.sun)
 	sheet_look.set_shader_parameter("start", land.start)
 
@@ -253,13 +247,14 @@ func build() -> void:
 
 	for r in ride.rails:
 		var a := ride.place(r.from - 0.4)
-		var b := ride.place(r.to + 1.5)
+		var b := ride.place(r.to + 0.5)
 		land.near.clear()
 		var top := -INF
 		var z := a.y
 		while z < b.y:
 			var spot := Vector2(a.x, z)
-			land.ease_in(spot, solar.wells_near(spot, ride.time_at(ride.distance(r.from) + z - a.y)))
+			var then := ride.time_at(ride.distance(r.from) + z - a.y)
+			land.ease_in(spot, solar.wells_near(spot, then) + land.wells_near(spot, then))
 			top = maxf(top, land.relief(Vector2(a.x, z)))
 			z += 3.0
 		var holder_ := Node3D.new()
@@ -279,6 +274,7 @@ func build() -> void:
 			look.set_shader_parameter("sheath", 1.0 if thick > 0.2 else 0.0)
 			look.set_shader_parameter("sun", solar.sun)
 			look.set_shader_parameter("start", land.start)
+			look.set_shader_parameter("ends", Vector2(a.y, b.y))
 			string_look.append(look)
 			node.material_override = look
 			holder_.add_child(node)
@@ -290,14 +286,18 @@ func build() -> void:
 func place_rocks(dice: RandomNumberGenerator) -> void:
 	var places: Array[Transform3D] = []
 	var colors: Array[Color] = []
-	var put := func(at: Vector3, size: float) -> void:
+	var moves: Array[Color] = []
+	var put := func(at: Vector3, size: float, t: float) -> void:
+		var v := solar.orbiting(Vector2(at.x, at.z), t)
+		moves.append(Color(t, v.x, 0, v.y))
 		var shape := Vector3(size * dice.randf_range(0.8, 1.4), size * dice.randf_range(0.6, 0.9), size * dice.randf_range(0.7, 1.1))
 		var turn := Basis(Vector3(dice.randf_range(-1, 1), dice.randf_range(-1, 1), 0.3).normalized(), dice.randf_range(0, TAU))
 		places.append(Transform3D(turn * Basis.from_scale(shape), at))
 		colors.append(Color.from_hsv(dice.randf_range(0.04, 0.12) if dice.randf() < 0.7 else dice.randf_range(0.55, 0.62), dice.randf_range(0.25, 0.6), 1.0, dice.randf()))
-	for w in land.wells:
+	for i in land.wells.size():
+		var w := land.wells[i]
 		var size := dice.randf_range(0.16, 0.26) * w.w
-		put.call(Vector3(w.x, land.bottom(w) + size, w.y), size)
+		put.call(Vector3(w.x, land.bottom(w) + size, w.y), size, land.pass_time[i])
 	var d := 10.0
 	while d < ride.way[-1]:
 		var t := ride.time_at(d)
@@ -305,20 +305,21 @@ func place_rocks(dice: RandomNumberGenerator) -> void:
 		var p: Vector2 = ride.place(t) + right_of(ride.heading_at(t)) * dice.randf_range(6, 75) * (1 if dice.randf() < 0.5 else -1)
 		var size := dice.randf_range(0.2, 0.7) * lerpf(1.0, 1.4, crowd)
 		if ride.bowls.all(func(b): return absf(p.distance_to(Vector2(b.x, b.z)) - b.radius) > 6.0) and solar.bodies.all(func(b): return b.place.distance_to(p) > b.size * maxf(1.3, b.rings) + 2):
-			put.call(Vector3(p.x, land.bottom(Vector4(p.x, p.y, 0, 0)) + dice.randf_range(1.0, 10.0), p.y), size)
+			put.call(Vector3(p.x, land.bottom(Vector4(p.x, p.y, 0, 0)) + dice.randf_range(1.0, 10.0), p.y), size, t)
 		d += dice.randf_range(9, 18) * lerpf(1.0, 0.13, crowd)
 	var rock := SphereMesh.new()
 	rock.radius = 1
 	rock.height = 2
 	rock.radial_segments = 9
 	rock.rings = 5
-	many(rock, globe_look, places, colors)
+	many(rock, globe_look, places, colors, moves)
 
 
 ## Comets, with their tails away from the Sun. They have none further out than Jupiter.
 func place_comets(dice: RandomNumberGenerator) -> void:
 	var places: Array[Transform3D] = []
 	var colors: Array[Color] = []
+	var moves: Array[Color] = []
 	var d := 30.0
 	while d < ride.way[-1]:
 		var t := ride.time_at(d)
@@ -330,13 +331,18 @@ func place_comets(dice: RandomNumberGenerator) -> void:
 			var long := dice.randf_range(24, 46) * clampf(2.0 / sqrt(au), 0.8, 2.2)
 			var at := Vector3(p.x, land.fall(p) + dice.randf_range(9, 32), p.y)
 			away = away.normalized()
+			# They fall in on long paths, faster than anything that goes round at the same distance.
+			var across := solar.orbiting(p, t).normalized() * (1 if dice.randf() < 0.5 else -1)
+			var inwards := (solar.sun - p).normalized() * (1 if dice.randf() < 0.6 else -1)
+			var v := (inwards * 0.8 + across * 0.6) * 42.1 / sqrt(au) * Solar.DRIFT * COMET_HASTE
 			for turn: float in [0.0, PI / 2]:
 				var x := away.cross(Vector3.UP).normalized().rotated(away, turn)
 				places.append(Transform3D(Basis(x * long * 0.16, away.cross(x), away * long), at))
 				colors.append(Color(0.45, 0.72, 1.0))
+				moves.append(Color(t, v.x, dice.randf_range(-0.1, 0.1) * v.length(), v.y))
 		d += dice.randf_range(70, 130)
 	if places:
-		many(tail(), comet_look, places, colors)
+		many(tail(), comet_look, places, colors, moves)
 
 
 ## A flat strip from its head at z = 0 to the end of its tail at z = 1.
@@ -392,7 +398,7 @@ func make_world(body: Dictionary, moon: Dictionary) -> void:
 	add_child(node)
 	# Every axis leans the same way, partly towards us, so that rings are seen from above.
 	var axis := Basis(Vector3(-0.77, 0, 0.64).normalized(), body.tilt)
-	var world := {body = body, moon = moon, node = node, look = look, axis = axis, ring = null}
+	var world := {body = body, moon = moon, node = node, look = look, axis = axis, ring = null, belts = null}
 	if not moon and body.rings:
 		var ring := MeshInstance3D.new()
 		ring.mesh = ring_mesh(1.15, body.rings * 1.03)
@@ -405,7 +411,40 @@ func make_world(body: Dictionary, moon: Dictionary) -> void:
 			world.ring.set_shader_parameter("color", body.color)
 		ring.material_override = world.ring
 		node.add_child(ring)
+	if not moon and body.name == "Earth":        # The Van Allen belts, round the magnetic poles.
+		var belts := MeshInstance3D.new()
+		belts.mesh = belt_mesh([2.0, 4.8])
+		belts.basis = Basis(Vector3.RIGHT, deg_to_rad(9.4))
+		world.belts = shader("belts")
+		belts.material_override = world.belts
+		node.add_child(belts)
 	worlds.append(world)
+
+
+## The shells that charged particles are held in by a magnet: r = L cos2 of the latitude, in radii of the planet.
+static func belt_mesh(shells: Array) -> ArrayMesh:
+	const ROUND := 72
+	const UP := 48
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for n in shells.size():
+		var far: float = shells[n]
+		var most := acos(1.0 / sqrt(far))
+		for i in ROUND + 1:
+			for k in UP + 1:
+				var lat := lerpf(-most, most, k / float(UP))
+				var lon := i * TAU / ROUND
+				var r := far * cos(lat) * cos(lat)
+				tool.set_uv(Vector2(i / float(ROUND), lat / most))
+				tool.set_color(Color(n, 0, 0))
+				tool.add_vertex(Vector3(sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat)) * r)
+		var first := n * (ROUND + 1) * (UP + 1)
+		for i in ROUND:
+			for k in UP:
+				var a := first + i * (UP + 1) + k
+				for v: int in [a, a + 1, a + UP + 1, a + 1, a + UP + 2, a + UP + 1]:
+					tool.add_index(v)
+	return tool.commit()
 
 
 static func pad(list: Array, size: int) -> PackedVector4Array:
@@ -441,7 +480,7 @@ func show_at(t: float) -> void:
 	var h := ride.heading_at(t)
 	var dir := Vector2(sin(h), cos(h))
 	var side := right_of(h)
-	land.ease_in(p, solar.wells_near(p, t))
+	land.ease_in(p, solar.wells_near(p, t) + land.wells_near(p, t))
 
 	# The ride.
 	var air := 0.0
@@ -513,9 +552,6 @@ func show_at(t: float) -> void:
 	sheet_look.set_shader_parameter("well_count", land.near.size())
 	sheet_look.set_shader_parameter("bowls", pad(land.bowls, 2))
 	sheet_look.set_shader_parameter("bowl_count", mini(2, land.bowls.size()))
-	var ramps := land.ramps.filter(func(r): return absf(r.y - p.y) < 260)
-	sheet_look.set_shader_parameter("ramps", pad(ramps, 4))
-	sheet_look.set_shader_parameter("ramp_count", mini(4, ramps.size()))
 	sheet_look.set_shader_parameter("level", bright)
 	show_zones(t)
 	show_notes(t, bright, dim)
@@ -530,6 +566,7 @@ func show_at(t: float) -> void:
 	for m in [globe_look, comet_look]:
 		m.set_shader_parameter("level", bright)
 		m.set_shader_parameter("turning", t * 0.05)
+		m.set_shader_parameter("now", t)
 	globe_look.set_shader_parameter("voice", voice)
 	show_worlds(t, p, bright, voice)
 	show_sun(t, p, dim)
@@ -556,12 +593,14 @@ func show_worlds(t: float, p: Vector2, bright: float, voice: float) -> void:
 		w.node.transform = Transform3D(w.axis.scaled(Vector3.ONE * it.size), Vector3(here.x, y, here.y))
 		var turned: float = t / DAY * TAU / (absf(w.moon.turn) / DAY if w.moon else body.spin)
 		var to_sun := Vector3(solar.sun.x - here.x, 0, solar.sun.y - here.y).normalized() + Vector3(0.35, 0.45, 0)
-		for m: ShaderMaterial in [w.look, w.ring]:
+		for m: ShaderMaterial in [w.look, w.ring, w.belts]:
 			if m:
 				m.set_shader_parameter("to_sun", to_sun)
 				m.set_shader_parameter("turned", fposmod(turned, TAU))
 				m.set_shader_parameter("level", bright)
 				m.set_shader_parameter("voice", voice)
+		if w.belts:
+			w.belts.set_shader_parameter("now", t)
 	orbits.sort_custom(func(a, b): return a[0] < b[0])
 	var ways := PackedVector4Array()
 	for o in orbits.slice(0, ORBITS):
