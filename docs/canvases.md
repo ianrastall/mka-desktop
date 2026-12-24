@@ -52,5 +52,5 @@ The skateboard and the nose of the jet are there because the idea is a point of 
 
 1. Space-time. **Built**, and ridden through all of Xanadu. Ian said yes to it on 2026-12-24.
 2. Test Godot inside the player with it. **Done:** `experiments/godot-window`.
-3. Make Space-time the solar system. **Built.** Ian has not seen it yet. On 2026-12-24 Ian said what it is for: first of all the preliminary work for the next video, the Metallica Mix, and also a canvas for the player. Ian is researching a semi-literal solar system with real NASA imagery; the canvas waits for that.
+3. Make Space-time the solar system. **Built.** Ian has not seen it yet. On 2026-12-24 Ian said what it is for: first of all the preliminary work for the next video, the Metallica Mix, and also a canvas for the player. Ian is researching a semi-literal solar system with real NASA imagery; it came the same day, and the plan drawn from it is in [solar-system.md](solar-system.md).
 4. Build the others one at a time, each judged on a whole song.
