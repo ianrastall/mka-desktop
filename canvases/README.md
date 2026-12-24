@@ -77,16 +77,18 @@ The planets stand where they truly stood on 24 December 2026, and between two of
 | Where bodies stand | Their distances | Each stands in a well we pass; the wells between, which carry the ride, hold nothing. Which way a planet stands from us in the picture is not its true direction, and where a moon is on its orbit is left open. |
 | Orbits | Shape, tilt and place of the planets on that day, from JPL's approximate elements | Everything stands still |
 | Moons | Each at its distance from its own planet, met before and after it | Each stands in a well of its own |
-| Turning | Periods against each other, tilt, direction | An Earth day is 70 s |
-| Rings | Their distances in radii of the planet, and the gaps in Saturn's | Brightness |
-| Stars, Milky Way | Place, order of brightness and color of the 9,096 stars the naked eye sees | A little brighter. We always look the way the Sun stands from the Earth on 24 December, towards the middle of the Milky Way. |
+| Turning | Periods against each other, and the poles where the IAU gives them, among the stars. Venus and Uranus turn backwards. A moon keeps one face to its planet. | An Earth day is 70 s, while nothing moves along its orbit. Saturn, whose rings we fly over, leans as the flight needs it. |
+| Light | It comes from where the Sun is, so every world has its true phase and season for where the picture puts us | The night side is lifted to about a tenth, as in a long exposure |
+| Colors | The Sun is white. Neptune is nearly as pale as Uranus, Venus a yellowish white, Titan a dull orange. | A screen cannot show how much brighter the Sun is |
+| Rings | Their distances and widths, and the gaps in Saturn's; those of the others are thin and dark | A line too fine for the screen is drawn one dot wide |
+| Stars, Milky Way | Place, order of brightness and color of the 9,096 stars the naked eye sees. Behind the Sun stand the stars that are there, seen from where we are. | A little brighter. The Sun hangs 17 degrees over the sheet, and the sky leans with it. |
 | Belts | Where the asteroids lie. Rocks are met only there. | Far too many |
-| Comets | They are faster than we are, their tails point away from the Sun, and none has one beyond 6 au | How near they come |
+| Comets | We overtake them, their tails point away from the Sun, and none has one beyond 6 au | How near they come. They are no particular comets. |
 | Van Allen belts | Two shells along the lines of the Earth's field, reaching 2.0 and 4.8 radii, tilted 9.4 degrees; protons drift west and electrons east | How fast, and that they can be seen at all |
 
 **The sky holds only what is there** (Ian, 2026-12-24): the charted stars, the Milky Way, the Sun with its corona, and the planets. No colored haze. The light of the music stays on the sheet and on the rings of Saturn.
 
-**One exception: the man** (Ian, 2026-12-24, for a friend). On some of the moons, and on Mercury, a man stands on the ground, far off, smiles and waves. He would be between a hundred and three hundred and fifty kilometers tall, or he could not be seen; else he stands as a man would, is lit from where the Sun is, and turns with his moon. He is meant to be missed. `--guy=off` leaves him out. `choose_guy()` in `space_time.gd` finds the places: seven in the Beastie Boys mix.
+**One exception: the man** (Ian, 2026-12-24, for a friend). On some of the moons, and on Mercury, a man stands on the ground, far off, smiles and waves. He would be between a hundred and three hundred and fifty kilometers tall, or he could not be seen; else he stands as a man would, is lit from where the Sun is, and turns with his moon. He is meant to be missed. `--guy=off` leaves him out. `choose_guy()` in `space_time.gd` finds the places: six in the Beastie Boys mix.
 
 ### What is not photographed
 
@@ -94,7 +96,6 @@ Nothing on a world is painted, but these pictures are not all of that world:
 
 - **Filled in.** No spacecraft has seen all of these. The share that was photographed: Io 99%, Pluto 78%, Miranda 36%, Umbriel 34%, Oberon 32%, Ariel 31%, Titania 29%, Triton 22%. The rest is other ground of the same world, turned round.
 - **Borrowed.** There is no map of Eris, Makemake or Haumea; they wear those of Rhea, Callisto and Tethys, in their own tint. Vesta wears that of Phobos.
-- **Light.** The Sun lights every world, but part of the light comes from our side, so that we do not pass a black disc: 35% of the way for the Earth, 75% for the others.
 
 The numbers are from JPL Solar System Dynamics (ssd.jpl.nasa.gov).
 
@@ -133,7 +134,7 @@ A map may hold `route`, for a journey through a whole mix; `flight.gd` describes
 | Kick | The view widens by about a degree for a moment |
 | Measures | They time the flight: into a well, round it, off its wall, and down in the next one on a first beat |
 | Turns in the air | Rolls and loops only in full parts, at least 24 s apart |
-| A stronger section | A comet overtakes us during a flight |
+| A stronger section | We overtake a comet during a flight |
 | How far through the song | How close the Sun is, and how fast we are |
 
 A map without `sound` gets rows made from its drums and notes.

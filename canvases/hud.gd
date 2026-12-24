@@ -105,7 +105,7 @@ static func clock(t: float) -> String:
 
 
 static func distance(km: float) -> String:
-	return "%.2f AU" % (km / Journey.AU) if km > 0.05 * Journey.AU else "%s km" % grouped(km)
+	return "%.2f au" % (km / Journey.AU) if km > 0.05 * Journey.AU else "%s km" % grouped(km)
 
 
 ## Against the speed of light, or in kilometers a second where that would be next to nothing.

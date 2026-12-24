@@ -25,7 +25,7 @@ const BODIES := [
 	["Eris", 67.9, 1200, 1.36, 1.079, 0],
 	["Makemake", 45.4, 714, 0.76, 0.937, 0],
 	["Haumea", 43.1, 715, 0.78, 0.1631, 28],
-	["Pluto", 39.5, 1188.3, 1.21, -6.3872, 119.6],
+	["Pluto", 39.5, 1188.3, 1.21, 6.3872, 119.6],
 	["Neptune", 30.07, 24764, 23.56, 0.67125, 28.32],
 	["Uranus", 19.19, 25559, 21.38, -0.71833, 97.77],
 	["Saturn", 9.537, 60268, 36.09, 0.44401, 26.73],
@@ -61,6 +61,14 @@ const MOONS := {
 	"Earth": [["Moon", 384400, 27.322, 1737.4, 4902.8]],
 }
 
+# Where the north pole of each points: right ascension and declination (degrees), as the IAU gives them. The regular moons
+# stand as their planet does. North is the side of the plane of the planets the Earth's north is on, so Venus and Uranus turn backwards.
+const POLES := {
+	"Mercury": [281.01, 61.42], "Venus": [272.76, 67.16], "Earth": [0.0, 90.0], "Mars": [317.68, 52.89],
+	"Jupiter": [268.06, 64.50], "Saturn": [40.59, 83.54], "Uranus": [257.31, -15.18], "Neptune": [299.36, 43.46],
+	"Pluto": [132.99, -6.16], "Moon": [269.99, 66.54], "Triton": [303.5, 21.0],
+}
+
 # How far the rings reach, in radii of the planet.
 const RINGS := {"Jupiter": 1.81, "Saturn": 2.27, "Uranus": 2.0, "Neptune": 2.54}
 
@@ -71,7 +79,7 @@ const LOOKS := {
 	"Makemake": ["callisto", Color(1.9, 1.35, 1.1), 0.5, Color(0, 0, 0, 0)],
 	"Haumea": ["tethys", Color(1.15, 1.17, 1.2), 0.8, Color(0, 0, 0, 0)],
 	"Pluto": ["pluto", Color(1, 1, 1), 0.8, Color(0.35, 0.55, 1.0, 0.25)],
-	"Neptune": ["neptune", Color(1, 1, 1), 0.0, Color(0.30, 0.50, 1.0, 0.8)],
+	"Neptune": ["neptune", Color(1, 1, 1), 0.0, Color(0.55, 0.82, 1.0, 0.7)],
 	"Uranus": ["uranus", Color(1, 1, 1), 0.0, Color(0.60, 0.90, 1.0, 0.7)],
 	"Saturn": ["saturn", Color(1, 1, 1), 0.0, Color(1.0, 0.85, 0.60, 0.6)],
 	"Jupiter": ["jupiter", Color(1, 1, 1), 0.0, Color(1.0, 0.80, 0.62, 0.5)],
@@ -81,10 +89,18 @@ const LOOKS := {
 	"Earth": ["earth", Color(1, 1, 1), 0.25, Color(0.32, 0.58, 1.0, 1.0)],
 	"Venus": ["venus", Color(1, 1, 1), 0.0, Color(1.0, 0.88, 0.62, 0.9)],
 	"Mercury": ["mercury", Color(1, 1, 1), 0.9, Color(0, 0, 0, 0)],
-	"Titan": ["titan", Color(1, 1, 1), 0.0, Color(1.0, 0.66, 0.30, 1.0)],
+	"Titan": ["titan", Color(1, 1, 1), 0.0, Color(1.0, 0.76, 0.46, 1.0)],
 	"Triton": ["triton", Color(1, 1, 1), 0.7, Color(0.5, 0.6, 1.0, 0.12)],
 	"Io": ["io", Color(1, 1, 1), 0.5, Color(0, 0, 0, 0)],
 	"Moon": ["moon", Color(1.1, 1.1, 1.1), 1.0, Color(0, 0, 0, 0)],
+}
+
+# Maps that are colored too strongly, and the color of that world to the eye, over the mean brightness of its map. Neptune is nearly
+# as pale as Uranus (Irwin and others, 2024), Venus a yellowish white, Titan a dull orange.
+const PLAIN := {
+	"Neptune": Vector4(2.223, 3.842, 4.597, 0.9),
+	"Venus": Vector4(1.564, 1.418, 1.077, 0.9),
+	"Titan": Vector4(1.776, 1.011, 0.308, 0.9),
 }
 
 var flight: Flight
@@ -117,6 +133,20 @@ func _init(f: Flight) -> void:
 		trail[key].append(n)
 	name_wells()
 	scatter_rocks()
+
+
+## A direction in the sky, from right ascension and declination, along the plane of the planets: z to the spring point, y to its north.
+static func pole_of(at: Array) -> Vector3:
+	var a := deg_to_rad(at[0])
+	var d := deg_to_rad(at[1])
+	var e := deg_to_rad(23.4392911)
+	var v := Vector3(cos(d) * cos(a), cos(d) * sin(a), sin(d))
+	return Vector3(v.y * cos(e) + v.z * sin(e), v.z * cos(e) - v.y * sin(e), v.x).normalized()
+
+
+static func upright(up: Vector3) -> Basis:
+	var side := up.cross(Vector3(0, 0, 1) if absf(up.z) < 0.9 else Vector3(1, 0, 0)).normalized()
+	return Basis(side, up, side.cross(up))
 
 
 func from_sun(x: float, z: float) -> float:
@@ -226,7 +256,7 @@ func add_world(w: Dictionary, i: int) -> void:
 	for planet: String in MOONS:
 		for m: Array in MOONS[planet]:
 			if m[0] == w.body:
-				world.merge({km = m[3], spin = absf(m[2]) / 4}, true)
+				world.merge({km = m[3], spin = m[2], planet = planet}, true)
 	var large := clampf(log(world.km / 200.0) / log(71492.0 / 200.0), 0, 1)
 	var most := lerpf(900.0, 2600.0, large) * SCALE
 	world.size = minf(w.near * lerpf(0.34, 0.62, pow(large, 0.6)), most)
@@ -268,7 +298,12 @@ func add_world(w: Dictionary, i: int) -> void:
 				most_room = minf(room, world.size)
 				world.y = y
 		world.size = maxf(60.0 * SCALE, most_room)
-	world.axis = Basis(Vector3(-0.77, 0, 0.64).normalized(), world.tilt)
+	var pole: Array = POLES.get(w.body, POLES.get(system_of(w.body), []))
+	if pole.is_empty():
+		world.axis = Basis(Vector3(-0.77, 0, 0.64).normalized(), world.tilt)
+	else:                          # Among the stars. space_time.gd turns it with them.
+		world.axis = upright(pole_of(pole))
+		world.with_stars = true
 	if w.rings:                    # The rings lie where flight.gd says.
 		world.size = w.near * 1.047 / RAIL
 		world.y = w.stands
@@ -278,6 +313,7 @@ func add_world(w: Dictionary, i: int) -> void:
 		var up := Vector3(w.lean * sin(w.highest) - sx, 1, w.lean * cos(w.highest) - sz).normalized()
 		var side := up.cross(Vector3(0, 0, 1)).normalized()
 		world.axis = Basis(side, up, side.cross(up))
+		world.with_stars = false
 	worlds.append(world)
 
 

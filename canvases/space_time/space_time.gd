@@ -22,7 +22,6 @@ const OUT := 60000.0 * SCALE         # What is further away than this is drawn h
 const ROWS := 15             # Rows of lit squares a second,
 const KEPT := 64             # how many are in sight,
 const PAST := 26             # and how many of those have been heard. lights.gdshaderinc has the same numbers.
-const AHEAD := 272.0         # Which way we look, in degrees along the plane of the planets: where the Sun stands on 24 December, before the middle of the Milky Way.
 const DAY := 70.0            # Seconds in which the Earth turns once.
 const RINGED := ["Jupiter", "Saturn", "Uranus", "Neptune"]
 
@@ -38,6 +37,7 @@ var camera := Camera3D.new()
 var sheet := MeshInstance3D.new()
 var sheet_look := ShaderMaterial.new()
 var sky_look := ShaderMaterial.new()
+var heaven := Basis()                   # How the stars, and the poles of the worlds, lie in the picture.
 var rock_look := ShaderMaterial.new()
 var dust_look := ShaderMaterial.new()
 var stars := MeshInstance3D.new()
@@ -146,12 +146,21 @@ func choose_guy() -> void:
 			last = it.from
 
 
-## How far a world has turned.
+func axis_of(it: Dictionary) -> Basis:
+	return heaven * it.axis if it.get("with_stars", false) else it.axis
+
+
+## How far a world has turned. A moon keeps the middle of its map towards its planet.
 func turned(it: Dictionary, t: float) -> float:
+	if it.has("planet"):
+		for w in worlds:
+			if w.it.name == it.planet:
+				var to: Vector3 = axis_of(it).inverse() * Vector3(w.it.x - it.x, 0, w.it.z - it.z)
+				return fposmod(atan2(to.x, to.z), TAU)
 	return fposmod(t / DAY * TAU / it.spin, TAU)
 
 
-## A comet falls towards the Sun faster than we do. One overtakes us now and then, near enough to the Sun to have a tail.
+## We overtake a comet now and then, near enough to the Sun to have a tail.
 func choose_comets() -> void:
 	var last := -60.0
 	for i in range(1, flight.flights.size() - 1):
@@ -187,14 +196,11 @@ func build() -> void:
 	stars_look = shader("stars")
 	stars.mesh = load("res://space_time/sky/stars.res")
 	stars.material_override = stars_look
-	stars.basis = Basis(Vector3.UP, -deg_to_rad(AHEAD)).scaled(Vector3.ONE * 150000 * SCALE)
 	stars.custom_aabb = AABB(Vector3.ONE * -2, Vector3.ONE * 4)
 	stars.sorting_offset = -2000          # Behind everything.
 	add_child(stars)
 	# The stars lie as tools/make_sky.gd says; the map of the Milky Way is laid out from the Earth's equator.
-	var plane_of_orbit := Basis(Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0))
-	var turn := Basis(Vector3.RIGHT, deg_to_rad(23.4392911)) * plane_of_orbit * Basis(Vector3.UP, deg_to_rad(AHEAD))
-	sky_look.set_shader_parameter("to_equator", turn)
+	# show_sun() turns both.
 	sky_look.set_shader_parameter("milky_way", load("res://space_time/sky/milky_way.jpg"))
 	sky_look.set_shader_parameter("sun_map", picture("sun.jpg"))
 
@@ -416,6 +422,7 @@ func make_world(it: Dictionary) -> void:
 	look.set_shader_parameter("rough", it.look[2])
 	look.set_shader_parameter("rugged", it.rugged)
 	look.set_shader_parameter("seed", it.seed)
+	look.set_shader_parameter("plain", Solar.PLAIN.get(it.name, Vector4.ZERO))
 	var air: Color = it.look[3]
 	var thick := Vector4(air.r, air.g, air.b, air.a)
 	look.set_shader_parameter("air", thick)
@@ -455,7 +462,7 @@ func make_world(it: Dictionary) -> void:
 		else:
 			world.ring = shader("ring")
 			world.ring.set_shader_parameter("planet", RINGED.find(it.name) + 1)
-			world.ring.set_shader_parameter("color", Color(0.75, 0.72, 0.70))
+			world.ring.set_shader_parameter("color", Color(0.46, 0.44, 0.43))
 		ring.material_override = world.ring
 		node.add_child(ring)
 	if it.name == "Earth":         # The Van Allen belts, round the magnetic poles.
@@ -663,6 +670,13 @@ func show_sun(t: float, x: float, z: float, eye: Vector3, slope: float, shown: f
 		to = to.normalized().lerp(there, smoothstep(140000 * SCALE, 25000 * SCALE, far) * smoothstep(110, 40, absf(t - flight.sun_time)))
 	to = to.normalized()
 	sun_at = to
+	# Behind the Sun stand the stars that are truly there, seen from where we are.
+	var here: Solar.Journey.Place = now.place
+	var truly := here.way_to(Solar.Journey.Place.new())
+	heaven = facing(to) * facing(Vector3(truly.y, truly.z, truly.x)).inverse()
+	stars.basis = heaven.scaled(Vector3.ONE * 150000 * SCALE)
+	var plane_of_orbit := Basis(Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0))
+	sky_look.set_shader_parameter("to_equator", Basis(Vector3.RIGHT, deg_to_rad(23.4392911)) * plane_of_orbit * heaven.inverse())
 	sky_look.set_shader_parameter("sun", to)
 	sky_look.set_shader_parameter("sun_size", size)
 	sky_look.set_shader_parameter("sun_level", shown)
@@ -672,8 +686,12 @@ func show_sun(t: float, x: float, z: float, eye: Vector3, slope: float, shown: f
 	stars_look.set_shader_parameter("sun", to)
 	stars_look.set_shader_parameter("sun_size", size)
 	stars_look.set_shader_parameter("level", shown)
-	# We fly towards it nearly all the time and would see only the night side of every world: its light comes in from the side.
-	return (to * 0.55 + Vector3(flat_.z, 0, -flat_.x) * 0.62 + Vector3.UP * 0.45).normalized()
+	return to
+
+
+static func facing(z: Vector3) -> Basis:
+	var x := Vector3.UP.cross(z).normalized()
+	return Basis(x, z.cross(x), z)
 
 
 func show_worlds(t: float, x: float, z: float, slope: float, to_sun: Vector3, shown: float) -> void:
@@ -708,13 +726,10 @@ func show_worlds(t: float, x: float, z: float, slope: float, to_sun: Vector3, sh
 		if size / away < 0.0004:
 			continue
 		w.node.visible = true
-		w.node.transform = Transform3D(it.axis * Basis.from_scale(it.shape * size), w.at)
-		# As a photographer of worlds would, we have its light come partly from our side. Of the Earth we see more of the night.
-		var ours := Vector3(-dx, 0, -dz) / away
-		var light := (to_sun + ours * (0.35 if it.name == "Earth" else 0.75)).normalized()
+		w.node.transform = Transform3D(axis_of(it) * Basis.from_scale(it.shape * size), w.at)
 		for m: ShaderMaterial in [w.look, w.air, w.ring, w.belts]:
 			if m:
-				m.set_shader_parameter("to_sun", light)
+				m.set_shader_parameter("to_sun", to_sun)
 				m.set_shader_parameter("turned", turned(it, t))
 				m.set_shader_parameter("level", level)
 		if w.ring and it.name == "Saturn":
@@ -782,7 +797,7 @@ func show_comet(t: float, eye: Vector3, shown: float) -> void:
 		var way := Vector3(sin(f.heading), 0, cos(f.heading))
 		var side: Vector3 = Vector3(-way.z, 0, way.x) * c.side
 		var from := Vector3(flight.at_x(t) - zero_x, flight.height(t) + 90, flight.at_z(t) - zero_z)
-		var at: Vector3 = from + way * (since * 620 + 90 * since * since) + side * (330 + 40 * since * since)
+		var at: Vector3 = from + way * 1150 * (5.4 - since) + side * (620 + 60 * maxf(0, 4 - since))
 		var out := Vector3(at.x + zero_x - solar.sun_x, 0, at.z + zero_z - solar.sun_z).normalized()
 		var strength := smoothstep(-2.5, -1.2, since) * (1 - smoothstep(5, 7, since)) * shown
 		# The gas is blown straight away from the Sun; the dust lags behind on its own way.

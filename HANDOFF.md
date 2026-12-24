@@ -32,12 +32,12 @@ The journey through the Beastie Boys mix is built, from Neptune to the Sun and o
 - Of 41 kick-ins in the mix, we land on 32. Of 44 falls, 32 throw us. Of 138 landings, 135 are on a measure; of 40 in Xanadu, 38. There are 46 rolls and loops.
 - The view turns 9 degrees a second in the middle, 90% of the time under 22 (the sixth: 11). It is tipped more than 60 degrees for 4.8% of the ride.
 - The lyrics are Ian's own texts for the 12 songs that have words, in `lyrics/`, timed by `mix/time_words.py`. Sabrosa and Shambala are instrumentals and show nothing. Where a chorus repeats the same words, the lines are pinned in `mix/line_times.py` from where the voice sets in. The times were checked against the separated voices, not by ear.
-- A tiny man waves from seven of the moons (`choose_guy()` in `space_time.gd`): a wish of a friend of Ian's.
+- A tiny man waves from five of the moons and from Mercury (`choose_guy()` in `space_time.gd`): a wish of a friend of Ian's.
 - All tests of the ride pass: the mix in seven parts, the made-up song, Xanadu and the song without a map of its own. So do those of the display and of the host.
-- Of 993 drum hits in the mix, 940 can be seen in the picture (611 of 625 on the sheet, 329 of 368 in the air). Some of the others are over the rings of Saturn, which now lie over the squares there.
+- Of 993 drum hits in the mix, 944 can be seen in the picture (612 of 625 on the sheet, 332 of 368 in the air). Some of the others are over the rings of Saturn, which now lie over the squares there.
 - The floor is half see-through: `solid` in `sheet.gdshader` sets it. Rings, air and comet tails still end where they pass behind the floor.
-- Flashing: 7 of 149,452 frames change more than a quarter of the picture, against 91 in the sixth version. All seven are at 25:52 (28%), where the drums light the squares before the Earth. The rings of Saturn and the sheet used to change places from one frame to the next; now the rings stay on top while we are over them. A drum hit also brightens the squares a little less.
-- The last pass, once Ian calls the video ready, is the authenticity check: `docs/solar-system.md`.
+- Flashing: 8 of 149,452 frames change more than a quarter of the picture, against 91 in the sixth version. All eight are at 25:52 (28%), where the drums light the squares before the Earth. The rings of Saturn and the sheet used to change places from one frame to the next; now the rings stay on top while we are over them. A drum hit also brightens the squares a little less.
+- The authenticity check has begun (2026-12-24): sunlight, sky, poles, spins, colors, rings and comets are corrected. `docs/solar-system.md` says what was wrong and what is left.
 - Seven Godot windows drawing at once made the graphics card drop one of them ("device lost", nvlddmkm event 153). With four the same stretch runs through. A single ride has never done it.
 
 Space-time runs in Godot 4.8, in `canvases/`, whose `README.md` says how to run and test it. It plays a whole made-up song of 160 s. `Space-time.mp4` in this folder is that song filmed, and Git ignores it.
@@ -53,10 +53,10 @@ GeForce GTX 1660 Ti, 3840 x 2160, the Godot 4.8 editor program, a whole song run
 
 | Song | Frame, middle | 99% under | Longest | Graphics | Script |
 | --- | --- | --- | --- | --- | --- |
-| Beastie Boys mix, 41:31, in 20 s | 6.94 ms | 8.33 ms | 20.18 ms | 6.48 ms | 0.59 ms |
+| Beastie Boys mix, 41:31, in 20 s | 6.94 ms | 8.33 ms | 19.19 ms | 6.36 ms | 0.61 ms |
 | Xanadu, in 20 s | 7.36 ms | 8.44 ms | 19.63 ms | 6.80 ms | 0.45 ms |
 
-These are of the seventh version, with the display on. Each run had a frame of about 20 ms; the graphics card and the script took no longer than usual then, so its cause is not known. The sixth had 10.20 and 12.82 ms at the longest and was otherwise the same, but for Xanadu (6.94 ms in the middle). In the fifth, two of three Xanadu runs had one frame of 38 and 48 ms; the last run had none. The cause is not known. A frame has 16.67 ms at 60 Hz. The card slows as it warms, so compare versions turn about, in the same minutes.
+These are of the seventh version, with the display on; Xanadu was measured before the authenticity check began. Each run had a frame of about 20 ms; the graphics card and the script took no longer than usual then, so its cause is not known. The sixth had 10.20 and 12.82 ms at the longest and was otherwise the same, but for Xanadu (6.94 ms in the middle). In the fifth, two of three Xanadu runs had one frame of 38 and 48 ms; the last run had none. The cause is not known. A frame has 16.67 ms at 60 Hz. The card slows as it warms, so compare versions turn about, in the same minutes.
 
 Getting the mix ready takes 7 s for the flight alone and up to 12 s with every test running at once, and Xanadu about 3 s: the flight is worked out as a whole before the song begins. The player should do this while something else is shown.
 

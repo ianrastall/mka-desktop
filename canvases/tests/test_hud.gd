@@ -58,6 +58,20 @@ func places() -> void:
 		check(far > o[0] * (1 - o[2]) * 0.999 and far < o[0] * (1 + o[2]) * 1.001, "%s is %f au from the Sun" % [name, far])
 	var earth: float = Journey.planet("Earth").far(sun) / Journey.AU
 	check(absf(earth - 0.9835) < 0.0006, "the Earth is %f au from the Sun" % earth)
+	# The poles, from the IAU, stand to the orbits, from JPL, as far tilted as JPL says. Tilts over 90 degrees are those that turn backwards.
+	var Solar := Canvas.Solar
+	for b: Array in Solar.BODIES:
+		if not Journey.ORBITS.has(b[0]):
+			continue
+		var o: Array = Journey.ORBITS[b[0]]
+		var i := deg_to_rad(o[4])
+		var n := deg_to_rad(o[10])
+		var pole := Solar.pole_of(Solar.POLES[b[0]])
+		var tilt := rad_to_deg(pole.angle_to(Vector3(-cos(n) * sin(i), cos(i), sin(n) * sin(i))))
+		check(absf((tilt if b[4] > 0 else 180 - tilt) - b[5]) < 0.6, "%s is tilted %.2f degrees and not %.2f" % [b[0], tilt, b[5]])
+	var to := Journey.planet("Earth").way_to(sun)
+	var south := rad_to_deg(Solar.pole_of(Solar.POLES.Earth).angle_to(Vector3(to.y, to.z, to.x))) - 90
+	check(absf(south - 23.4) < 0.1, "at the end of December the Sun stands %.2f degrees south" % south)
 	finished += 1
 
 

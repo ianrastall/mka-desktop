@@ -102,15 +102,26 @@ All of it can be flown, from 0:00 to 41:31, on beats found in the new mix. `mix/
 
 | Now | To settle |
 | --- | --- |
-| The planets stand where they did on 24 December 2026, and nothing moves. We see them in other directions than the true ones. | Let them move, or name the date in the video; the true directions |
+| The planets stand where they did on 24 December 2026, and nothing moves along its orbit. The next planet is not in its true direction in the picture. | Let them move, or name the date in the video; the true directions |
 | Where each moon is on its orbit is not looked up | Its place on that day, from JPL |
 | The wells between planets, which carry the ride, have nothing in them | Say that they are the music's |
 | Wells are as deep as they are wide, and the Sun's slope is chosen | Depths by one stated formula from the true masses |
 | We fly at up to about 200 times the speed of light, and the view shows none of what that would do | Say so as the camera's speed, not a ship's |
 | A man waves from some of the moons | `--guy=off`, or leave him in as the one joke |
-| Worlds are lit partly from our side; spinning is sped up | The Sun's light alone, or say so; one factor for all spins |
+| Saturn leans as the flight over its rings needs it. In truth the Sun stood 8.9 degrees south of them. | Say so, or fly over the south side |
 | Filled in or borrowed ground on some moons and dwarf planets | Real maps where they exist; otherwise leave the unseen part plain, or leave the body out |
-| Comets have tails far beyond where real ones do, and the belts are far too crowded | Named comets on their own orbits; say that the belts are thickened |
+| The comets are no particular ones, and the belts are far too crowded | Named comets on their own orbits; say that the belts are thickened |
+
+**Begun** on 2026-12-24, when Ian called the seventh version correct. Corrected so far:
+
+- Sunlight comes from the Sun. Before, most of it came from our side, and every world was nearly full.
+- The stars turn as our place changes. Before, it was the sky as seen from the Earth on 24 December, all the way from Neptune.
+- Every pole points where the IAU says. Worked out from the orbits, the tilts of the eight planets agree with JPL's within 0.02 degrees, but for Neptune (0.5, from the wobble of its pole). On the Earth the Sun stands 23.4 degrees south, as on 24 December.
+- Venus and Uranus turned the wrong way round, and the moons four times too fast.
+- The Sun was orange and Neptune deep blue, as in colored pictures of them. Venus and Titan were too strong in color.
+- Comets overtook us, though we are far faster than any comet. Now we overtake them.
+- The rings of Uranus were five times too wide and far too bright.
+- The display says au, as the IAU writes it.
 
 2026-12-24. Status: a plan, drawn from Ian's research (`Solar System Gravity Map Modeling.docx`). Ian's decisions are marked **Decided**. The rest is *proposed*.
 

@@ -31,8 +31,10 @@ void sky() {
 			float fine = smoothstep(0.05, 0.4, sun_size);
 			float grain = noise(vec3(turn * 60.0, lat * 60.0, time * 0.4)) * 0.6 + noise(vec3(turn * 170.0, lat * 170.0, time * 0.9)) * 0.4;
 			float mu = sqrt(max(0.0, 1.0 - r * r));                       // It is darker and redder towards its edge.
-			vec3 face = mix(vec3(1.9, 1.25, 0.55), pow(map, vec3(0.9)) * vec3(2.6, 2.3, 2.0) * (1.0 + (grain - 0.5) * 0.6 * fine), show);
-			face *= mix(vec3(0.55, 0.36, 0.22), vec3(1.0), mu);
+			// To the eye it is white. The map is colored, so only its light and dark are taken.
+			float spots = 0.62 + 0.75 * smoothstep(0.05, 0.85, dot(map, vec3(0.3, 0.5, 0.2)));
+			vec3 face = vec3(1.75, 1.70, 1.60) * mix(1.0, spots * (1.0 + (grain - 0.5) * 0.45 * fine), show);
+			face *= mix(vec3(0.42, 0.36, 0.29), vec3(1.0), mu);
 			c = mix(c, mix(c, face * 1.15, sun_level), disc);
 		}
 		float faint = 0.55 * exp(-(r - 1.0) * mix(1.1, 2.8, smoothstep(0.006, 0.08, sun_size)));      // The corona, and no more than that.
@@ -41,7 +43,7 @@ void sky() {
 			vec2 way = q / max(r, 1e-4);
 			float rays = 0.55 + 0.9 * noise(vec3(way * 3.5, time * 0.05) + 9.0) * noise(vec3(way * 9.0, time * 0.08 + r * 0.05) + 9.0);
 			float halo = (faint - 0.0015) * rays;
-			c += vec3(1.0, 0.62, 0.26) * halo * (1.0 - disc) * sun_level;
+			c += vec3(1.0, 0.96, 0.90) * halo * (1.0 - disc) * sun_level;
 		}
 	}
 	COLOR = c;

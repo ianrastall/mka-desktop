@@ -7,6 +7,7 @@ uniform sampler2D clouds : filter_linear_mipmap_anisotropic, repeat_enable, hint
 uniform sampler2D night : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
 uniform sampler2D rings : source_color, filter_linear_mipmap, repeat_disable, hint_default_transparent;
 uniform vec3 tint = vec3(1.0);
+uniform vec4 plain = vec4(0.0);  // Its true color, over how bright the map is in the middle, where the map is colored too strongly. In alpha how much.
 uniform float rough = 0.0;       // How much the ground stands out. 0 is a world of clouds.
 uniform float rugged = 0.0;      // How far from round it is.
 uniform float seed = 0.0;
@@ -37,6 +38,7 @@ void fragment() {
 	vec2 dx = dFdx(at) / vec2(TAU, -PI), dy = dFdy(at) / vec2(TAU, -PI);
 	dx.x -= round(dx.x); dy.x -= round(dy.x);
 	vec3 ground = textureGrad(surface, uv, dx, dy).rgb * tint;
+	ground = mix(ground, plain.rgb * dot(ground, vec3(0.3, 0.5, 0.2)), plain.a);
 	vec3 up = p;
 	if (rugged > 0.0) {              // How the ground leans where it is lumpy.
 		vec3 a = normalize(cross(p, vec3(0.31, 0.9, 0.3))), b = cross(p, a);
@@ -87,7 +89,8 @@ void fragment() {
 		vec3 q = p - sun_here * (p.y / sun_here.y);
 		sunlit *= 1.0 - 0.85 * textureLod(rings, vec2((length(q) - 1.178) / 1.152, 0.5), 1.0).a;
 	}
-	vec3 light = ground * (vec3(0.018, 0.020, 0.026) + vec3(1.55, 1.50, 1.42) * sunlit) + lamps;
+	// The Sun lights it from where the Sun is. The night side is lifted, as in a long exposure, so that it is no black disc.
+	vec3 light = ground * ((earth ? vec3(0.035, 0.038, 0.046) : vec3(0.115, 0.118, 0.127)) + vec3(1.55, 1.50, 1.42) * sunlit) + lamps;
 	float haze = air.a * pow(1.0 - facing, 3.0);
 	light = mix(light, air.rgb * 1.25 * smoothstep(-0.25, 0.55, round_day), clamp(haze + air.a * 0.06, 0.0, 0.9));
 	ALBEDO = light * level;

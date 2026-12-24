@@ -31,9 +31,9 @@ void fragment() {
 		on = band(r, 1.24, 1.53) * 0.16 + band(r, 1.53, 1.95) * (0.42 + 0.34 * grooves) + band(r, 2.03, 2.27) * (0.26 + 0.18 * grooves) * (1.0 - line(r - 2.214, 0.008));
 		on += line(r - 1.53, 0.008) * 0.5 + line(r - 1.95, 0.010) * 0.9 + line(r - 2.03, 0.008) * 0.6 + line(r - 2.27, 0.008) * 0.7;
 		on *= 0.62;
-	} else if (planet == 1) on = band(r, 1.72, 1.81) * 0.10 + line(r - 1.81, 0.008) * 0.25;
-	else if (planet == 3) on = line(r - 2.0, 0.018) * 0.9 + (line(r - 1.64, 0.006) + line(r - 1.75, 0.006) + line(r - 1.79, 0.006) + line(r - 1.87, 0.006)) * 0.4;
-	else on = line(r - 2.54, 0.012) * (0.35 + 0.9 * smoothstep(0.75, 0.95, sin(a * 1.0)) ) + line(r - 2.15, 0.008) * 0.35;
+	} else if (planet == 1) on = band(r, 1.72, 1.81) * 0.10 + line(r - 1.81, 0.004) * 0.15;
+	else if (planet == 3) on = line(r - 2.0, 0.0035) * 0.9 + (line(r - 1.64, 0.0005) + line(r - 1.75, 0.0005) + line(r - 1.79, 0.0005) + line(r - 1.87, 0.0005)) * 0.5;
+	else on = line(r - 2.54, 0.0014) * (0.35 + 0.9 * smoothstep(0.75, 0.95, sin(a * 1.0)) ) + line(r - 2.15, 0.0045) * 0.35;
 	// Beads that show it going round.
 	on *= 0.85 + 0.15 * sin(a * 24.0);
 	// The shadow of the planet.
