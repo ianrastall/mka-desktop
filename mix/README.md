@@ -8,10 +8,13 @@ The music of the journey through the solar system. The recordings stay out of Gi
 | `separate.py` | The drums, bass, voice and the rest of each song, with Demucs. About 17 minutes on this computer. It goes on where it stopped. |
 | `make_map.py` | `map.json`: beats, measures, sections, drums, notes and the route, each stop moved to where a section or a measure begins. About 40 s. |
 | `hear_words.py` | `lyrics.lrc` in the song folder: the words with their times, heard in the separated voices by Whisper on this computer. Several minutes a song. The words are the writers' own, so the file stays out of Git. |
+| `time_words.py` | The same `lyrics.lrc`, with the real words where there are any: plain texts in `lyrics/`, one for each song, which Git ignores. What was heard shows roughly where a line is, then Whisper is given the right words and places each one. About a minute a song. |
+| `line_times.py` | Nothing by itself: the lines that `time_words.py` has to be told where to put. |
+| `lyrics_file.py` | Nothing by itself: it writes `lyrics.lrc` for both. |
 | `notices.py` | Nothing by itself: it holds what the display announces, and `make_map.py` puts it in the map. |
 
 Each script says at its top how to run it. The song folder also needs the mix as a 16-bit `song.wav`. Then `canvases/tools/add_sound.py SONG_FOLDER` adds the sound to the map; the squares of light need it.
 
-The words are heard, not checked: expect some wrong ones. `lyrics.lrc` can be corrected by hand, or replaced with any other LRC timed to the mix.
+Words that are only heard are not checked: expect some wrong ones. Corrections belong in `lyrics/`, as both scripts write `lyrics.lrc` anew.
 
 The beats are found, not checked by ear. Songs played by hand vary most in tempo (Three MCs and One DJ, 5.4%).

@@ -25,13 +25,13 @@ The journey through the Beastie Boys mix is built, from Eris to the Sun and out 
 ```
 
 - The installed player does not have it yet.
-- This is the sixth version of the ride, made on 2026-12-24. The fifth was the first that mesmerized Ian. What Ian asked for next: planets and not small bodies, wider and much faster, and a display with lyrics and deadpan announcements. Ian has not seen this version yet.
+- This is the sixth version of the ride, made on 2026-12-24. The fifth was the first that mesmerized Ian. What Ian asked for next: planets and not small bodies, wider and much faster, and a display with lyrics and deadpan announcements. Ian called it fantastic, and will supply the real lyrics.
 - Planets are visited 44 times on the way to the Sun, against once each before. Of the dwarf planets only Pluto is left on the way in.
 - Everything is three times as large and three times as fast (`SCALE` in `flight.gd`): 2,225 units a second in the calm parts, 3,733 in the middle ones, 5,055 in the full ones, 9,939 at most. As the display counts, that is up to 195 times the speed of light.
 - The view is as steady as in the fifth version: it turns by 11 degrees a second in the middle, and is tipped by more than 60 degrees for 4.9% of the time. There are 46 rolls and loops.
 - Of 41 kick-ins in the mix, we land on 32. Of 44 falls, 28 throw us. Of 140 landings, 137 are on a measure; of 40 in Xanadu, 38.
-- The display (`canvases/hud.gd`) is in the stand and in the host. H switches it off. 101 announcements are in `mix/notices.py`; the lengths and counts in them were measured.
-- The lyrics, 758 lines over all 14 songs, were heard by Whisper in the separated voices, on this computer. They are not checked, and some words are wrong. Correct them in `build/beasties/song/lyrics.lrc`; running `hear_words.py` again writes over that file.
+- The display (`canvases/hud.gd`) is in the stand and in the host. H switches it off. 102 announcements are in `mix/notices.py`; the lengths and counts in them were measured.
+- The lyrics, 758 lines over all 14 songs, were heard by Whisper in the separated voices, on this computer. Some words are wrong. Ian supplies the real ones as plain text in `lyrics/`, and `mix/time_words.py` places them: done for Three MCs and One DJ and for Heart Attack Man. The other 12 still show what was heard.
 - The flight tests pass over all 41:31, and on the test song, Xanadu and three made-up maps. The host test and the display test pass.
 - At this speed we flew through a rock at 27:41, because rocks were kept clear of points on our way that lay too far apart. They are now kept clear of the line between them.
 - Of 95 drum hits measured in the mix, 90 change the picture, by 1.2 to 1.6% of it in the middle. Not seen: 0:40.8, 11:56.4, 25:56.2, 35:24.5 and 38:09.0.
@@ -53,10 +53,10 @@ GeForce GTX 1660 Ti, 3840 x 2160, the Godot 4.8 editor program, a whole song run
 
 | Song | Frame, middle | 99% under | Longest | Graphics | Script |
 | --- | --- | --- | --- | --- | --- |
-| Beastie Boys mix, 41:31, in 20 s | 6.94 ms | 7.89 ms | 8.89 ms | 6.47 ms | 0.94 ms |
-| Xanadu, in 20 s | 6.94 ms | 8.33 ms | 8.59 ms | 6.44 ms | 0.43 ms |
+| Beastie Boys mix, 41:31, in 20 s | 6.94 ms | 8.33 ms | 10.20 ms | 6.48 ms | 1.03 ms |
+| Xanadu, in 20 s | 6.94 ms | 7.92 ms | 12.82 ms | 6.44 ms | 0.44 ms |
 
-These are of the fifth version. **The sixth, with the display, has not been timed yet.** The fourth took 7.58 ms in the middle for both. Before the last change, two of three Xanadu runs had one frame of 38 and 48 ms; the last run had none. The cause is not known. A frame has 16.67 ms at 60 Hz. The card slows as it warms, so compare versions turn about, in the same minutes.
+These are of the sixth version, with the display on. The fifth took the same in the middle, and 8.89 and 8.59 ms at the longest. In the fifth, two of three Xanadu runs had one frame of 38 and 48 ms; the last run had none. The cause is not known. A frame has 16.67 ms at 60 Hz. The card slows as it warms, so compare versions turn about, in the same minutes.
 
 Getting the mix ready takes 7 s for the flight alone and up to 12 s with every test running at once, and Xanadu about 3 s: the flight is worked out as a whole before the song begins. The player should do this while something else is shown.
 

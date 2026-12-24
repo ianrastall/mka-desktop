@@ -8,7 +8,6 @@ Nothing is downloaded; the model must be there. A song that is heard already is 
 """
 import json
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -17,15 +16,29 @@ import torch
 import whisper
 from scipy.signal import resample_poly
 
+import lyrics_file
+
 MODEL = "large-v3-turbo"
 HOP = 0.02
 WINDOW = 28.0
-stems, folder = Path(sys.argv[1]), Path(sys.argv[2])
-only = [int(v) for v in sys.argv[3:]]
-here = Path(__file__).parent
-STARTS = [float(v) for v in re.findall(r'^    \(([\d.]+), .*"[^"]+"\),$', (here / "make_mix.py").read_text(encoding="utf-8"), re.M)]
-TAKES = [float(v) for v in re.findall(r'\("[^"]+", [\d.]+, ([\d.]+)\)', (here / "make_map.py").read_text(encoding="utf-8"))] + [2490.877]
-assert len(STARTS) == 14 and len(TAKES) == 15
+
+
+def loudness(voice, rate):
+    """In dB under the loud parts, every HOP seconds."""
+    hop = int(rate * HOP)
+    power = np.convolve((voice[:len(voice) // hop * hop].reshape(-1, hop) ** 2).mean(1), [.25, .5, .25], "same")
+    level = 10 * np.log10(power + 1e-12)
+    return level - np.percentile(level, 98)
+
+
+def load():
+    beside = Path(os.environ.get("HF_HOME", Path.home() / ".cache/huggingface")).parent / "whisper"
+    home = beside if beside.is_dir() else Path.home() / ".cache/whisper"
+    if not (home / f"{MODEL}.pt").is_file():
+        sys.exit(f"{MODEL}.pt is not in {home}")
+    model = whisper.load_model(MODEL, device="cuda" if torch.cuda.is_available() else "cpu", download_root=str(home))
+    print("on", model.device, flush=True)
+    return model
 
 
 def windows(level):
@@ -50,14 +63,11 @@ def windows(level):
     return [(a * HOP, b * HOP) for a, b in joined if (b - a) * HOP > 0.25]
 
 
-def hear(k, model):
+def hear(stems, k, model):
     data = np.load(stems / f"{k:02}.npz")
-    voice = data["vocals"].astype("f4") / 32768
-    rate, hop = int(data["rate"]), int(int(data["rate"]) * HOP)
-    power = np.convolve((voice[:len(voice) // hop * hop].reshape(-1, hop) ** 2).mean(1), [.25, .5, .25], "same")
-    level = 10 * np.log10(power + 1e-12)
-    level -= np.percentile(level, 98)
-    sound = resample_poly(voice, 160, 441).astype("f4") if rate == 44100 else None
+    voice, rate = data["vocals"].astype("f4") / 32768, int(data["rate"])
+    level = loudness(voice, rate)
+    sound = resample_poly(voice, 160, rate // 100).astype("f4")
     sound /= np.abs(sound).max() + 1e-6
     words = []
     for a, b in windows(level):
@@ -73,36 +83,20 @@ def hear(k, model):
     return words
 
 
-model = None
-for k in only or range(14):
-    done = stems / f"words-{k:02}.json"
-    if done.exists() and not only:
-        continue
-    if model is None:
-        beside = Path(os.environ.get("HF_HOME", Path.home() / ".cache/huggingface")).parent / "whisper"
-        home = beside if beside.is_dir() else Path.home() / ".cache/whisper"
-        if not (home / f"{MODEL}.pt").is_file():
-            sys.exit(f"{MODEL}.pt is not in {home}")
-        model = whisper.load_model(MODEL, device="cuda" if torch.cuda.is_available() else "cpu", download_root=str(home))
-        print("on", model.device, flush=True)
-    words = hear(k, model)
-    done.write_text(json.dumps(words), encoding="utf-8")
-    print("song %d: %d words, sure of them %.0f%% in the middle" % (k, len(words), 100 * np.median([w[4] for w in words] or [0])), flush=True)
+def main():
+    stems, folder = Path(sys.argv[1]), Path(sys.argv[2])
+    only = [int(v) for v in sys.argv[3:]]
+    model = None
+    for k in only or range(14):
+        done = stems / f"words-{k:02}.json"
+        if done.exists() and not only:
+            continue
+        model = model or load()
+        words = hear(stems, k, model)
+        done.write_text(json.dumps(words), encoding="utf-8")
+        print("song %d: %d words, sure of them %.0f%% in the middle" % (k, len(words), 100 * np.median([w[4] for w in words] or [0])), flush=True)
+    lyrics_file.write(stems, folder)
 
-stamp = lambda t: "%02d:%05.2f" % (t // 60, t % 60)
-lines = []
-for k in range(14):
-    path = stems / f"words-{k:02}.json"
-    row = []
-    for a, b, text, new, sure in (json.loads(path.read_text(encoding="utf-8")) if path.exists() else []) + [[1e9, 1e9, "", True, 1]]:
-        a, b = a + STARTS[k], b + STARTS[k]
-        if row and (a - row[-1][1] > .55 or len(row) >= 9 or new and len(row) >= 3 or row[-1][2][-1] in ".?!" and len(row) >= 2 or sum(len(w[2]) + 1 for w in row) + len(text) > 46):
-            lines.append(row)
-            row = []
-        if text and TAKES[k] <= a < TAKES[k + 1]:
-            row.append((a, b, text))
-lines.sort(key=lambda r: r[0][0])
-with open(folder / "lyrics.lrc", "w", encoding="utf-8", newline="\n") as f:
-    for i, row in enumerate(lines):
-        f.write("[%s]%s <%s>\n" % (stamp(row[0][0]), " ".join("<%s>%s" % (stamp(a), w) for a, _, w in row), stamp(row[-1][1])))
-print(len(lines), "lines,", sum(map(len, lines)), "words")
+
+if __name__ == "__main__":
+    main()
