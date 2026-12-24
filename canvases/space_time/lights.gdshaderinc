@@ -46,7 +46,7 @@ vec3 lights(vec2 at) {
 	float to_come = id.x - slot;             // In rows: 0 when we hear it, less than that afterwards.
 	float lit = to_come > 0.0 ? 0.05 + 0.10 * exp(-to_come / 10.0) : 0.0;
 	lit = mix(lit, 0.85 + 1.35 * exp(min(to_come, 0.0) / 3.0), smoothstep(0.9, 0.0, to_come));
-	lit *= to_come > 0.0 ? 1.0 : 0.28 + 2.0 * beat * beat;
+	lit *= to_come > 0.0 ? 1.0 : 0.42 + 1.6 * beat * beat;
 	// Right under us they would fill half the picture and flash by, so they are gone before that.
 	float low = smoothstep(0.07, 0.30, w.x / ahead) * smoothstep(1.4, 4.0, w.x / max(over, 1.0));
 	float fade = lit * exp(-pow(max(w.x, 0.0) / reach, 2.0) * 2.0) * mix(low, smoothstep(0.15, 0.55, w.x / ahead), smoothstep(300.0, 1200.0, over));

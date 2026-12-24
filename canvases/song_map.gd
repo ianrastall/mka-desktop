@@ -13,7 +13,6 @@ var notes: Array[Dictionary] = []      # time, length, pitch (0 lowest for its i
 var voice: Array[Vector2] = []
 var big: Array[Dictionary] = []        # time, strength
 var lyrics: Array[Dictionary] = []     # time, end, words (time, text): from lyrics.lrc beside the map, if there is one
-var notices: Array[Dictionary] = []    # time, text: what the display announces
 var route: Array[Dictionary] = []      # at, and what is there: see flight.gd. Empty when the canvas may choose.
 var sound := PackedByteArray()         # How strong each part of the sound is: LANES bytes for each row, RATE rows a second.
 var error := ""
@@ -67,10 +66,8 @@ static func from(data: Dictionary) -> SongMap:
 		map.big.append({time = float(b[0]), strength = float(b[1])})
 	for r in data.get("route", []):
 		map.route.append(r.merged({at = float(r.at), to = float(r.get("to", r.at))}, true))
-	for n in data.get("notices", []):
-		map.notices.append({time = float(n[0]), text = str(n[1])})
 	map.route.sort_custom(func(a, b): return a.at < b.at)
-	for list in [map.drums, map.notes, map.big, map.notices, map.sections]:
+	for list in [map.drums, map.notes, map.big, map.sections]:
 		list.sort_custom(func(a, b): return a.get("time", a.get("start")) < b.get("time", b.get("start")))
 	var given: Dictionary = data.get("sound", {})
 	if int(given.get("rate", 0)) == RATE and int(given.get("lanes", 0)) == LANES:

@@ -92,6 +92,8 @@ func ride_through(name: String, map: SongMap, detail: bool, from := 0.0, to := I
 	var speed := Vector2(INF, 0)
 	var spent := PackedFloat64Array()
 	var first := int(from * 60)
+	var looked := {}               # How large each world looked in the picture before.
+	var grows := [0.0, 0.0, ""]
 	for i in range(first, int(minf(to, map.length) * 60)):
 		var t := i / 60.0
 		canvas.show_at(t)
@@ -110,8 +112,15 @@ func ride_through(name: String, map: SongMap, detail: bool, from := 0.0, to := I
 		for w in canvas.worlds:
 			if w.node.visible:
 				var it: Dictionary = w.it
-				var gap: float = now.origin.distance_to(w.node.position) - it.size * maxf(1.0, it.shape.x) * (1 + 0.5 * it.rugged)
+				var gap: float = now.origin.distance_to(w.node.position) - w.node.basis.get_scale()[w.node.basis.get_scale().max_axis_index()] * (1 + 0.5 * it.rugged)
 				var leg: Dictionary = flight.legs[it.leg]
+				if it.name:
+					var more := 0.0        # It may grow fast as we rush up to it, but not all at once.
+					if looked.has(it.leg) and looked[it.leg].x == i - 1:
+						more = log(w.looks / looked[it.leg].y)
+						if w.looks > 0.01 and looked[it.leg].x > looked[it.leg].z and absf(more - looked[it.leg].w) > grows[0]:
+							grows = [absf(more - looked[it.leg].w), t, it.name]
+					looked[it.leg] = Vector4(i, w.looks, looked[it.leg].z if looked.has(it.leg) and looked[it.leg].x == i - 1 else float(i), more)
 				if leg.rings and t > leg.from + 1 and t < leg.to - 1:      # Never under the rings we fly over.
 					rings = minf(rings, (now.origin - w.node.position).dot(it.axis.y.normalized()))
 				if gap < close[0]:
@@ -145,8 +154,7 @@ func ride_through(name: String, map: SongMap, detail: bool, from := 0.0, to := I
 	expect(close[0] > 20, "clear of every world")
 	expect(rock[0] > 5, "clear of every rock")
 	expect(wells <= canvas.WELLS, "room for every well")
-	for i in range(1, solar.marks.size()):
-		expect(solar.marks[i].x > solar.marks[i - 1].x, "the way through the solar system goes forward")
+	expect(grows[0] < 0.15, "no world suddenly looks larger or smaller: %s by %.0f%% at %.2f s" % [grows[2], grows[0] * 100, grows[1]])
 	if detail:
 		var off := 0.0             # How far the landings lie from a measure.
 		for w in flight.legs:

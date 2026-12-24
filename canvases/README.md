@@ -63,26 +63,30 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 
 ## The solar system
 
-In a song without a route of its own the ride goes in from the outer planets to the Sun, past each in its order. The planets come first; a short song leaves out the small bodies. In the Beastie Boys mix the route decides: the planets are visited 44 times on the way in, back and forth across the system.
+The planets stand where they truly stood on 24 December 2026, and between two of them we cross the whole true distance. `space_time/journey.gd` works that out. In a song without a route of its own the ride goes in towards the Sun past as many planets as there is time for, about one a minute. In the Beastie Boys mix the route decides: each planet is met once on the way in, one to a song or two.
 
 | What | True | Changed so that it can be seen |
 | --- | --- | --- |
-| Distance from the Sun | The figure on the display while we are at a planet; the spacing follows the logarithm | Stretched between, and moved so that each planet is met on a beat, several times over |
-| Size | Roughly the order | A world is no larger than leaves our way clear, so some large ones are smaller here than their order says |
+| Distances | From planet to planet, from planet to moon, and from the Sun, in kilometers, all along the way | |
+| Speed | How fast those kilometers go by. Close to a world it is tens to thousands of kilometers a second, between planets up to about 180 times the speed of light. | We gain speed for half a minute after a world and lose it before the next, so that the whole distance fits into the time the music gives |
+| Way | | We go straight from one to the next, while the picture swings from well to well with the music |
+| Size | As large as it looks from that distance: a point for minutes, then growing as we come | |
 | Shape of a well | A round floor inside, 1/r outside, as the potential of a ball has | Led to nothing at 4.5 radii, so that the wells do not add up to one great hollow |
 | The Sun's well | It lies under everything and grows steeper on the way in | The true one would hide every planet, so its slope is chosen: 3 units down for every 100 in, and more towards the end |
 | Depth of a well | | Every well is as deep as it is wide, so that its wall throws us. How wide it is follows from the music. |
-| Where bodies stand | | Each stands in a well we circle, and its size is made to fit. Wells of our own have no body in them. |
-| Orbits | | Worlds stand still in their wells while we are among them |
-| Moons | Each near its own planet in the song | Each stands in a well of its own |
+| Where bodies stand | Their distances | Each stands in a well we pass; the wells between, which carry the ride, hold nothing. Which way a planet stands from us in the picture is not its true direction, and where a moon is on its orbit is left open. |
+| Orbits | Shape, tilt and place of the planets on that day, from JPL's approximate elements | Everything stands still |
+| Moons | Each at its distance from its own planet, met before and after it | Each stands in a well of its own |
 | Turning | Periods against each other, tilt, direction | An Earth day is 70 s |
 | Rings | Their distances in radii of the planet, and the gaps in Saturn's | Brightness |
 | Stars, Milky Way | Place, order of brightness and color of the 9,096 stars the naked eye sees | A little brighter. We always look the way the Sun stands from the Earth on 24 December, towards the middle of the Milky Way. |
-| Belts | Where the asteroids and the outer belt lie. Rocks are thickest there. | How many, and a few everywhere |
-| Comets | They are faster than we are, and their tails point away from the Sun | Real ones have tails only inside about 6 au. How near they come. |
+| Belts | Where the asteroids lie. Rocks are met only there. | Far too many |
+| Comets | They are faster than we are, their tails point away from the Sun, and none has one beyond 6 au | How near they come |
 | Van Allen belts | Two shells along the lines of the Earth's field, reaching 2.0 and 4.8 radii, tilted 9.4 degrees; protons drift west and electrons east | How fast, and that they can be seen at all |
 
 **The sky holds only what is there** (Ian, 2026-12-24): the charted stars, the Milky Way, the Sun with its corona, and the planets. No colored haze. The light of the music stays on the sheet and on the rings of Saturn.
+
+**One exception: the man** (Ian, 2026-12-24, for a friend). On some of the moons, and on Mercury, a man stands on the ground, far off, smiles and waves. He would be between a hundred and three hundred and fifty kilometers tall, or he could not be seen; else he stands as a man would, is lit from where the Sun is, and turns with his moon. He is meant to be missed. `--guy=off` leaves him out. `choose_guy()` in `space_time.gd` finds the places: seven in the Beastie Boys mix.
 
 ### What is not photographed
 
@@ -92,26 +96,27 @@ Nothing on a world is painted, but these pictures are not all of that world:
 - **Borrowed.** There is no map of Eris, Makemake or Haumea; they wear those of Rhea, Callisto and Tethys, in their own tint. Vesta wears that of Phobos.
 - **Light.** The Sun lights every world, but part of the light comes from our side, so that we do not pass a black disc: 35% of the way for the Earth, 75% for the others.
 
-The planets do not stand where they are today: each is passed as the ride crosses its orbit. The numbers are from JPL Solar System Dynamics (ssd.jpl.nasa.gov).
+The numbers are from JPL Solar System Dynamics (ssd.jpl.nasa.gov).
 
 ## The display
 
-`hud.gd` lies in front of a canvas, in the stand and in the player's window. Its color is that of the grid lines now, and changes with them. It is mostly see-through, fades where nothing plays, and is not there before the music starts or after it ends.
+`hud.gd` lies in front of a canvas, in the stand and in the player's window. Its color is that of the grid lines now, only lighter, and changes with them. Behind the letters it is a little darker, so that they can be read over anything. It is not there before the music starts or after it ends. It holds nothing but what is useful: no messages and no jokes (Ian, 2026-12-24).
 
-- **Figures.** Speed is how far we go from planet to planet in astronomical units, against the length of our way, in multiples of the speed of light. The distance from the Sun, the height and the load follow from the same measure. The three lines at the lower right are jokes.
-- **Marks.** A circle where we are heading, the true horizon, and brackets round the next world with its distance and the seconds to it.
-- **Words.** From `lyrics.lrc` beside `map.json`, if there is one. Words with times of their own light up as they are sung. A plain LRC works too.
-- **Notices.** `notices` in the map: a time and a text. A song without any gets some from its own silences, its full stretches and the planets we meet.
+- **Upper left.** The song, its number and the time.
+- **Upper right.** Our true speed: in multiples of the speed of light, or below a tenth of it in kilometers a second.
+- **Foot.** The distance from the Sun; a line from the Sun to Neptune with our place on it; and the next world with its distance and the time to it, or our height above the one we are at.
+- **In the picture.** A circle where we are heading, the true horizon, and brackets round the next world.
+- **Words, at the top.** From `lyrics.lrc` beside `map.json`, if there is one. A word comes when it is sung and not before, and the line goes when it is done. A plain LRC works too.
 
 ## A map with a route
 
-A map may hold `route`, for a journey through a whole mix; `flight.gd` describes it at the top. Then the song has a place for every stop: moons with wells of their own, the rings of Saturn to fly over, a stretch thrown clear, and a swing round the Sun and out past every planet. `mix/make_map.py` writes one for the Beastie Boys mix.
+A map may hold `route`, for a journey through a whole mix; `flight.gd` describes it at the top. Then the song has a place for every stop: moons with wells of their own, the rings of Saturn to fly over, a stretch thrown clear, and a swing round the Sun and out again. `mix/make_map.py` writes one for the Beastie Boys mix.
 
 ## The flight
 
 - It is a ship on a joyride, not pictured. Gravity does the work: we fall into a well, swing round and are thrown off its far wall, and the pull there sets how high we go.
-- It uses the solar system like an empty pool. We come back to the planets again and again, and sometimes to the same well, across it another way each time.
-- The landing is on the first beat of a measure, and the arc and the speed are worked out backwards from it: 137 of 140 in the mix. One of the others is the plunge to the Sun, whose lowest point is on the beat instead.
+- We are on our way: past each world once and on, with gentle bends between, never back to the same well.
+- The landing is on the first beat of a measure, and the arc and the speed are worked out backwards from it: 135 of 138 in the mix. One of the others is the plunge to the Sun, whose lowest point is on the beat instead.
 - `SCALE` in `flight.gd` sets how large and fast everything is. The flight is worked out small and made that many times larger at the end, so its shape and its times stay the same.
 - In the air the ship rolls, corkscrews, loops and tumbles. The turning starts and stops softly and is done before we land.
 

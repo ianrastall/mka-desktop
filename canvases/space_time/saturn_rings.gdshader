@@ -25,7 +25,9 @@ void vertex() {
 }
 void fragment() {
 	float r = length(at), x = (r - 1.178) / 1.152;
-	vec4 ring = texture(strip, vec2(x, 0.5)) * step(0.0, x) * step(x, 1.0);
+	// Right before us one band after another would go by like a flash: there they run into each other.
+	float near = 1.0 - smoothstep(0.03, 0.35, distance(at, eye));
+	vec4 ring = mix(texture(strip, vec2(x, 0.5)), textureLod(strip, vec2(x, 0.5), 8.0), near) * step(0.0, x) * step(x, 1.0);
 	vec3 light = mix(vec3(dot(ring.rgb, vec3(0.34))) * vec3(1.06, 1.0, 0.90), ring.rgb, smoothstep(0.35, 0.8, ring.a)) * 1.05;      // Where they are thin the picture has no color.
 	// Bright patches that show it going round.
 	light *= 0.94 + 0.06 * sin((atan(at.x, at.z) - turned) * 24.0);

@@ -18,25 +18,25 @@ Version 0.6.0 is the first working player of the second version: it opens an MKA
 
 On 2026-12-24 Ian asked for Space-time to be the solar system itself. That is built: `canvases/README.md` says what is true in it and what is not. The two films in this folder show the ride from before that.
 
-The journey through the Beastie Boys mix is built, from Eris to the Sun and out again: `docs/solar-system.md`. `Beastie-Boys-Mix.wav` in this folder is the new mix, `Solar-system.jpg` a sheet of pictures along the way; Git ignores both. To watch it, with the song folder made as `mix/README.md` says:
+The journey through the Beastie Boys mix is built, from Neptune to the Sun and out again: `docs/solar-system.md`. `Beastie-Boys-Mix.wav` in this folder is the new mix, `Solar-system.jpg` a sheet of pictures along the way; Git ignores both. To watch it, with the song folder made as `mix/README.md` says:
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\Godot-4.8-TubeCity\Godot_v4.8-stable_win64.exe" --path D:\titania\mka-desktop\canvases -- --song=D:/titania/mka-desktop/build/beasties/song
 ```
 
 - The installed player does not have it yet.
-- This is the sixth version of the ride, made on 2026-12-24. The fifth was the first that mesmerized Ian. What Ian asked for next: planets and not small bodies, wider and much faster, and a display with lyrics and deadpan announcements. Ian called it fantastic, and will supply the real lyrics.
-- Planets are visited 44 times on the way to the Sun, against once each before. Of the dwarf planets only Pluto is left on the way in.
-- Everything is three times as large and three times as fast (`SCALE` in `flight.gd`): 2,225 units a second in the calm parts, 3,733 in the middle ones, 5,055 in the full ones, 9,939 at most. As the display counts, that is up to 195 times the speed of light.
-- The view is as steady as in the fifth version: it turns by 11 degrees a second in the middle, and is tipped by more than 60 degrees for 4.9% of the time. There are 46 rolls and loops.
-- Of 41 kick-ins in the mix, we land on 32. Of 44 falls, 28 throw us. Of 140 landings, 137 are on a measure; of 40 in Xanadu, 38.
-- The display (`canvases/hud.gd`) is in the stand and in the host. H switches it off. 102 announcements are in `mix/notices.py`; the lengths and counts in them were measured.
-- The lyrics, 758 lines over all 14 songs, were heard by Whisper in the separated voices, on this computer. Some words are wrong. Ian supplies the real ones as plain text in `lyrics/`, and `mix/time_words.py` places them: done for Three MCs and One DJ and for Heart Attack Man. The other 12 still show what was heard.
-- The flight tests pass over all 41:31, and on the test song, Xanadu and three made-up maps. The host test and the display test pass.
-- At this speed we flew through a rock at 27:41, because rocks were kept clear of points on our way that lay too far apart. They are now kept clear of the line between them.
-- Of 95 drum hits measured in the mix, 90 change the picture, by 1.2 to 1.6% of it in the middle. Not seen: 0:40.8, 11:56.4, 25:56.2, 35:24.5 and 38:09.0.
+- This is the seventh version of the ride, made on 2026-12-24. Ian called the sixth fantastic, and then asked for true distances with far more travel between planets, a display that is useful and readable all the way through, no messages and no humor on it, and the lyrics at the top, each word only when it is sung.
+- The planets stand where they were on 24 December 2026 (`canvases/space_time/journey.gd`). The orbit figures were compared with JPL's page one by one; Jupiter's place is within 0.1 degrees of what JPL's Horizons gives. Every world looks as large as it does from where we are.
+- Each planet is met once on the way in, about one to a song or two. Neptune to Uranus is 26.4 au in six minutes. Out again there is time for the Earth and Jupiter. The most is 183 times the speed of light up to there, and 241 after Jupiter, where the ride ends on its way to Uranus.
+- Moons in it: Triton; Titania, Umbriel, Miranda, Ariel, Oberon; Titan, Dione, Enceladus, Tethys, Rhea; Ganymede, Europa, Io, Callisto; Deimos; ours.
+- Of 41 kick-ins in the mix, we land on 32. Of 44 falls, 32 throw us. Of 138 landings, 135 are on a measure; of 40 in Xanadu, 38. There are 46 rolls and loops.
+- The view turns 9 degrees a second in the middle, 90% of the time under 22 (the sixth: 11). It is tipped more than 60 degrees for 4.8% of the ride.
+- The lyrics are Ian's own texts for the 12 songs that have words, in `lyrics/`, timed by `mix/time_words.py`. Sabrosa and Shambala are instrumentals and show nothing. Where a chorus repeats the same words, the lines are pinned in `mix/line_times.py` from where the voice sets in. The times were checked against the separated voices, not by ear.
+- A tiny man waves from seven of the moons (`choose_guy()` in `space_time.gd`): a wish of a friend of Ian's.
+- All tests of the ride pass: the mix in seven parts, the made-up song, Xanadu and the song without a map of its own. So do those of the display and of the host.
+- Of 993 drum hits in the mix, 940 can be seen in the picture (611 of 625 on the sheet, 329 of 368 in the air). Some of the others are over the rings of Saturn, which now lie over the squares there.
 - The floor is half see-through: `solid` in `sheet.gdshader` sets it. Rings, air and comet tails still end where they pass behind the floor.
-- Flashing: 91 of 149,452 frames changed more than a quarter of the picture, against 163 in the fifth version. The two worst (79%, at 25:18.6 and 28:46.7) came from passing through Saturn's rings; the rings now thin out sooner, and neither is left. Of the others counted again, these are: 13:05.8 (45%), 13:48.3 (43%), 40:03.4 (40%), 13:31, 25:51.8, 26:48.3, 13:13.6 and 5:16.4. The whole mix has not been counted again.
+- Flashing: 7 of 149,452 frames change more than a quarter of the picture, against 91 in the sixth version. All seven are at 25:52 (28%), where the drums light the squares before the Earth. The rings of Saturn and the sheet used to change places from one frame to the next; now the rings stay on top while we are over them. A drum hit also brightens the squares a little less.
 - The last pass, once Ian calls the video ready, is the authenticity check: `docs/solar-system.md`.
 - Seven Godot windows drawing at once made the graphics card drop one of them ("device lost", nvlddmkm event 153). With four the same stretch runs through. A single ride has never done it.
 
@@ -53,10 +53,10 @@ GeForce GTX 1660 Ti, 3840 x 2160, the Godot 4.8 editor program, a whole song run
 
 | Song | Frame, middle | 99% under | Longest | Graphics | Script |
 | --- | --- | --- | --- | --- | --- |
-| Beastie Boys mix, 41:31, in 20 s | 6.94 ms | 8.33 ms | 10.20 ms | 6.48 ms | 1.03 ms |
-| Xanadu, in 20 s | 6.94 ms | 7.92 ms | 12.82 ms | 6.44 ms | 0.44 ms |
+| Beastie Boys mix, 41:31, in 20 s | 6.94 ms | 8.33 ms | 20.18 ms | 6.48 ms | 0.59 ms |
+| Xanadu, in 20 s | 7.36 ms | 8.44 ms | 19.63 ms | 6.80 ms | 0.45 ms |
 
-These are of the sixth version, with the display on. The fifth took the same in the middle, and 8.89 and 8.59 ms at the longest. In the fifth, two of three Xanadu runs had one frame of 38 and 48 ms; the last run had none. The cause is not known. A frame has 16.67 ms at 60 Hz. The card slows as it warms, so compare versions turn about, in the same minutes.
+These are of the seventh version, with the display on. Each run had a frame of about 20 ms; the graphics card and the script took no longer than usual then, so its cause is not known. The sixth had 10.20 and 12.82 ms at the longest and was otherwise the same, but for Xanadu (6.94 ms in the middle). In the fifth, two of three Xanadu runs had one frame of 38 and 48 ms; the last run had none. The cause is not known. A frame has 16.67 ms at 60 Hz. The card slows as it warms, so compare versions turn about, in the same minutes.
 
 Getting the mix ready takes 7 s for the flight alone and up to 12 s with every test running at once, and Xanadu about 3 s: the flight is worked out as a whole before the song begins. The player should do this while something else is shown.
 

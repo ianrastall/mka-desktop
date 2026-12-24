@@ -22,9 +22,10 @@ func _initialize() -> void:
 func run() -> void:
 	await process_frame
 	words()
+	places()
 	for folder in OS.get_cmdline_user_args():
 		display(folder)
-	check(finished == 1 + OS.get_cmdline_user_args().size(), "%d parts reached their end" % finished)
+	check(finished == 2 + OS.get_cmdline_user_args().size(), "%d parts reached their end" % finished)
 	print("All passed" if failed == 0 else "%d failed" % failed)
 	quit(mini(failed, 1))
 
@@ -46,6 +47,39 @@ func words() -> void:
 	finished += 1
 
 
+## The planets stand where JPL says they do. That they lie between their nearest and their furthest is known of each,
+## and so is where the Earth is at the end of December: all but at its nearest to the Sun.
+func places() -> void:
+	var Journey := Hud.Journey
+	var sun := Journey.Place.new()
+	for name: String in Journey.ORBITS:
+		var far: float = Journey.planet(name).far(sun) / Journey.AU
+		var o: Array = Journey.ORBITS[name]
+		check(far > o[0] * (1 - o[2]) * 0.999 and far < o[0] * (1 + o[2]) * 1.001, "%s is %f au from the Sun" % [name, far])
+	var earth: float = Journey.planet("Earth").far(sun) / Journey.AU
+	check(absf(earth - 0.9835) < 0.0006, "the Earth is %f au from the Sun" % earth)
+	finished += 1
+
+
+## That we are where we say: the whole true way lies between two worlds, and we never jump.
+func travel(folder: String, canvas: Node3D, length: float) -> void:
+	var journey: RefCounted = canvas.solar.journey
+	for n in journey.ways.size():
+		var w: Dictionary = journey.ways[n]
+		check(absf(w.gone[-1] + journey.close_by(journey.stops[n + 1], journey.stops[n + 1].from) - w.long) < 0.001 * w.long,
+			"%s: from %s to %s the way is %.0f km and we go %.0f" % [folder, journey.stops[n].name, journey.stops[n + 1].name, w.long, w.gone[-1]])
+	var before: Dictionary = journey.at(0.0)
+	var t := 0.05
+	while t < length:
+		var here: Dictionary = journey.at(t)
+		if here.n == before.n and here.there == before.there and not here.there:
+			check(here.behind >= before.behind, "%s: we go back at %.1f s" % [folder, t])
+		var far: float = before.before if here.n > before.n else before.behind
+		check(absf(here.behind - far) <= maxf(here.quick, before.quick) * 0.05 * 1.5 + 0.002 * here.behind + 50, "%s: a jump at %.2f s, from %.0f to %.0f km" % [folder, t, far, here.behind])
+		before = here
+		t += 0.05
+
+
 func display(folder: String) -> void:
 	var map := SongMap.read(folder.path_join("map.json"))
 	var canvas: Node3D = Canvas.new()
@@ -54,22 +88,20 @@ func display(folder: String) -> void:
 	var hud: Control = Hud.new()
 	root.add_child(hud)
 	hud.prepare(map, canvas)
-	check(not hud.notices.is_empty(), folder + ": it has notices")
-	for i in range(1, hud.notices.size()):
-		check(hud.notices[i].time - hud.notices[i - 1].time > Hud.LASTS, "%s: the notice at %.1f s comes too soon" % [folder, hud.notices[i].time])
+	travel(folder, canvas, map.length)
 	var fastest := 0.0
 	var t := 0.0
 	while t < map.length:
 		canvas.show_at(t)
 		var now: Dictionary = canvas.readings(t)
-		for key in ["shown", "light", "share", "au", "high", "load", "roll"]:
+		for key in ["shown", "quick", "au", "high", "far", "roll"]:
 			check(is_finite(now[key]), "%s: %s at %.1f s is %s" % [folder, key, t, now[key]])
-		check(now.shown >= 0 and now.shown <= 1 and now.share <= 1.02 and now.au > 0, "%s: figures at %.1f s: %s" % [folder, t, str(now)])
+		check(now.shown >= 0 and now.shown <= 1 and now.quick >= 0 and now.au > 0, "%s: figures at %.1f s: %s" % [folder, t, str(now)])
 		if t < canvas.flight.drama.begins:
 			check(now.shown == 0, "%s: nothing is shown before the music, at %.1f s" % [folder, t])
-		fastest = maxf(fastest, now.light)
+		fastest = maxf(fastest, now.quick / Hud.Journey.LIGHT)
 		t += maxf(0.37, map.length / 600)
-	print("%s: %d notices, %d lines, at most %.0f times the speed of light" % [folder.get_file(), hud.notices.size(), map.lyrics.size(), fastest])
+	print("%s: %d lines, at most %.0f times the speed of light" % [folder.get_file(), map.lyrics.size(), fastest])
 	hud.free()
 	canvas.free()
 	finished += 1

@@ -16,7 +16,6 @@ import numpy as np
 from scipy.ndimage import maximum_filter1d, median_filter, uniform_filter1d
 from scipy.signal import stft
 
-from notices import NOTICES
 
 HOP = 256
 # title, tempo to look near, where the song takes over in the mix
@@ -30,27 +29,19 @@ LENGTH = 2490.877
 
 # The journey, about where in the mix. Each time is moved to where a section or a measure begins.
 SUN = 2302.598                      # The lowest point: where the last song comes in at once.
-# The planets lead, from the first beat on. Each has its long visit in the song that is its own, and between those we cross
-# the whole system again and again, in and out, and drop in on the others.
-VISITS = [("Neptune", 36), ("Uranus", 70), ("Saturn", 104), ("Jupiter", 138), ("Mars", 172), ("Earth", 256), ("Jupiter", 288), ("Saturn", 318),
-          ("Saturn", 412), ("Jupiter", 444), ("Earth", 474), ("Venus", 506), ("Mars", 540), ("Jupiter", 572),
-          ("Neptune", 666), ("Jupiter", 704), ("Uranus", 742), ("Earth", 886), ("Mars", 918), ("Venus", 952), ("Mercury", 984), ("Saturn", 1020),
-          ("Mars", 1175), ("Jupiter", 1212), ("Saturn", 1248), ("Neptune", 1284), ("Uranus", 1318), ("Jupiter", 1352), ("Earth", 1392),
-          ("Jupiter", 1488), ("Saturn", 1522), ("Mars", 1646), ("Jupiter", 1690), ("Saturn", 1722), ("Earth", 1756),
-          ("Mars", 1858), ("Jupiter", 1892), ("Neptune", 1928), ("Saturn", 1964), ("Jupiter", 2076), ("Mars", 2126), ("Earth", 2166), ("Venus", 2206), ("Mercury", 2246)]
-ROUTE = [dict(at=t, body=name) for name, t in VISITS] + [
-    dict(at=205, to=227, body="Pluto", radius=20),
-    dict(at=349, to=382, body="Neptune", radius=24),
-    dict(at=601, to=634, body="Uranus", radius=24, turn=-1),
-    dict(at=784, to=850, body="Saturn", radius=38, rings=True, gap=820),
-    dict(at=1060, to=1104, body="Jupiter", radius=32),
+# Each planet has its one visit, with its moons round it, and between two of them lies the whole true distance: see
+# canvases/space_time/journey.gd. On the way out there is time for two.
+ROUTE = [
+    dict(at=71, to=101, body="Neptune"),
+    dict(at=512, to=545, body="Uranus", turn=-1),
+    dict(at=784, to=850, body="Saturn", rings=True, gap=820),
+    dict(at=1060, to=1104, body="Jupiter"),
     dict(at=1107, to=1159.4, float=True),
-    dict(at=1430, to=1460, body="Mars", radius=20),
-    dict(at=1560, to=1590, body="Earth", radius=24), dict(at=1593.5, to=1613, body="Earth", moon="Moon", turn=-1, radius=14),
-    dict(at=1790, to=1824, body="Venus", radius=22),
-    dict(at=2010, to=2038, body="Mercury", radius=17, turn=-1),
-    dict(at=SUN, sun=True, fall=2126.5, out=dict(Mercury=2319, Venus=2331, Earth=2345, Mars=2358, Ceres=2369, Jupiter=2385, Saturn=2402,
-                                                  Uranus=2419, Neptune=2434, Pluto=2448, Eris=2463)),
+    dict(at=1430, to=1460, body="Mars"),
+    dict(at=1560, to=1590, body="Earth"), dict(at=1593.5, to=1613, body="Earth", moon="Moon", turn=-1),
+    dict(at=1790, to=1824, body="Venus"),
+    dict(at=2010, to=2038, body="Mercury", turn=-1),
+    dict(at=SUN, sun=True, fall=2126.5, out=dict(Earth=2352, Jupiter=2416)),
 ]
 STARTS = [float(v) for v in re.findall(r'^    \(([\d.]+), .*"[^"]+"\),$', Path(__file__).with_name("make_mix.py").read_text(encoding="utf-8"), re.M)]
 
@@ -284,7 +275,6 @@ if __name__ == "__main__":
     for name in ("measures", "beats", "drums", "notes", "big"):
         song[name].sort()
     song["route"] = plan(song)
-    song["notices"] = [list(n) for n in NOTICES]
     for r in song["route"]:
         print("   ", {k: (round(v, 2) if isinstance(v, float) else v) for k, v in r.items() if k != "out"})
     out.mkdir(parents=True, exist_ok=True)

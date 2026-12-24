@@ -84,19 +84,32 @@ def rough(lines, heard, end, fixed):
     return np.maximum.accumulate(np.interp(at, at[good], values[good])), known
 
 
-def pieces(begins, known):
-    """Lines to be placed together: they start where we know the time, and are as long as Whisper can take."""
+def pieces(begins, known, fixed):
+    """Lines to be placed together: they start where we know the time, and are as long as Whisper can take.
+    A line whose time was given is placed by itself, or the same words before and after it would mix it up."""
     out, first = [], 0
     while first < len(known):
-        last = None
+        last = first + 1 if first in fixed else None
         for k in range(first + 1, len(known) + 1):
-            if begins[k] - begins[first] > LONGEST and last:
+            if first in fixed or begins[k] - begins[first] > LONGEST and last:
                 break
             if k == len(known) or known[k]:
                 last = k
+            if k in fixed:
+                break
         out.append((first, last))
         first = last
     return out
+
+
+def spread(words, a, b, sung):
+    """The words of a line one after another over the time that there is a voice between a and b: for one that Whisper cannot follow."""
+    voiced = sung[(sung >= a) & (sung < b)]
+    if len(voiced) < 10:
+        voiced = np.arange(a, b, .02)
+    share = np.cumsum([0] + [len(bare(w)) + 1.5 for w in words])
+    at = [float(voiced[min(int(x / share[-1] * len(voiced)), len(voiced) - 1)]) for x in share]
+    return [[at[i], max(at[i + 1], at[i] + .06), w] for i, w in enumerate(words)]
 
 
 def place(model, tokenizer, sound, words):
@@ -129,7 +142,8 @@ def main():
         if sys.argv[4:] and str(k + 1) not in sys.argv[4:]:
             continue
         lines = read(path)
-        if not lines:
+        if not lines:                  # Nothing is sung in it.
+            (stems / f"timed-{k:02}.json").write_text("[]", encoding="utf-8")
             continue
         heard = json.loads((stems / f"words-{k:02}.json").read_text(encoding="utf-8"))
         data = np.load(stems / f"{k:02}.npz")
@@ -138,13 +152,13 @@ def main():
         sound = resample_poly(voice, 160, rate // 100).astype("f4")
         sound /= np.abs(sound).max() + 1e-6
         sung = np.flatnonzero(level > -30) * HOP
-        begins, known = rough(lines, heard, min(len(voice) / rate, sung[-1] + .3),
-                              {n - 1: t - lyrics_file.STARTS[k] for n, t in LINE_TIMES.get(k + 1, {}).items()})
+        fixed = {n - 1: t - lyrics_file.STARTS[k] for n, t in LINE_TIMES.get(k + 1, {}).items()}
+        begins, known = rough(lines, heard, min(len(voice) / rate, sung[-1] + .3), fixed)
         if model is None:
             model = load()
             tokenizer = whisper.tokenizer.get_tokenizer(True, num_languages=model.num_languages, language="en", task="transcribe")
         timed, unsure = [], []
-        for first, last in pieces(begins, known):
+        for first, last in pieces(begins, known, fixed):
             a, b = max(0, begins[first] - .4), min(begins[last] + .3, begins[first] + 29.5)
             if known[last - 1]:        # Not on into a long rest after it.
                 b = min(b, begins[last - 1] + 2 + .9 * len(lines[last - 1]))
@@ -155,6 +169,10 @@ def main():
                 row = [[a + s, a + max(e, s + .06), w] for (s, e, _), w in zip(at[n:n + len(line)], line)]
                 sure = float(np.mean([p for _, _, p in at[n:n + len(line)]]))
                 n += len(line)
+                if first + i in fixed:
+                    until = min(begins[first + i + 1], begins[first + i] + 1.5 + .7 * len(line))
+                    if sure < .2 or abs(row[0][0] - begins[first + i]) > .7 or row[-1][1] > until + .5 or row[-1][1] - row[0][0] < .2 * (until - begins[first + i]):
+                        row = spread(line, begins[first + i], until, sung)
                 later = sung[sung >= row[0][0] - .05]           # A first word is often put into the silence before it.
                 if len(later) and row[0][0] < later[0] < row[0][1] + .4:
                     row[0][0] = float(later[0])

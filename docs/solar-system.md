@@ -40,7 +40,7 @@ A swing round the Sun by itself gives no speed, since everything here is measure
 
 The original songs are at hand, already brought to the speeds of the mix. The mix was made again from them on 2026-12-24: `Beastie-Boys-Mix.wav`. Every main song is within 0.2 dB of -16 LUFS, against 5 dB between them before, with the same times.
 
-**Changed since** (2026-12-24, sixth version): the table above says where each song belongs, and each long stay there is kept. Round them the planets now come 44 times on the way to the Sun. The first song meets Neptune, Uranus, Saturn and Jupiter in place of the small worlds; Eris, Haumea, Makemake, Charon and Vesta are gone from the way in. `VISITS` in `mix/make_map.py` holds the list.
+**Changed since** (2026-12-24, seventh version): the distances are the true ones, so we meet far fewer worlds and are long on our way between them. In: Neptune with Triton in the first song, Uranus and its moons at the start of The Sound of Science, Saturn and its moons in No Sleep Till Brooklyn, Jupiter and its four in Intergalactic, Mars in Flute Loop, the Earth and the Moon in Shake Your Rump, Venus in Professor Booty, Mercury in Sabrosa, the Sun at 38:22. Out: the Earth and Jupiter, and on towards Uranus. Pluto and the small worlds are gone. `ROUTE` in `mix/make_map.py` holds it.
 
 ## The flight
 
@@ -65,6 +65,12 @@ After the fifth version (Ian, 2026-12-24): "this is the first time with this new
 - Wider still, and much faster: as fast as the sums allow, leaving out booms and impossible temperatures.
 - A display with basic figures, the lyrics as they are sung, and deadpan announcements, in the color of the grid lines, mostly see-through. The joke about Uranus is never told, only refused.
 
+After the sixth version (Ian, 2026-12-24): "It's fantastic", and then:
+
+- No more announcements and no humor. The lyrics take their place at the top. A word is not shown before it is sung, and does not linger after it.
+- The distances need to be correct. That means far more travel between planets, and covering much less of the system at a time.
+- The main thing is the display: useful, and readable all the way through.
+
 `canvases/README.md` says how that is done and what is true in it. The skating report, `Solar System Gravity Skateboarding Physics.docx`, is used only for this: a landing is fixed by the beat, and the arc is worked out backwards from it.
 
 **Speed comes from bodies, not from the floor** (Ian, 2026-12-24). Nothing on the sheet pushes us.
@@ -73,10 +79,10 @@ After the fifth version (Ian, 2026-12-24): "this is the first time with this new
 
 All of it can be flown, from 0:00 to 41:31, on beats found in the new mix. `mix/README.md` says how the mix and its map are made.
 
-- 140 swings through 124 wells: we come back to one 15 times, and to the same planets far more often. About 1,020 of the 2,491 seconds are in the air.
+- 138 swings, 24 of them past a planet, a moon or the Sun. The wells between hold nothing, or a small body in the asteroid belt.
 - Until the music starts, at 0:22, we drift in the dark. 18 later stretches of near silence are still in the same way.
 - At Saturn we fly over the rings and off their edge.
-- The lowest point at the Sun is at 38:22.6. We then pass Mercury, Venus, the Earth, Mars, Ceres, Jupiter, Saturn, Uranus, Neptune, Pluto and Eris, one about every 14 s, each moved on along its orbit since we met it.
+- The lowest point at the Sun is at 38:22.6. We then pass the Earth at 39:07 and Jupiter at 40:08.
 
 ## Still missing
 
@@ -96,16 +102,15 @@ All of it can be flown, from 0:00 to 41:31, on beats found in the new mix. `mix/
 
 | Now | To settle |
 | --- | --- |
-| Distances and sizes are compressed, each in its own way, and some large worlds are smaller than their order says | One stated rule for each, kept without exception |
-| Planets stand still, away from their true directions, and we meet the same one in several places | True places for one date, or for each song's date, from JPL's figures; orbits with their tilts |
+| The planets stand where they did on 24 December 2026, and nothing moves. We see them in other directions than the true ones. | Let them move, or name the date in the video; the true directions |
+| Where each moon is on its orbit is not looked up | Its place on that day, from JPL |
+| The wells between planets, which carry the ride, have nothing in them | Say that they are the music's |
 | Wells are as deep as they are wide, and the Sun's slope is chosen | Depths by one stated formula from the true masses |
 | We fly at up to about 200 times the speed of light, and the view shows none of what that would do | Say so as the camera's speed, not a ship's |
-| The distance to the next world on the display uses one average scale for the whole ride | The true distance |
-| Load, and height above the sheet, are measures of the picture | Drop them, or replace them with true ones |
+| A man waves from some of the moons | `--guy=off`, or leave him in as the one joke |
 | Worlds are lit partly from our side; spinning is sped up | The Sun's light alone, or say so; one factor for all spins |
 | Filled in or borrowed ground on some moons and dwarf planets | Real maps where they exist; otherwise leave the unseen part plain, or leave the body out |
 | Comets have tails far beyond where real ones do, and the belts are far too crowded | Named comets on their own orbits; say that the belts are thickened |
-| Facts in the announcements, such as winds, temperatures and pressures | Check each against NASA or JPL |
 
 2026-12-24. Status: a plan, drawn from Ian's research (`Solar System Gravity Map Modeling.docx`). Ian's decisions are marked **Decided**. The rest is *proposed*.
 

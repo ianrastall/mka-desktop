@@ -5,8 +5,7 @@ extends RefCounted
 ## world, run up the far wall and are thrown off it, because the wall bends away faster than we fall. Then nothing holds us:
 ## the way through the air is a true arc, until it meets the wall of the next well.
 ##
-## The whole system is ridden like an empty pool: each great world is a deep end that we are thrown out of and drop back into,
-## from another side each time, over the wells of what lies round it. Only then do we go on to the next one.
+## We go from one planet to the next, with its moons round it, and never back. How far apart they truly are, journey.gd says.
 ##
 ## The music says when we land and when we are thrown. How large each well is and how far apart they lie follows from that.
 ##
@@ -31,10 +30,8 @@ const ENTERS := 1.10         # Where on the wall of a well we land,
 const LEAVES := 1.05         # and where it throws us, in radii.
 const NEAREST := 0.72        # How near to the middle we come, if there is the time.
 const ROUND_SUN := 8.5       # Half the time it takes to swing round the Sun,
-const BACK := 2              # How often we come back to a world at most, before we go on,
-const ON := 2                # and past how many others at least, to the next one that we stay with.
 const DRIFT := 0.012         # How fast we drift while there is nothing yet, against how fast we land.
-const FAR_ROUND := 3.3        # How far round a well we rather go at most: more makes one giddy.
+const FAR_ROUND := 1.5        # How far round a well we rather go at most: we are on our way.
 const TURNED := 0.55         # and how far from the way we came the way back out lies.
 const LARGE := {"Jupiter": 4800.0, "Saturn": 4800.0, "Uranus": 3400.0, "Neptune": 3400.0}
 
@@ -47,7 +44,7 @@ var py := PackedFloat64Array()         # Height over the Sun's slope.
 var speeds := PackedFloat32Array()
 var ahead := PackedVector3Array()      # Which way we go, smoothed as a gaze is, over the slope,
 var above := PackedVector3Array()      # and which way is up for us.
-var legs: Array[Dictionary] = []       # from (lands), to (is thrown), home (the leg that came to this well first), sense, turn, x, z, radius, depth, near, body, and how it runs
+var legs: Array[Dictionary] = []       # from (lands), to (is thrown), sense, turn, x, z, radius, depth, near, body, and how it runs
 var flights: Array[Dictionary] = []    # from, to, g, up (speed), height
 var raises := PackedVector2Array()     # Where the way had to be carried over the sheet: the time, and how far.
 var rough := false                     # While the layout is still being looked for.
@@ -68,7 +65,6 @@ func _init(song: SongMap) -> void:
 		starts.append(s.start)
 	set_times()
 	name_stops()
-	make_pools()
 	for w in legs:
 		w.in_ = 0.6
 		w.out_ = 0.6
@@ -89,8 +85,6 @@ func _init(song: SongMap) -> void:
 	for k in 15:
 		rough = k < 11
 		place_wells(k < 11)
-		if k > 3 and k < 11:
-			let_go()
 		if k >= 3:
 			clear_ridges(0.5 if k < 12 else 0.97)
 		throw()
@@ -191,26 +185,6 @@ func name_stops() -> void:
 				best = w
 		if best:
 			best.body = b.name
-
-
-## Which wells we come back to.
-func make_pools() -> void:
-	var hub := 0
-	var times := 0
-	for i in legs.size():
-		var w := legs[i]
-		w.home = i
-		w.pool = false             # We come back to this one.
-		w.back = false             # The leg after this one goes back to a well we know.
-		var alone: bool = w.rings or w.sun or w.out or w.turns < 0 or w.body != "" or w.get("fresh", false)
-		if alone or i == 0 or legs[hub].rings or legs[hub].sun or legs[hub].out or times >= BACK and i - hub > 2 * BACK + ON:
-			hub = i
-			times = 0
-		elif (i - hub) % 2 == 0 and times < BACK:
-			w.home = hub
-			legs[hub].pool = true
-			legs[i - 1].back = true
-			times += 1
 
 
 ## Songs without a route: a calm stretch or two are ridden round a great world for longer.
@@ -452,7 +426,6 @@ static func way(angle: float) -> Vector2:
 
 
 ## Lays the wells out one after another, each where the flight before it ends and as large as the time in it asks for.
-## A well we come back to stays where it is: then the flight and the run through the well fit themselves to it.
 func place_wells(choose: bool) -> void:
 	var x := 0.0
 	var z := 0.0
@@ -464,29 +437,16 @@ func place_wells(choose: bool) -> void:
 		if i == 0:
 			f.v = sqrt(pow(rim_speed(w.from), 2) + 2 * G * w.radius * Land.STEEP * Land.well(ENTERS * ENTERS))
 		f.heading = heading
-		if w.home < i:
-			var h := legs[w.home]
-			w.radius = h.radius
-			w.x = h.x
-			w.z = h.z
-			w.first = heading - w.sense * (PI / 2 + w.in_)
-			var at: Vector2 = way(w.first) * ENTERS * w.radius
-			f.v = Vector2(w.x + at.x - x, w.z + at.y - z).length() / long * (1 + f.hang)
-			go_round(w, i, f.v, choose)
-		else:
-			w.pace = 0.0
-			x += sin(heading) * f.v * long / (1 + f.hang)
-			z += cos(heading) * f.v * long / (1 + f.hang)
-			if w.back:
-				go_back(w, i, x, z, heading, f.v, choose)
-			else:
-				if choose or not w.has("turn"):
-					choose_turn(w, i, x, z, heading)
-				curve(w)
-				for k in 3:
-					w.radius = clampf(w.radius * (w.to - w.from) / run(w, f.v, 0.0), 60.0, 12000.0)
-			fit(w, f.v, flights[i + 1].v if w.back else 0.0)
-			settle(w, x, z, heading)
+		w.pace = 0.0
+		x += sin(heading) * f.v * long / (1 + f.hang)
+		z += cos(heading) * f.v * long / (1 + f.hang)
+		if choose or not w.has("turn"):
+			choose_turn(w, i, x, z, heading)
+		curve(w)
+		for k in 3:
+			w.radius = clampf(w.radius * (w.to - w.from) / run(w, f.v, 0.0), 60.0, 12000.0)
+		fit(w, f.v)
+		settle(w, x, z, heading)
 		var last: float = w.first + w.sense * w.angles[-1]
 		x = w.x + sin(last) * w.away[-1] * w.radius
 		z = w.z + cos(last) * w.away[-1] * w.radius
@@ -496,33 +456,14 @@ func place_wells(choose: bool) -> void:
 	finish()
 
 
-## Where a well we come back to does not suit the time we have, or the speed, we go on to a new one instead.
-func let_go() -> void:
-	for i in range(1, legs.size()):
-		var w := legs[i]
-		if w.home == i:
-			continue
-		var fast: float = flights[i].v / w.natural
-		if fast < 0.53 or fast > 1.9 or absf(w.pace) > 0.6 or w.turn > 5.0 or legs[i - 1].turn > 5.0:
-			for later: Dictionary in legs.slice(i + 1):      # Who would have come back there after us comes back here.
-				if later.home == w.home:
-					later.home = i
-					w.pool = true
-			w.home = i
-			legs[i - 1].back = false
-			for o: Dictionary in [w, legs[i - 1]]:
-				if o.home == legs.find(o):
-					o.erase("turn")
-
-
 ## What little is left between the time a run takes and the time it has, we make good at its deepest point.
-func fit(w: Dictionary, landing: float, leaving: float) -> void:
+func fit(w: Dictionary, landing: float) -> void:
 	for k in 6:
-		var part: float = run(w, landing, leaving) / (w.to - w.from)
+		var part: float = run(w, landing, 0.0) / (w.to - w.from)
 		if absf(part - 1) < 0.0005:
 			return
 		w.pace = clampf((1 + w.pace) * lerpf(1.0, part, 1.7) - 1, -0.6, 2.5)
-	run(w, landing, leaving)
+	run(w, landing, 0.0)
 
 
 func settle(w: Dictionary, x: float, z: float, heading: float) -> void:
@@ -532,12 +473,11 @@ func settle(w: Dictionary, x: float, z: float, heading: float) -> void:
 
 
 ## How much a well of a size at a place would lie on others that are there already.
-func crowds(x: float, z: float, radius: float, i: int, partner: int) -> float:
+func crowds(x: float, z: float, radius: float, i: int) -> float:
 	var much := 0.0
 	for k in i:
-		if legs[k].home == k and k != partner:
-			var room: float = 2.1 * (radius + legs[k].radius)
-			much += pow(maxf(0.0, 1.0 - Vector2(legs[k].x - x, legs[k].z - z).length() / room), 1.5)
+		var room: float = 2.1 * (radius + legs[k].radius)
+		much += pow(maxf(0.0, 1.0 - Vector2(legs[k].x - x, legs[k].z - z).length() / room), 1.5)
 	return much
 
 
@@ -555,7 +495,7 @@ func outward_way(i: int) -> float:
 	return 0.0
 
 
-## Which way round a new well, and how far, if we go on from it to another new one.
+## Which way round a new well, and how far.
 func choose_turn(w: Dictionary, i: int, x: float, z: float, heading: float) -> void:
 	var long: float = w.to - w.from
 	var goal := outward_way(i)
@@ -581,78 +521,11 @@ func choose_turn(w: Dictionary, i: int, x: float, z: float, heading: float) -> v
 			var turn := fposmod(sense * (goal + off - heading) - 0.6, TAU) + 0.6
 			var radius: float = long * lerpf(900.0, 1900.0, mean(w.from, w.to)) / (0.82 * (turn + 1.0))
 			var middle: Vector2 = Vector2(x, z) - way(heading - sense * (PI / 2 + w.in_)) * ENTERS * radius
-			var bad := crowds(middle.x, middle.y, radius, i, -1) * 12 + (behind(middle.x, middle.y, i, i - 1) * 0.8 if i else 0.0) + absf(log(radius / 4600.0)) * (2.0 if w.pool else 1.0) + absf(off) * 0.2 + 2.0 * maxf(0.0, turn - FAR_ROUND) + (1.2 if i and sense != legs[i - 1].sense else 0.0)
+			var bad := crowds(middle.x, middle.y, radius, i) * 12 + (behind(middle.x, middle.y, i, i - 1) * 0.8 if i else 0.0) + absf(log(radius / 4600.0)) + absf(off) * 0.2 + 2.0 * maxf(0.0, turn - FAR_ROUND) + (1.2 if i and sense != legs[i - 1].sense else 0.0)
 			if bad < best:
 				best = bad
 				w.sense = sense
 				w.turn = turn
-
-
-## Round a new well and back to the one we came from. The way back is the line that leaves this one and meets the wall
-## of that one as steeply as we need; how large this one is follows from the time.
-func go_back(w: Dictionary, i: int, x: float, z: float, heading: float, landing: float, choose: bool) -> void:
-	var next := legs[i + 1]
-	var h := legs[next.home]
-	var best := INF
-	var kept := [w.sense, next.sense]
-	var ways := [[1.0, 1.0], [1.0, -1.0], [-1.0, 1.0], [-1.0, -1.0]] if choose else [kept]
-	for pair: Array in ways:
-		w.sense = pair[0]
-		var turn := 0.0
-		var far := 0.0
-		for k in 5:
-			settle(w, x, z, heading)
-			var to := Vector2(h.x - w.x, h.z - w.z)
-			var d := to.length()
-			var aside: float = asin(clampf((pair[1] * ENTERS * h.radius * cos(next.in_) - w.sense * LEAVES * w.radius * cos(w.out_)) / d, -0.95, 0.95))
-			far = d * cos(aside) - ENTERS * h.radius * sin(next.in_) - LEAVES * w.radius * sin(w.out_)
-			w.turn = fposmod(w.sense * (atan2(to.x, to.y) - aside - heading) - 0.5, TAU) + 0.5
-			curve(w)
-			for m in 2:
-				w.radius = clampf(w.radius * (w.to - w.from) / run(w, landing, maxf(300.0, far / (next.from - w.to) * (1 + flights[i + 1].hang))), 300.0, 9000.0)
-		if ways.size() > 1:
-			var speed: float = far / (next.from - w.to) * (1 + flights[i + 1].hang)
-			var bad := crowds(w.x, w.z, w.radius, i, next.home) * 12 + behind(w.x, w.z, i, next.home) * 0.6 + absf(log(maxf(speed, 100.0) / landing)) * 3 + absf(log(w.radius / 3000.0)) + 3.0 * maxf(0.0, w.turn - FAR_ROUND) + (1.2 if i and w.sense != legs[i - 1].sense else 0.0) + (1.2 if pair[1] != w.sense else 0.0)
-			if bad < best:
-				best = bad
-				kept = [w.sense, pair[1]]
-	if ways.size() > 1:
-		w.sense = kept[0]
-		next.sense = kept[1]
-		go_back(w, i, x, z, heading, landing, false)
-
-
-## Round a well we know: as far as the time allows.
-func go_round(w: Dictionary, i: int, landing: float, choose: bool) -> void:
-	var paces := [0.0, -0.5, 0.5, -1.0, 1.0, -1.5, 1.5, 2.0, 2.5] if choose else [0.0]
-	w.pace = 0.0
-	if choose or not w.has("aim"):
-		w.aim = 0.0
-	if not w.has("turn"):
-		w.turn = 3.0
-	for k in 5:
-		curve(w)
-		w.turn = clampf((w.turn + w.in_ + w.out_) * (w.to - w.from) / run(w, landing, 0.0) - w.in_ - w.out_, 0.4, 14.0)
-	if i + 1 < legs.size() and choose:         # Which way to be thrown, so that there is room: a little further round, or less far.
-		var free: float = w.turn
-		var best := INF
-		for more: float in paces:
-			var turn := maxf(0.4, free + more)
-			var pace: float = (turn + w.in_ + w.out_) / (free + w.in_ + w.out_)
-			if more != 0.0 and (pace < 0.72 or pace > 1.4):      # Not at another speed than the fall gives us.
-				continue
-			var last: float = w.first + w.sense * (turn + w.in_ + w.out_)
-			var goes: float = last + w.sense * (PI / 2 - w.out_)
-			var radius: float = 3000.0
-			var middle: Vector2 = Vector2(w.x, w.z) + way(last) * LEAVES * w.radius + way(goes) * (w.quick[-1] * (legs[i + 1].from - w.to) / (1 + flights[i + 1].hang) + radius * 0.6)
-			var bad := crowds(middle.x, middle.y, radius, i, w.home) * 12 + behind(middle.x, middle.y, i, w.home) * 0.8 + absf(more) * 0.4
-			if bad < best:
-				best = bad
-				w.aim = turn - free
-	if w.aim != 0.0:               # Then we go slower or faster round.
-		w.turn = maxf(0.4, w.turn + w.aim)
-		curve(w)
-	fit(w, landing, 0.0)
 
 
 ## The speeds that each throw and each landing need, and from them how steeply we go up the walls and come down them.
@@ -715,17 +588,14 @@ func finish() -> void:
 	for w in legs:
 		w.depth = w.radius * Land.STEEP
 		w.near = w.least * w.radius
-	for w in legs:                 # A world must leave room for the nearest of all the times we come by.
-		var h := legs[w.home]
-		h.near = minf(h.near, w.near)
 	for i in legs.size():          # The wells that reach so far that they are felt here.
 		var w := legs[i]
 		w.close = []
 		for k in legs.size():
 			var o := legs[k]
-			if o.home == k and Vector2(o.x - w.x, o.z - w.z).length() < o.radius * Land.PULL + w.radius * 1.2 + 9000:
+			if Vector2(o.x - w.x, o.z - w.z).length() < o.radius * Land.PULL + w.radius * 1.2 + 9000:
 				w.close.append(o)
-		if i and legs[legs[i - 1].home] not in w.close:      # We come from so far that the well we leave is not among them.
+		if i and legs[i - 1] not in w.close:      # We come from so far that the well we leave is not among them.
 			w.close.append_array(legs[i - 1].close.filter(func(o): return o not in w.close))
 		if w.rings:                # The rings lean as Saturn does, and we come to them where they go down.
 			w.lean = tan(deg_to_rad(26.73))
