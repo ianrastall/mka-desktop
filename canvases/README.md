@@ -55,7 +55,7 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | Note | A block of light rises ahead, left to right by pitch, and its squares of the sheet light |
 | Kick, snare, crash | Lines across the way, passed on the beat |
 | Fill | Short lines stepping one way across |
-| Big moment | A ring of light closes in for 1.15 s, and a trick lands on it: flip, spin, backflip, roll. Tricks are at least 6 s apart, the strongest moments first. The last of the strongest gets a double spin, high up. |
+| Big moment | A ring of light closes in for 1.15 s, and a trick lands on it: a tumble forward with the board flipping, a spin, a backflip, a roll. The view makes a whole turn in each. Tricks are at least 6 s apart, the strongest moments first. The last of the strongest gets a double spin, high up. |
 | A calm stretch without words, in the middle | Circles inside a great well, round a black hole. A long song may have two. |
 | A busy stretch without words, in the second half, a solo above all | A grind along a cosmic string that shakes with each note |
 | Voice | The worlds in the wells brighten |

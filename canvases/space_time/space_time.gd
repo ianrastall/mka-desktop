@@ -380,7 +380,9 @@ func show_at(t: float) -> void:
 			high += k.height * pow(4 * u * (1 - u), 1.5)
 			var e := smoothstep(0.05, 0.95, u) if u < 1 else 0.0
 			match k.kind:
-				"flip": flip += e * TAU * 2
+				"flip":                      # Head over heels, forward, with the board flipping under us.
+					pitch -= e * TAU
+					flip += e * TAU * 2
 				"spin": spin += e * TAU
 				"back": pitch += e * TAU
 				"tuck":
