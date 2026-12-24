@@ -1,6 +1,7 @@
 extends SceneTree
 ## godot --headless --path canvases -s res://tests/test_space_time.gd
-## Rides the whole of several songs and checks the ride itself: no jumps, never under the sheet.
+## Rides the whole of several songs and checks the ride itself: no jumps, never under the sheet, clear of every planet.
+## With names after --, only those: made, song, film.
 
 const Canvas := preload("res://space_time/space_time.gd")
 var failed := 0
@@ -13,17 +14,22 @@ func _initialize() -> void:
 
 
 func run() -> void:
+	var only := OS.get_cmdline_user_args()
+	var wanted := func(part: String) -> bool: return only.is_empty() or only.has(part)
 	var song := SongMap.read(ProjectSettings.globalize_path("res://../build/test-song/map.json"))
-	if song.error:
+	if not wanted.call("song"):
+		pass
+	elif song.error:
 		print("The test song is not made yet; only the made-up maps are tested.")
 	else:
 		ride_through("test song", song, true)
 	var film := SongMap.read(ProjectSettings.globalize_path("res://../build/xanadu/map.json"))
-	if not film.error:
+	if wanted.call("film") and not film.error:
 		ride_through("Xanadu", film, true)
-	ride_through("only a length", SongMap.from({length = 20}), false)
-	ride_through("crowded", SongMap.from(crowded()), false)
-	ride_through("sevens", SongMap.from(sevens()), false)
+	if wanted.call("made"):
+		ride_through("only a length", SongMap.from({length = 20}), false)
+		ride_through("crowded", SongMap.from(crowded()), false)
+		ride_through("sevens", SongMap.from(sevens()), false)
 	expect(SongMap.from({}).error != "", "a map without a length is refused")
 	expect(rides > 0 and finished == rides, "every ride reaches its end")
 	print("FAILED: %d" % failed if failed else "All passed")
@@ -72,6 +78,8 @@ func ride_through(name: String, map: SongMap, detail: bool) -> void:
 	var jerk := [0.0, 0.0]
 	var least := [INF, 0.0]
 	var fine := true
+	var close := [INF, 0.0, ""]
+	var wells := 0
 	var spent := PackedFloat64Array()
 	for i in int(map.length * 60):
 		var t := i / 60.0
@@ -82,6 +90,13 @@ func ride_through(name: String, map: SongMap, detail: bool) -> void:
 		var clear: float = now.origin.y - canvas.land.height(Vector2(now.origin.x, now.origin.z))
 		if clear < least[0]:
 			least = [clear, t]
+		wells = maxi(wells, canvas.land.near.size())
+		for w in canvas.worlds:
+			if w.node.visible:
+				var it: Dictionary = w.moon if w.moon else w.body
+				var gap: float = now.origin.distance_to(w.node.position) - it.size
+				if gap < close[0]:
+					close = [gap, t, it.name]
 		if i > 0:
 			var angle := rad_to_deg((last.basis.inverse() * now.basis).get_rotation_quaternion().get_angle())
 			if angle > turn[0]:
@@ -93,7 +108,13 @@ func ride_through(name: String, map: SongMap, detail: bool) -> void:
 		last = now
 	spent.sort()
 	print("%s: ready in %d ms; turns at most %.1f degrees a frame (at %.1f s); speed changes at most %.3f (at %.1f s); eyes at least %.2f above the sheet (at %.1f s); script %.2f ms, longest %.2f ms" % [name, ready, turn[0], turn[1], jerk[0], jerk[1], least[0], least[1], spent[spent.size() / 2], spent[-1]])
+	print("  %d worlds, the closest %s at %.1f from us (at %.1f s); at most %d wells at once" % [canvas.worlds.size(), close[2], close[0], close[1], wells])
+	expect(close[0] > 1.5, "clear of every planet and moon")
+	expect(wells < canvas.Land.MOST, "room for every well")
+	for i in range(1, canvas.solar.bodies.size()):
+		expect(canvas.solar.bodies[i].time > canvas.solar.bodies[i - 1].time, "the planets come in their order")
 	if detail:
+		print("  ", ", ".join(canvas.solar.bodies.map(func(b): return "%s %.1f" % [b.name, b.time])))
 		for k in canvas.ride.tricks:
 			print("  %-5s %6.2f to %6.2f s, %4.1f high" % [k.kind, k.from, k.to, k.height])
 		print("  bowls ", canvas.ride.bowls.map(func(b): return "%.0f to %.0f s, %d turns, radius %.0f" % [b.from, b.to, b.turns, b.radius]), ", strings ", canvas.ride.rails.map(func(r): return "%.0f to %.0f s" % [r.from, r.to]))

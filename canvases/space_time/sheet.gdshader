@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 // The sheet of space-time and every light on it. land.gd has the same sums for its shape.
 
-const int WELLS = 32;
+const int WELLS = 40;
+const int ORBITS = 6;
 const int LIGHTS = 40;
 const int BARS = 32;
 const int ZONES = 5;
@@ -24,6 +25,9 @@ uniform vec4 wave;                 // x, z, distance of the ring of light, stren
 uniform float zone_from[ZONES];    // Where each section of the song begins on the sheet.
 uniform vec4 zone_colors[ZONES];   // color, brightness
 uniform vec4 bowl_color;
+uniform vec2 sun;
+uniform vec4 orbits[ORBITS];       // color, distance from the Sun on the sheet
+uniform int orbit_count = 0;
 uniform float level = 1.0;
 uniform float cell = 1.6;
 uniform float reach = 200.0;
@@ -81,6 +85,12 @@ void fragment() {
 	float fine = max(lines(p.x, cell, 0.045), lines(p.y, cell, 0.045));
 	float bold = max(lines(p.x, cell * 8.0, 0.11), lines(p.y, cell * 8.0, 0.11));
 	vec3 light = base * (fine * (0.6 + fall * 1.1) + bold * 1.1) + base * 0.012;
+	// The way of each planet round the Sun.
+	float out_from = distance(p, sun), step_ = fwidth(out_from), thick = max(0.22, step_ * 1.1);
+	for (int i = 0; i < orbit_count; i++) {
+		float d = abs(out_from - orbits[i].w);
+		light += orbits[i].rgb * (smoothstep(thick * 0.5 + step_ * 0.75, thick * 0.5 - step_ * 0.25, d) * min(1.0, 0.22 / thick + 0.25) * 0.8 + exp(-d * 1.3) * 0.10) * level;
+	}
 	// Lit cells: notes ahead.
 	vec2 mine = floor(p / cell), inside = fract(p / cell);
 	float edge = min(min(inside.x, 1.0 - inside.x), min(inside.y, 1.0 - inside.y));

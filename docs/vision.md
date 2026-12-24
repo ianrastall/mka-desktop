@@ -134,7 +134,7 @@ Ian's verdicts over the two days, with later ones replacing earlier ones. They a
 
 ### What stays out of the picture
 
-1. No story, setting, characters or built-in reason. "If it's viz, it's viz. Not a world."
+1. No story, setting, characters or built-in reason. "If it's viz, it's viz. Not a world." One exception, by Ian on 2026-12-24: Space-time is the solar system itself.
 2. No game display. No title or lyrics drawn by the canvas. The player may show lyrics in its own panel.
 3. Frequency bars along the bottom, at 60% opacity, are wanted.
 
@@ -163,7 +163,7 @@ Lessons for lyrics:
 
 1. **Godot inside the player.** Answered on 2026-12-24. The canvases are written in GDScript and shaders, which an LLM can change without a compile step, and run as a program of their own that draws inside the player's window and follows the player's clock. How, and what it costs: `experiments/godot-window/README.md`. The exception is in `titania-exceptions.md`.
 2. **Real time.** Space-time runs live at 60 frames a second, without motion blur. The video rendered each frame offline with eight moments of blur; that look has not been measured live.
-3. **The five new canvases.** Space-time is first and is built. Which others from [canvases.md](canvases.md), and in what order?
+3. **The five new canvases.** Space-time is first and is built, as the solar system. Which others from [canvases.md](canvases.md), and in what order?
 4. **Files without cues.** *Proposed:* play them normally with a simple picture, and offer to make cues with the second program.
 
 5. **The old C interface.** `AGENTS.md` asks for `core_c` to stay compatible with clients of ABI 1. Does any program still use it? If not, the second version can start with a clean one.

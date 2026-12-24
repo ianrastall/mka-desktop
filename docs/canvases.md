@@ -2,7 +2,7 @@
 
 The plan for the new wireframe canvases, 2026-12-23. `Canvases.html` in the project root draws all of them, moving, to one test tune made for the purpose. Open it in a browser. The number keys pick a canvas, and `?canvas=3&t=24` opens one at a moment.
 
-Ian chose Space-time to be built first, on 2026-12-23. It runs in Godot: see `canvases/README.md`. Space-time and Clouds are Ian's ideas. The other six are *proposed*. At least five are to be built.
+Ian chose Space-time to be built first, on 2026-12-23. It runs in Godot: see `canvases/README.md`. On 2026-12-24 Ian decided that it is the solar system itself, with its real orbits and gravity. Space-time and Clouds are Ian's ideas. The other six are *proposed*. At least five are to be built.
 
 | | Canvas | The way through it | Different because |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Ian chose Space-time to be built first, on 2026-12-23. It runs in Godot: see `ca
 
 | | Guitar and other notes | Drums | Section change | Big moment | Voice | Quiet |
 | --- | --- | --- | --- | --- | --- | --- |
-| Space-time | A patch of the sheet lights ahead | Lines across the sheet, passed on the beat | Color of the sheet, speed | A trick that takes off a measure early and lands on it | The worlds in the dips brighten | A long glide |
+| Space-time | A patch of the sheet lights ahead | Lines across the sheet, passed on the beat | Color of the sheet, speed | A trick that takes off a measure early and lands on it | The planets brighten | A long glide |
 | Clouds | Lightning inside a cloud ahead | Smaller clouds light, left and right | Height: below, inside, above | Out of the top into open sky, or one slow roll | Light falls through, then the sun | Low, between dark clouds |
 | Helix | Steps light further down | Single steps light on both strands | From the stair to the middle | Light climbs the whole spiral to us | The pole in the middle | Walking down |
 | Lattice | One room lights | A row below for the kick, two columns for the snare | Color, speed | Light closes in from every side | A block of rooms far ahead | Dim scaffold |
@@ -52,4 +52,5 @@ The skateboard and the nose of the jet are there because the idea is a point of 
 
 1. Space-time. **Built**, and ridden through all of Xanadu. Ian said yes to it on 2026-12-24.
 2. Test Godot inside the player with it. **Done:** `experiments/godot-window`.
-3. Build the others one at a time, each judged on a whole song.
+3. Make Space-time the solar system. **Built.** Ian has not seen it yet.
+4. Build the others one at a time, each judged on a whole song.

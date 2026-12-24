@@ -1,6 +1,10 @@
 shader_type sky;
 uniform vec3 tint = vec3(0.1, 0.2, 0.5);
 uniform float level = 1.0;
+uniform vec3 sun = vec3(0.0, 0.1, 1.0);
+uniform float sun_size = 0.01;      // Its radius in the sky, in radians.
+uniform float sun_level = 1.0;
+uniform float time = 0.0;
 
 float hash(vec3 p) {
 	uvec3 v = uvec3(ivec3(floor(p * 10.0 + 0.5)) + 4096) * uvec3(1664525u, 22695477u, 1103515245u) + 1013904223u;
@@ -25,5 +29,25 @@ void sky() {
 	vec3 c = vec3(0.75, 0.85, 1.0) * (stars(d, 90.0, 0.93) * 1.4 + stars(d, 210.0, 0.90 - band * 0.12) * 0.7);
 	c += mix(tint, vec3(0.5, 0.45, 0.6), 0.3) * band * smoothstep(0.35, 0.85, dust) * 0.05;
 	c += tint * exp(-abs(d.y) * 9.0) * 0.10 * level * level;
-	COLOR = c * (0.25 + 0.75 * level);
+	c *= 0.25 + 0.75 * level;
+	// The Sun, with its spots and lines, and the streamers round it.
+	vec3 s = normalize(sun), across = normalize(cross(vec3(0.0, 1.0, 0.0), s)), above = cross(s, across);
+	vec2 q = vec2(dot(d, across), dot(d, above)) / sin(sun_size);
+	float r = length(q);
+	if (dot(d, s) > 0.0) {
+		float px = 0.0012 / sun_size, disc = smoothstep(1.0 + px, 1.0 - px, r);
+		vec3 n = vec3(q, sqrt(max(0.0, 1.0 - r * r)));
+		n = vec3(n.x, n.y * 0.992 - n.z * 0.125, n.z * 0.992 + n.y * 0.125);
+		float turn = atan(n.x, n.z) + time * 0.01, lat = asin(clamp(n.y, -1.0, 1.0)), show = smoothstep(0.02, 0.05, sun_size);
+		float mesh = max(smoothstep(0.06, 0.02, abs(fract(turn * 3.8197) - 0.5)), smoothstep(0.06, 0.02, abs(fract(lat * 3.8197) - 0.5)));
+		float grain = noise(vec3(turn * 9.0, lat * 9.0, time * 0.08)) * 0.6 + noise(vec3(turn * 21.0, lat * 21.0, time * 0.15)) * 0.4;
+		float spots = smoothstep(0.80, 0.86, noise(vec3(turn * 9.0, lat * 12.0, 4.0))) * smoothstep(0.62, 0.45, abs(lat));
+		vec3 face = mix(vec3(1.0, 0.45, 0.10), vec3(1.0, 0.86, 0.52), 0.35 + 0.65 * sqrt(max(0.0, 1.0 - r * r)));
+		face *= mix(1.0, 0.62 + 0.5 * grain + mesh * 0.35, show) * (1.0 - 0.45 * spots * show);
+		vec2 way = q / max(r, 1e-4);
+		float rays = 0.55 + 0.9 * noise(vec3(way * 3.5, time * 0.05)) * noise(vec3(way * 9.0, time * 0.08 + r * 0.05));
+		float halo = (0.55 * exp(-(r - 1.0) * 1.1) + 0.16 / (1.0 + (r - 1.0) * (r - 1.0) * 0.12)) * rays * step(1.0 - px, r);
+		c = mix(c, mix(c, face * 1.15, sun_level), disc) + vec3(1.0, 0.62, 0.26) * halo * (1.0 - disc) * sun_level;
+	}
+	COLOR = c;
 }

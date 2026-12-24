@@ -25,7 +25,7 @@ godot --path canvases --resolution 640x360 -s res://tests/measure_notes.gd
 godot --path canvases --disable-vsync --resolution 512x288 -s res://tests/measure_flashes.gd -- D:/titania/mka-desktop/build/xanadu 0 160
 ```
 
-The first line checks the commands and the clock of `host.tscn`, without a window; `GODOT` is the path of Godot itself, not of its console version. The second rides four maps and fails on a jump, a sudden turn or a dip under the sheet. The third counts how much of the picture each note changes. After `--` it takes a song folder, the note to start from and how many to step over. The last draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
+The first line checks the commands and the clock of `host.tscn`, without a window; `GODOT` is the path of Godot itself, not of its console version. The second rides five maps and fails on a jump, a sudden turn, a dip under the sheet, a planet too close or planets out of order; `made`, `song` or `film` after `--` rides only those. The third counts how much of the picture each note changes. After `--` it takes a song folder, the note to start from and how many to step over. The last draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
 
 ## Parts
 
@@ -35,9 +35,13 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `main.gd` | A stand that plays a song and shows a canvas. It is not the player. |
 | `host.gd` | Shows a canvas inside the player's window and follows the player's clock |
 | `space_time/ride.gd` | The default score: speed, tricks, the bowl and the string, worked out from any map |
+| `space_time/solar.gd` | The solar system: its measurements, and where in the song each planet is passed |
+| `space_time/planet.gdshader`, `ring.gdshader`, `comet.gdshader` | How the planets, their rings and the comets are drawn. `sky.gdshader` draws the Sun. |
 | `space_time/land.gd`, `sheet.gdshader` | The shape of the sheet. Both hold the same sums; change them together. |
 | `space_time/space_time.gd` | Builds the place once, then draws any moment |
 | `tools/make_test_song.py` | Makes the test song and its exact map |
+| `tools/make_coast.py` | Makes `space_time/coast.png`, the coasts of the Earth, from Natural Earth |
+| `tools/licenses.gd` | Writes the licences of Godot and its parts for the installer |
 | `tools/map_from_film.py` | Makes a song folder from the events recorded for the Xanadu film in `D:\rush-mix-viz`. It only reads that folder, and copies no lyrics. |
 
 ## What a canvas promises
@@ -46,6 +50,23 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 - It reads no files, plays no sound and analyses nothing.
 
 `map.json` is a draft, not the cue file format. That is a later step in MKA Studio's plan.
+
+## The solar system
+
+The ride goes from Eris in to the Sun, once in every song, past Neptune, Uranus, Saturn, Jupiter, Mars, Earth, Venus and Mercury in their order. A short song leaves out some of the small bodies.
+
+| What | True | Changed so that it can be seen |
+| --- | --- | --- |
+| Distance from the Sun | The order; the spacing follows the logarithm | Stretched between so that a planet fits a great well, and moved up to 8 s to where a section begins |
+| Size | The order | About the square root |
+| Depth of a well | From the speed needed to escape the body | The logarithm, so that small bodies make a dip at all |
+| Orbits | Direction, and faster nearer the Sun | Speed on the sheet |
+| Moons | Order, and their periods against each other | The innermost goes round in 14 s |
+| Turning | Periods against each other, tilt, direction | An Earth day is 24 s |
+| Rings | Their distances in radii of the planet, and the gaps in Saturn's | Brightness |
+| Belts, comets | Where the asteroids and the outer belt lie; tails point away from the Sun, and only inside 6 au | How many |
+
+The planets do not stand where they are today: each is passed as the ride crosses its orbit. The numbers are from JPL Solar System Dynamics (ssd.jpl.nasa.gov).
 
 ## How Space-time answers a song
 
@@ -56,6 +77,7 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | Kick, snare, crash | Lines across the way, passed on the beat |
 | Fill | Short lines stepping one way across |
 | Big moment | A ring of light closes in for 1.15 s, and a trick lands on it: a tumble forward with the board flipping, a spin, a backflip, a roll. The view makes a whole turn in each. Tricks are at least 6 s apart, the strongest moments first. The last of the strongest gets a double spin, high up. |
-| A calm stretch without words, in the middle | Circles inside a great well, round a black hole. A long song may have two. |
+| A calm stretch without words, in the middle | Circles inside a great well, round the planet that lies nearest: Jupiter in the test song, Jupiter and then Earth in Xanadu. A long song may have two. |
 | A busy stretch without words, in the second half, a solo above all | A grind along a cosmic string that shakes with each note |
-| Voice | The worlds in the wells brighten |
+| Voice | The planets and moons brighten |
+| How far through the song | How close the Sun is |

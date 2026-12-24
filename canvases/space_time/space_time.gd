@@ -1,5 +1,6 @@
 extends Node3D
-## The Space-time canvas: the point of view of someone huge, skating on the sheet of space-time.
+## The Space-time canvas: the point of view of someone huge, skating on the sheet of space-time
+## through the solar system, from the outer edge in towards the Sun.
 ##
 ## prepare() is given a song's map once. show_at() then draws any moment of the song. The picture
 ## depends on the map and the time alone, never on the frame before.
@@ -7,6 +8,7 @@ extends Node3D
 const Ride := preload("res://space_time/ride.gd")
 const Land := preload("res://space_time/land.gd")
 const Board := preload("res://space_time/board.gd")
+const Solar := preload("res://space_time/solar.gd")
 
 const CELL := 1.6
 const EYES := 2.5            # Height of the eyes above the sheet.
@@ -15,9 +17,14 @@ const LIGHTS := 40
 const BARS := 32
 const ZONES := 5
 const PLUCKS := 12
+const ORBITS := 6
+const DAY := 24.0            # Seconds in which the Earth turns once.
+const KINDS := ["crater", "jupiter", "saturn", "uranus", "neptune", "earth", "mars", "venus", "mercury", "pluto", "cracks", "io", "haze", "moon"]
+const RINGED := ["Jupiter", "Saturn", "Uranus", "Neptune"]
 
 var map: SongMap
 var ride: Ride
+var solar: Solar
 var land := Land.new()
 var without := -1            # A note to leave out, to measure what it adds to the picture.
 var spent := 0.0             # Milliseconds of script for the last moment shown.
@@ -28,8 +35,8 @@ var sheet := MeshInstance3D.new()
 var sheet_look := ShaderMaterial.new()
 var sky_look := ShaderMaterial.new()
 var globe_look := ShaderMaterial.new()
-var ring_look := ShaderMaterial.new()
-var galaxy_look := ShaderMaterial.new()
+var comet_look := ShaderMaterial.new()
+var worlds: Array[Dictionary] = []      # body, moon (or empty), node, look, axis, ring
 var columns := MultiMesh.new()
 var string_look: Array[ShaderMaterial] = []
 var strings: Array[Dictionary] = []     # from, to, y, node
@@ -42,6 +49,7 @@ var fill_step := PackedInt32Array()
 func prepare(song: SongMap) -> void:
 	map = song
 	ride = Ride.new(map)
+	solar = Solar.new(ride)
 	color_sections()
 	shape_land()
 	place_notes()
@@ -81,28 +89,29 @@ func shape_land() -> void:
 		var lip := ride.place(k.from + 0.02)
 		land.ramps.append(Vector4(lip.x, lip.y, 8.0 if k.kind == "great" else 5.5, 13.0))
 	var clear := func(p: Vector2, r: float) -> bool:
-		return land.bowls.all(func(b): return Vector2(b.x, b.y).distance_to(p) > b.w * 3.0 + r * 2)
+		return land.bowls.all(func(b): return Vector2(b.x, b.y).distance_to(p) > b.w * 3.0 + r * 2) and solar.bodies.all(func(b): return b.place.distance_to(p) > b.width * 2.0 + b.size * maxf(1.0, b.rings) + r * 2)
 	var last := ride.way[-1]
 	var side := 1.0
 	var d := 20.0
-	while d < last:           # Wells beside the way, close enough to lean into.
+	while d < last:           # Small bodies beside the way, close enough to lean into.
 		var t := ride.time_at(d)
+		var crowd := Solar.crowd(solar.au_at(t))
 		var p := ride.place(t)
 		var railed := ride.rails.any(func(r): return t > r.from - 2 and t < r.to + 2)
 		side = -side if dice.randf() < 0.6 else side
-		var r := dice.randf_range(4.5, 7.0)
-		var at := p + Vector2(side * dice.randf_range(8.0, 13.0) * (1.6 if railed else 1.0), 0)
+		var r := dice.randf_range(4.0, 6.0)
+		var at := p + Vector2(side * dice.randf_range(7.0, 12.0) * (1.6 if railed else 1.0), 0)
 		if clear.call(at, r) and not ride.in_bowl(t):
-			land.wells.append(Vector4(at.x, at.y, dice.randf_range(7, 14), r))
-		d += dice.randf_range(26, 40)
+			land.wells.append(Vector4(at.x, at.y, dice.randf_range(4, 7), r))
+		d += dice.randf_range(28, 48) * lerpf(1.0, 0.85, crowd)
 	d = 0.0
 	while d < last:           # Others further out.
 		var t := ride.time_at(d)
 		var p: Vector2 = ride.place(t) + Vector2(dice.randf_range(30, 125) * (1 if dice.randf() < 0.5 else -1), 0)
-		var r := dice.randf_range(4, 13)
+		var r := dice.randf_range(4, 8)
 		if clear.call(p, r) and not ride.in_bowl(t):
-			land.wells.append(Vector4(p.x, p.y, dice.randf_range(6, 12) + r, r))
-		d += dice.randf_range(16, 26)
+			land.wells.append(Vector4(p.x, p.y, dice.randf_range(4, 8), r))
+		d += dice.randf_range(28, 46)
 
 
 func place_notes() -> void:
@@ -128,7 +137,7 @@ func place_notes() -> void:
 		var p: Vector2 = ride.place(t) + right_of(ride.heading_at(t)) * (n.pitch - 0.5) * wide
 		if i == 0 or absf(p.y - looked) > 25:
 			looked = p.y
-			land.near = PackedVector4Array(land.wells.filter(func(o): return Vector2(o.x - p.x, o.y - p.y).length() < 150))
+			land.near = PackedVector4Array((solar.wells_near(p, n.time) + land.wells).filter(func(o): return Vector2(o.x - p.x, o.y - p.y).length() < 150))
 		if not ride.in_bowl(t):        # Not down in a well, but on the nearest higher ground.
 			var best := -INF
 			var from := p
@@ -177,9 +186,7 @@ func build() -> void:
 	sheet_look = shader("sheet")
 	sky_look = shader("sky")
 	globe_look = shader("globe")
-	ring_look = shader("globe")
-	ring_look.set_shader_parameter("flat_ring", true)
-	galaxy_look = shader("galaxy")
+	comet_look = shader("comet")
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * CELL * 330
 	plane.subdivide_width = 329
@@ -191,6 +198,7 @@ func build() -> void:
 	add_child(sheet)
 	sheet_look.set_shader_parameter("cell", CELL)
 	sheet_look.set_shader_parameter("ramps", pad(land.ramps, 4))
+	sheet_look.set_shader_parameter("sun", solar.sun)
 
 	var sky := Sky.new()
 	sky.sky_material = sky_look
@@ -218,43 +226,12 @@ func build() -> void:
 
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 11
-	var globes: Array[Transform3D] = []
-	var globe_colors: Array[Color] = []
-	var rings: Array[Transform3D] = []
-	var ring_colors: Array[Color] = []
-	for w in land.wells:
-		var size := dice.randf_range(0.28, 0.42) * w.w
-		var o := Vector3(w.x, land.bottom(w) + size * 0.75, w.y)
-		var c := Color.from_hsv(dice.randf_range(0.03, 0.14) if dice.randf() < 0.7 else dice.randf_range(0.45, 0.6), 0.65, 1.0, dice.randf())
-		var tilt := Basis(Vector3(dice.randf_range(-1, 1), 0, dice.randf_range(-1, 1)).normalized(), dice.randf_range(0.1, 0.6))
-		globes.append(Transform3D(tilt.scaled(Vector3.ONE * size), o))
-		globe_colors.append(c)
-		if dice.randf() < 0.3:
-			rings.append(Transform3D(tilt.scaled(Vector3.ONE * size * 2.2), o))
-			ring_colors.append(Color(c.r, c.g, c.b, 0.2))
-	for b in ride.bowls:       # At the bottom of the bowl, a black hole.
-		land.near.clear()
-		var o := Vector3(b.x, land.height(Vector2(b.x, b.z)) + 3.5, b.z)
-		rings.append(Transform3D(Basis(Vector3.RIGHT, 0.16).scaled(Vector3.ONE * b.radius * 0.5), o))
-		ring_colors.append(Color(1.0, 0.5, 0.16, 0.9))
-		rings.append(Transform3D(Basis(Vector3.RIGHT, 0.16).scaled(Vector3.ONE * b.radius * 0.33), o))
-		ring_colors.append(Color(1.0, 0.8, 0.5, 1.0))
-		var hole := MeshInstance3D.new()
-		hole.mesh = SphereMesh.new()
-		hole.scale = Vector3.ONE * b.radius * 0.2
-		var black := StandardMaterial3D.new()
-		black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		black.albedo_color = Color.BLACK
-		hole.material_override = black
-		hole.position = o
-		add_child(hole)
-	var ball := SphereMesh.new()
-	ball.radius = 1
-	ball.height = 2
-	ball.radial_segments = 32
-	ball.rings = 16
-	many(ball, globe_look, globes, globe_colors)
-	many(annulus(), ring_look, rings, ring_colors)
+	place_rocks(dice)
+	place_comets(dice)
+	for body in solar.bodies:
+		make_world(body, {})
+		for m in body.moons:
+			make_world(body, m)
 
 	columns.transform_format = MultiMesh.TRANSFORM_3D
 	columns.use_colors = true
@@ -266,22 +243,6 @@ func build() -> void:
 	blocks.material_override = shader("column")
 	add_child(blocks)
 
-	var galaxies: Array[Transform3D] = []
-	var galaxy_colors: Array[Color] = []
-	var d := 10.0
-	while d < ride.way[-1]:
-		var t := ride.time_at(d)
-		var p: Vector2 = ride.place(t) + right_of(ride.heading_at(t)) * dice.randf_range(6, 75) * (1 if dice.randf() < 0.5 else -1)
-		var size := dice.randf_range(1.5, 5.0)
-		var y := land.bottom(Vector4(p.x, p.y, 0, 0)) + dice.randf_range(1.2, 9.0)
-		var basis_ := Basis(Vector3(dice.randf_range(-1, 1), 0.2, dice.randf_range(-1, 1)).normalized(), dice.randf_range(0.2, 1.1))
-		galaxies.append(Transform3D(basis_.scaled(Vector3.ONE * size), Vector3(p.x, y, p.y)))
-		galaxy_colors.append(Color.from_hsv(dice.randf_range(0.52, 0.88), 0.55, 1.0, dice.randf()))
-		d += dice.randf_range(7, 15)
-	var flat := PlaneMesh.new()
-	flat.size = Vector2(2, 2)
-	many(flat, galaxy_look, galaxies, galaxy_colors)
-
 	for r in ride.rails:
 		var a := ride.place(r.from - 0.4)
 		var b := ride.place(r.to + 1.5)
@@ -289,7 +250,8 @@ func build() -> void:
 		var top := -INF
 		var z := a.y
 		while z < b.y:
-			land.ease_in(Vector2(a.x, z))
+			var spot := Vector2(a.x, z)
+			land.ease_in(spot, solar.wells_near(spot, ride.time_at(ride.distance(r.from) + z - a.y)))
 			top = maxf(top, land.height(Vector2(a.x, z)))
 			z += 3.0
 		var holder_ := Node3D.new()
@@ -313,19 +275,117 @@ func build() -> void:
 		strings.append({from = r.from, to = r.to, y = top + 1.6, node = holder_})
 
 
-static func annulus() -> ArrayMesh:
-	const N := 96
+## The small bodies: one in each small well, and many more adrift, most of them in the two belts.
+func place_rocks(dice: RandomNumberGenerator) -> void:
+	var places: Array[Transform3D] = []
+	var colors: Array[Color] = []
+	var put := func(at: Vector3, size: float) -> void:
+		var shape := Vector3(size * dice.randf_range(0.8, 1.4), size * dice.randf_range(0.6, 0.9), size * dice.randf_range(0.7, 1.1))
+		var turn := Basis(Vector3(dice.randf_range(-1, 1), dice.randf_range(-1, 1), 0.3).normalized(), dice.randf_range(0, TAU))
+		places.append(Transform3D(turn * Basis.from_scale(shape), at))
+		colors.append(Color.from_hsv(dice.randf_range(0.04, 0.12) if dice.randf() < 0.7 else dice.randf_range(0.55, 0.62), dice.randf_range(0.25, 0.6), 1.0, dice.randf()))
+	for w in land.wells:
+		var size := dice.randf_range(0.16, 0.26) * w.w
+		put.call(Vector3(w.x, land.bottom(w) + size, w.y), size)
+	var d := 10.0
+	while d < ride.way[-1]:
+		var t := ride.time_at(d)
+		var crowd := Solar.crowd(solar.au_at(t))
+		var p: Vector2 = ride.place(t) + right_of(ride.heading_at(t)) * dice.randf_range(6, 75) * (1 if dice.randf() < 0.5 else -1)
+		var size := dice.randf_range(0.2, 0.7) * lerpf(1.0, 1.4, crowd)
+		if ride.bowls.all(func(b): return absf(p.distance_to(Vector2(b.x, b.z)) - b.radius) > 6.0) and solar.bodies.all(func(b): return b.place.distance_to(p) > b.size * maxf(1.3, b.rings) + 2):
+			put.call(Vector3(p.x, land.bottom(Vector4(p.x, p.y, 0, 0)) + dice.randf_range(1.0, 10.0), p.y), size)
+		d += dice.randf_range(9, 18) * lerpf(1.0, 0.13, crowd)
+	var rock := SphereMesh.new()
+	rock.radius = 1
+	rock.height = 2
+	rock.radial_segments = 9
+	rock.rings = 5
+	many(rock, globe_look, places, colors)
+
+
+## Comets, with their tails away from the Sun. They have none further out than Jupiter.
+func place_comets(dice: RandomNumberGenerator) -> void:
+	var places: Array[Transform3D] = []
+	var colors: Array[Color] = []
+	var d := 30.0
+	while d < ride.way[-1]:
+		var t := ride.time_at(d)
+		var au := solar.au_at(t)
+		if au < 6 and not ride.in_bowl(t):
+			var side := 1 if dice.randf() < 0.5 else -1
+			var p: Vector2 = ride.place(t) + Vector2(dice.randf_range(22, 80) * side, 0)
+			var away := (Vector3(p.x, 0, p.y) - Vector3(solar.sun.x, 0, solar.sun.y)).normalized() + Vector3(0.10 * side, dice.randf_range(0.05, 0.22), 0)
+			var long := dice.randf_range(24, 46) * clampf(2.0 / sqrt(au), 0.8, 2.2)
+			var at := Vector3(p.x, dice.randf_range(9, 32), p.y)
+			away = away.normalized()
+			for turn: float in [0.0, PI / 2]:
+				var x := away.cross(Vector3.UP).normalized().rotated(away, turn)
+				places.append(Transform3D(Basis(x * long * 0.16, away.cross(x), away * long), at))
+				colors.append(Color(0.45, 0.72, 1.0))
+		d += dice.randf_range(70, 130)
+	if places:
+		many(tail(), comet_look, places, colors)
+
+
+## A flat strip from its head at z = 0 to the end of its tail at z = 1.
+static func tail() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 9:
+		for x in 2:
+			tool.set_uv(Vector2(x, i / 8.0))
+			tool.add_vertex(Vector3(x * 2 - 1, 0, i / 8.0))
+	for i in 8:
+		for k in [0, 1, 2, 1, 3, 2]:
+			tool.add_index(i * 2 + k)
+	return tool.commit()
+
+
+## A flat ring round a planet, in radii of the planet.
+static func ring_mesh(inner: float, outer: float) -> ArrayMesh:
+	const N := 160
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in N + 1:
 		var a := i * TAU / N
-		for k in 2:
-			tool.set_uv(Vector2(float(i) / N, k))
-			tool.add_vertex(Vector3(cos(a), 0, sin(a)) * (0.62 if k == 0 else 1.0))
+		for r: float in [inner, outer / cos(PI / N)]:
+			tool.add_vertex(Vector3(cos(a), 0, sin(a)) * r)
 	for i in N:
 		for k in [0, 1, 2, 1, 3, 2]:
 			tool.add_index(i * 2 + k)
 	return tool.commit()
+
+
+func make_world(body: Dictionary, moon: Dictionary) -> void:
+	var it := moon if moon else body
+	var look := shader("planet")
+	look.set_shader_parameter("kind", maxi(0, KINDS.find(it.kind)))
+	look.set_shader_parameter("color", it.color)
+	look.set_shader_parameter("second", it.get("second", it.color))
+	if it.kind == "earth":
+		look.set_shader_parameter("coast", load("res://space_time/coast.png"))
+	var ball := SphereMesh.new()
+	ball.radius = 1
+	ball.height = 2
+	ball.radial_segments = 96 if it.size > 2 else 40
+	ball.rings = 48 if it.size > 2 else 20
+	var node := MeshInstance3D.new()
+	node.mesh = ball
+	node.material_override = look
+	add_child(node)
+	# Every axis leans the same way, partly towards us, so that rings are seen from above.
+	var axis := Basis(Vector3(-0.77, 0, 0.64).normalized(), body.tilt)
+	var world := {body = body, moon = moon, node = node, look = look, axis = axis, ring = null}
+	if not moon and body.rings:
+		var ring := MeshInstance3D.new()
+		ring.mesh = ring_mesh(1.15, body.rings * 1.03)
+		world.ring = shader("ring")
+		world.ring.set_shader_parameter("planet", RINGED.find(body.name) + 1)
+		world.ring.set_shader_parameter("color", body.color)
+		ring.material_override = world.ring
+		node.add_child(ring)
+	worlds.append(world)
 
 
 static func pad(list: Array, size: int) -> PackedVector4Array:
@@ -361,7 +421,7 @@ func show_at(t: float) -> void:
 	var h := ride.heading_at(t)
 	var dir := Vector2(sin(h), cos(h))
 	var side := right_of(h)
-	land.ease_in(p)
+	land.ease_in(p, solar.wells_near(p, t))
 
 	# The ride.
 	var air := 0.0
@@ -411,7 +471,7 @@ func show_at(t: float) -> void:
 	var up := (Vector3.UP - right * lean * lerpf(0.75, 1.0, bowl)).normalized()
 	var eye := Vector3(p.x, ground(t) + high, p.y) + up * (EYES - bend * 0.9)
 	var down := lerpf(0.17, 0.10, level) + minf(high * 0.024, 0.55) + slide * 0.08
-	var aside := bowl * 0.8               # Turned towards the black hole while circling it.
+	var aside := bowl * 0.8               # Turned towards the planet while circling it.
 	var look := (forward * cos(aside) - right * sin(aside) + Vector3.UP * (steep - down)).normalized()
 	var stand := Basis.looking_at(look, up)
 	stand = Basis(up, spin) * stand
@@ -446,12 +506,60 @@ func show_at(t: float) -> void:
 		tint[i] = ride.held(t, func(s): return zones[map.sections.find(s)].color[i])
 	sky_look.set_shader_parameter("tint", tint)
 	sky_look.set_shader_parameter("level", bright)
-	for m in [globe_look, ring_look, galaxy_look]:
+	for m in [globe_look, comet_look]:
 		m.set_shader_parameter("level", bright)
 		m.set_shader_parameter("turning", t * 0.05)
 	globe_look.set_shader_parameter("voice", voice)
-	ring_look.set_shader_parameter("voice", voice)
+	show_worlds(t, p, bright, voice)
+	show_sun(t, p, dim)
 	spent = (Time.get_ticks_usec() - began) / 1000.0
+
+
+func show_worlds(t: float, p: Vector2, bright: float, voice: float) -> void:
+	var orbits := []
+	for w in worlds:
+		var body: Dictionary = w.body
+		var at := solar.place_at(body, t)
+		var far := at.distance_to(p)
+		w.node.visible = far < 380
+		if not w.moon and absf(at.distance_to(solar.sun) - p.distance_to(solar.sun)) < 300:
+			orbits.append([far, body])
+		if far >= 380:
+			continue
+		var it: Dictionary = w.moon if w.moon else body
+		var here := solar.moon_place(body, w.moon, t) if w.moon else at
+		var y := land.height(here, PackedVector4Array(solar.wells_of(body, t)))
+		y += it.size * 1.02
+		if not body.bowl:             # A small one hangs over its well, high enough to be seen from the way.
+			y = maxf(y, lerpf(y, -0.2 * it.size, 0.6))
+		w.node.transform = Transform3D(w.axis.scaled(Vector3.ONE * it.size), Vector3(here.x, y, here.y))
+		var turned: float = t / DAY * TAU / (absf(w.moon.turn) / DAY if w.moon else body.spin)
+		var to_sun := Vector3(solar.sun.x - here.x, 0, solar.sun.y - here.y).normalized() + Vector3(0.35, 0.45, 0)
+		for m: ShaderMaterial in [w.look, w.ring]:
+			if m:
+				m.set_shader_parameter("to_sun", to_sun)
+				m.set_shader_parameter("turned", fposmod(turned, TAU))
+				m.set_shader_parameter("level", bright)
+				m.set_shader_parameter("voice", voice)
+	orbits.sort_custom(func(a, b): return a[0] < b[0])
+	var ways := PackedVector4Array()
+	for o in orbits.slice(0, ORBITS):
+		var c: Color = o[1].color
+		var from_sun: float = o[1].place.distance_to(solar.sun)
+		var k := 1.0 - smoothstep(200, 290, absf(from_sun - p.distance_to(solar.sun)))
+		ways.append(Vector4(c.r * k, c.g * k, c.b * k, from_sun))
+	sheet_look.set_shader_parameter("orbit_count", ways.size())
+	ways.resize(ORBITS)
+	sheet_look.set_shader_parameter("orbits", ways)
+
+
+## The Sun ahead: a star at the outer edge, and nearly nine degrees across at the end.
+func show_sun(t: float, p: Vector2, dim: float) -> void:
+	var to := (solar.sun - p).normalized()
+	sky_look.set_shader_parameter("sun", Vector3(to.x, 0.20, to.y))
+	sky_look.set_shader_parameter("sun_size", deg_to_rad(maxf(0.22, 1.9 * pow(solar.au_at(t), -0.62))))
+	sky_look.set_shader_parameter("sun_level", dim)
+	sky_look.set_shader_parameter("time", t)
 
 
 func show_zones(t: float) -> void:
