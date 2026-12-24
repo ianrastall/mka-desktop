@@ -9,7 +9,7 @@ This is the second version of the MKA Desktop idea, not another version of the R
 **Decided**
 
 - A music player whose picture is driven by custom MKAs. Those files carry timed lyrics (LRC) and cue data, and the player reads both.
-- Two repositories. This one is the player and its visualizer. The second holds the data, the method and the software that makes such files, including the way in for a person's own LLM.
+- Two repositories. This one is the player and its visualizer. The second, MKA Studio (`D:\titania\mka-studio`), holds the data, the method and the software that makes such files, including the way in for a person's own LLM.
 - Someone who watches the Rush Mix and wants to do the same with their music should be able to.
 - It stays a Titania application: a C++ shell over a Rust core, joined by a C interface, in MVVM layers. See [Structure](#structure).
 - One wireframe shape is not enough. There will be more than one canvas for an LLM to paint on, using Godot.
@@ -132,7 +132,7 @@ Ian's verdicts over the two days, with later ones replacing earlier ones. They a
 
 ## The second repository
 
-*Proposed scope.* The name is not decided.
+MKA Studio, created 2026-12-23 at `D:\titania\mka-studio`. *Proposed scope:*
 
 1. **Lyrics.** Plain text without times, to SRT, to LRC. `D:\GitHub\MediaLab\LyricsLab` already aligns official lyrics to a transcript, flags doubtful lines and writes both formats. It is C# and WPF, so its method carries over and its interface does not.
 2. **Cues.** Separate the instruments, find beats, measures, drums, notes and sections, then let a person correct them. This exists as Python in `D:\rush-mix-viz\songs`.
@@ -148,7 +148,7 @@ Lessons for lyrics:
 
 ## Open questions
 
-1. **Godot inside the player.** How it plugs in is not settled. *Proposed:* run the canvas inside the player's window, following the clock in the Rust core. This needs a small test of embedding, timing and speed before anything is built on it, and it is an exception to the Titania standard (`titania-exceptions.md`).
+1. **Godot inside the player.** Godot is written in C++, and its extension interface, GDExtension, is a C interface, so it suits this structure. *Proposed:* write the canvases themselves in GDScript and shaders, which an LLM can change without a compile step. How Godot plugs in is not settled. *Proposed:* run the canvas inside the player's window, following the clock in the Rust core. This needs a small test of embedding, timing and speed before anything is built on it, and it is an exception to the Titania standard (`titania-exceptions.md`).
 2. **Real time.** The video rendered each frame offline with eight moments of motion blur. The same look has not been measured live.
 3. **The first canvases.** Tube City is one. What are the next two? They should differ in kind, not only in color.
 4. **Files without cues.** *Proposed:* play them normally with a simple picture, and offer to make cues with the second program.
@@ -165,4 +165,4 @@ Lessons for lyrics:
 | Map data for those eleven songs | `F:\rush-playlist-work\songs` |
 | First version of the player | Commit `ba4fff2` in this repository |
 
-`D:\rush-mix-viz` is not under version control.
+`D:\rush-mix-viz` is not under version control. Its code and notes, without lyrics, are copied into `mka-studio\reference\rush-mix`.

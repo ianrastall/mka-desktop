@@ -1,6 +1,6 @@
 # MKA Desktop, second version
 
-2026-12-23: the first version's code was cleared for a fresh start. [The vision](docs/vision.md) says what the second version is, the rules it follows and what is still open. There is nothing to build yet.
+2026-12-23: the first version's code was cleared for a fresh start. [The vision](docs/vision.md) says what the second version is, the rules it follows and what is still open. There is nothing to build yet. The program that makes the cue data is `D:\titania\mka-studio`.
 
 ## Kept
 
