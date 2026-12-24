@@ -77,6 +77,7 @@ The video did not store guitar and synth as separate instruments: they share one
 *Proposed.* Keep the MKA an ordinary MKA, so it still plays anywhere, and put the new data inside as attachments: the LRC, the map, and optionally a score. The new file type is the cue file itself. It can also sit beside the music or be shared alone.
 
 - The cue file records which audio it was made from. Cues fit one recording only: the mix uses songs at 1.04 to 1.09 times album speed, and album cues would drift off within seconds.
+- *Proposed:* neither program supplies music. A person brings albums they already have, and lyrics are optional: the picture works from the cues alone.
 - Sharing cue files without the music lets people pass their work on without passing on the recording. Lyrics have the same rights problem, so a shared cue file leaves them out.
 - A cue file is data only, never code. It names a canvas; the canvas is installed separately. Opening someone's music must not run their program.
 
