@@ -26,6 +26,7 @@ uniform float zone_from[ZONES];    // Where each section of the song begins on t
 uniform vec4 zone_colors[ZONES];   // color, brightness
 uniform vec4 bowl_color;
 uniform vec2 sun;
+uniform float start = 1e6;         // How far from the Sun the ride sets out.
 uniform vec4 orbits[ORBITS];       // color, distance from the Sun on the sheet
 uniform int orbit_count = 0;
 uniform float level = 1.0;
@@ -35,15 +36,25 @@ uniform float reach = 200.0;
 varying vec3 at;
 varying float deep;
 
-float height(vec2 p) {
+// The sums of land.gd: the potential of a ball, the Sun's own well, and what stands out from it.
+float well(float q) {
+	if (q > 49.0) return 0.0;
+	float edge = 1.0 - q / 49.0;
+	return (q < 1.0 ? 1.0 - q / 3.0 : 0.6666667 * inversesqrt(q)) * edge * edge;
+}
+float fall_(vec2 p) {
+	float r = distance(p, sun), x = 1.0 - r / start;
+	return -start * (0.03 * x + 0.07 * pow(max(x, 0.0), 3.0)) - 82.0 * well(r * r / 1600.0);
+}
+float relief(vec2 p) {
 	float y = 0.9 * sin(p.y * 0.061) * cos(p.x * 0.043 + 0.4);
 	for (int i = 0; i < well_count; i++) {
 		vec2 d = wells[i].xy - p;
-		y -= wells[i].z / (1.0 + dot(d, d) / (wells[i].w * wells[i].w));
+		if (abs(d.x) < 7.0 * wells[i].w) y -= wells[i].z * well(dot(d, d) / (wells[i].w * wells[i].w));
 	}
 	for (int i = 0; i < bowl_count; i++) {
 		vec2 d = bowls[i].xy - p;
-		y -= bowls[i].z * exp(-dot(d, d) / (2.0 * bowls[i].w * bowls[i].w));
+		y -= bowls[i].z * well(dot(d, d) / (bowls[i].w * bowls[i].w));
 	}
 	for (int i = 0; i < ramp_count; i++) {
 		float z = p.y - ramps[i].y, side = (p.x - ramps[i].x) / 16.0;
@@ -54,8 +65,9 @@ float height(vec2 p) {
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	w.y = height(w.xz);
+	w.y = relief(w.xz);
 	deep = -w.y;
+	w.y += fall_(w.xz);
 	float r = distance(w.xz, ripple.xy), front = ripple.z * 34.0;
 	w.y += ripple.w * 1.5 * exp(-ripple.z * 1.5) * sin((r - front) * 0.34) * smoothstep(2.0, 10.0, front - r) * exp(-r * 0.018);
 	at = w;

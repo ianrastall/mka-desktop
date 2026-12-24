@@ -2,7 +2,7 @@
 
 **Music, decided by Ian on 2026-12-24:** the Beastie Boys mix, which Ian has already made and is willing to redo. It takes the place of the Metallica Mix, which is shelved. Ian will give the tracklist.
 
-**Built:** step 1 of the order of work, in the canvas. It is not in the installed player yet, and Ian has not judged it.
+**Built:** steps 1 and 2 of the order of work, in the canvas. Ian said yes to the stills of step 1 on 2026-12-24 and has not seen step 2. Neither is in the installed player yet.
 
 2026-12-24. Status: a plan, drawn from Ian's research (`Solar System Gravity Map Modeling.docx`). Ian's decisions are marked **Decided**. The rest is *proposed*.
 

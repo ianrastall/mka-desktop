@@ -193,7 +193,7 @@ func lay_road() -> void:
 		w.x = middle.x
 		w.z = middle.y
 		w.radius = (most.x - least.x + most.y - least.y) / 4
-		w.depth = w.radius * 1.45
+		w.depth = w.radius * 1.32          # As steep as a bank of 41 degrees where we circle.
 
 
 func _between(list: PackedFloat32Array, t: float) -> float:

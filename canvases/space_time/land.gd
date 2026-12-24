@@ -3,11 +3,15 @@ extends RefCounted
 
 const REACH := 230.0
 const MOST := 40
+const PULL := 7.0                      # Where the pull of a well ends, in radii of its floor.
+const THROAT := Vector2(82.0, 40.0)    # Depth and radius of the well under the Sun.
 
 var wells: Array[Vector4] = []         # x, z, depth, radius. Those that stay where they are.
 var bowls: Array[Vector4] = []         # x, z, depth, radius
 var ramps: Array[Vector4] = []         # x, z (the lip), height, length
 var near := PackedVector4Array()       # The wells near the camera, with their depth eased in.
+var sun := Vector2(0, 1e6)
+var start := 1e6                       # How far from the Sun the ride sets out.
 
 
 func ease_in(p: Vector2, moving: Array[Vector4] = []) -> void:
@@ -18,13 +22,31 @@ func ease_in(p: Vector2, moving: Array[Vector4] = []) -> void:
 			near.append(Vector4(w.x, w.y, w.z * (1.0 - smoothstep(REACH - 60, REACH, d)), w.w))
 
 
+## The gravitational potential of a ball, 1 at its middle. q is the distance in radii, squared: outside
+## it follows 1/r, inside it has a round floor. It is led to nothing where the pull ends.
+static func well(q: float) -> float:
+	var edge := maxf(0.0, 1.0 - q / (PULL * PULL))
+	return ((3.0 - q) / 3.0 if q < 1.0 else 2.0 / 3.0 / sqrt(q)) * edge * edge
+
+
+## The Sun's own well, which lies under everything: ever steeper on the way in, with a deep throat at the Sun.
+func fall(p: Vector2) -> float:
+	var r := p.distance_to(sun)
+	var x := 1.0 - r / start
+	return -start * (0.03 * x + 0.07 * pow(maxf(x, 0.0), 3.0)) - THROAT.x * well(r * r / (THROAT.y * THROAT.y))
+
+
 func height(p: Vector2, all := near) -> float:
+	return fall(p) + relief(p, all)
+
+
+## The height above the Sun's own well.
+func relief(p: Vector2, all := near) -> float:
 	var y := 0.9 * sin(p.y * 0.061) * cos(p.x * 0.043 + 0.4)
 	for w in all:
-		var q := (Vector2(w.x, w.y) - p).length_squared() / (w.w * w.w)
-		y -= w.z / (1.0 + q)
+		y -= w.z * well((Vector2(w.x, w.y) - p).length_squared() / (w.w * w.w))
 	for b in bowls:
-		y -= b.z * exp(-(Vector2(b.x, b.y) - p).length_squared() / (2.0 * b.w * b.w))
+		y -= b.z * well((Vector2(b.x, b.y) - p).length_squared() / (b.w * b.w))
 	for r in ramps:
 		var z := p.y - r.y
 		if absf(z) < r.w * 3:

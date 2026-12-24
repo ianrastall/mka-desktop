@@ -51,6 +51,8 @@ func prepare(song: SongMap) -> void:
 	map = song
 	ride = Ride.new(map)
 	solar = Solar.new(ride)
+	land.sun = solar.sun
+	land.start = ride.place(0).distance_to(solar.sun)
 	color_sections()
 	shape_land()
 	place_notes()
@@ -144,7 +146,7 @@ func place_notes() -> void:
 			var from := p
 			for step: float in [0.0, 3.2, -3.2, 6.4, -6.4, 9.6, -9.6]:
 				var spot: Vector2 = from + right_of(ride.heading_at(t)) * step
-				var y := land.height(spot)
+				var y := land.relief(spot)
 				if y > best + 0.8:
 					best = y
 					p = spot
@@ -197,13 +199,14 @@ func build() -> void:
 	plane.subdivide_width = 329
 	plane.subdivide_depth = 329
 	sheet.mesh = plane
-	sheet.custom_aabb = AABB(Vector3(-270, -80, -270), Vector3(540, 160, 540))
+	sheet.custom_aabb = AABB(Vector3(-270, -300, -270), Vector3(540, 600, 540))
 	sheet.material_override = sheet_look
 	sheet.sorting_offset = -1000          # Drawn before the lights that hang over it.
 	add_child(sheet)
 	sheet_look.set_shader_parameter("cell", CELL)
 	sheet_look.set_shader_parameter("ramps", pad(land.ramps, 4))
 	sheet_look.set_shader_parameter("sun", solar.sun)
+	sheet_look.set_shader_parameter("start", land.start)
 
 	var sky := Sky.new()
 	sky.sky_material = sky_look
@@ -257,7 +260,7 @@ func build() -> void:
 		while z < b.y:
 			var spot := Vector2(a.x, z)
 			land.ease_in(spot, solar.wells_near(spot, ride.time_at(ride.distance(r.from) + z - a.y)))
-			top = maxf(top, land.height(Vector2(a.x, z)))
+			top = maxf(top, land.relief(Vector2(a.x, z)))
 			z += 3.0
 		var holder_ := Node3D.new()
 		holder_.position = Vector3(a.x, top + 1.6, (a.y + b.y) / 2)
@@ -271,8 +274,11 @@ func build() -> void:
 			var node := MeshInstance3D.new()
 			node.mesh = rod
 			node.rotation.x = PI / 2
+			node.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000)
 			var look := shader("string")
 			look.set_shader_parameter("sheath", 1.0 if thick > 0.2 else 0.0)
+			look.set_shader_parameter("sun", solar.sun)
+			look.set_shader_parameter("start", land.start)
 			string_look.append(look)
 			node.material_override = look
 			holder_.add_child(node)
@@ -322,7 +328,7 @@ func place_comets(dice: RandomNumberGenerator) -> void:
 			var p: Vector2 = ride.place(t) + Vector2(dice.randf_range(22, 80) * side, 0)
 			var away := (Vector3(p.x, 0, p.y) - Vector3(solar.sun.x, 0, solar.sun.y)).normalized() + Vector3(0.10 * side, dice.randf_range(0.05, 0.22), 0)
 			var long := dice.randf_range(24, 46) * clampf(2.0 / sqrt(au), 0.8, 2.2)
-			var at := Vector3(p.x, dice.randf_range(9, 32), p.y)
+			var at := Vector3(p.x, land.fall(p) + dice.randf_range(9, 32), p.y)
 			away = away.normalized()
 			for turn: float in [0.0, PI / 2]:
 				var x := away.cross(Vector3.UP).normalized().rotated(away, turn)
@@ -421,7 +427,7 @@ func ground(t: float) -> float:
 	var here := land.height(p)
 	var y := even + 0.35 * log(1 + exp((here - 0.15 - even) / 0.35))
 	for s in strings:
-		y = lerpf(y, s.y, smoothstep(s.from - 0.9, s.from - 0.05, t) * (1 - smoothstep(s.to + 0.05, s.to + 1.0, t)))
+		y = lerpf(y, s.y + land.fall(p), smoothstep(s.from - 0.9, s.from - 0.05, t) * (1 - smoothstep(s.to + 0.05, s.to + 1.0, t)))
 	return y
 
 
@@ -478,7 +484,8 @@ func show_at(t: float) -> void:
 	for k in [3.0, 6.0]:
 		steep += (land.height(p + dir * k * 1.5) - land.height(p - dir * k)) / (k * 2.5) / 2
 		lean += (land.height(p + side * k * 0.6) - land.height(p - side * k * 0.6)) / (k * 1.2) / 2
-	steep *= (1 - air) * (1 - slide)
+	var downhill := (land.fall(p + dir * 6.0) - land.fall(p - dir * 6.0)) / 12.0     # Seen in the air too.
+	steep = downhill * 0.5 + (steep - downhill) * (1 - air) * (1 - slide)     # Half of it, so that the way is seen to go down.
 	lean *= (1 - air) * (1 - slide)
 	var forward := Vector3(dir.x, 0, dir.y)
 	var right := Vector3(side.x, 0, side.y)
@@ -501,7 +508,7 @@ func show_at(t: float) -> void:
 	board.material.set_shader_parameter("level", bright)
 
 	# The sheet and its lights.
-	sheet.position = Vector3(snappedf(p.x, CELL), 0, snappedf(p.y, CELL))
+	sheet.position = Vector3(snappedf(p.x, CELL), land.fall(p), snappedf(p.y, CELL))
 	sheet_look.set_shader_parameter("wells", pad(Array(land.near), Land.MOST))
 	sheet_look.set_shader_parameter("well_count", land.near.size())
 	sheet_look.set_shader_parameter("bowls", pad(land.bowls, 2))
@@ -545,7 +552,7 @@ func show_worlds(t: float, p: Vector2, bright: float, voice: float) -> void:
 		var y := land.height(here, PackedVector4Array(solar.wells_of(body, t)))
 		y += it.size * 1.02
 		if not body.bowl:             # A small one hangs over its well, high enough to be seen from the way.
-			y = maxf(y, lerpf(y, -0.2 * it.size, 0.6))
+			y = maxf(y, lerpf(y, land.fall(here) - 0.2 * it.size, 0.6))
 		w.node.transform = Transform3D(w.axis.scaled(Vector3.ONE * it.size), Vector3(here.x, y, here.y))
 		var turned: float = t / DAY * TAU / (absf(w.moon.turn) / DAY if w.moon else body.spin)
 		var to_sun := Vector3(solar.sun.x - here.x, 0, solar.sun.y - here.y).normalized() + Vector3(0.35, 0.45, 0)
@@ -570,7 +577,9 @@ func show_worlds(t: float, p: Vector2, bright: float, voice: float) -> void:
 ## The Sun ahead: a star at the outer edge, and nearly nine degrees across at the end.
 func show_sun(t: float, p: Vector2, dim: float) -> void:
 	var to := (solar.sun - p).normalized()
-	sky_look.set_shader_parameter("sun", Vector3(to.x, 0.20, to.y))
+	var slope := (land.fall(p) - land.fall(p + to * 40.0)) / 40.0     # It stands as high above the sheet all the way.
+	sky_look.set_shader_parameter("sun", Vector3(to.x, 0.20 - slope, to.y))
+	sky_look.set_shader_parameter("up", Vector3(to.x * slope, 1, to.y * slope).normalized())
 	sky_look.set_shader_parameter("sun_size", deg_to_rad(maxf(0.22, 1.9 * pow(solar.au_at(t), -0.62))))
 	sky_look.set_shader_parameter("sun_level", dim)
 	sky_look.set_shader_parameter("time", t)
