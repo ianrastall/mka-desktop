@@ -1,0 +1,273 @@
+// Messages across the MKA Player C ABI (version 1). Generated into Rust with
+// prost and into C# with Google.Protobuf during each build.
+//
+// Evolution: never reuse a field number; reserve removed fields and names.
+// Unknown fields are ignored. An unknown enum value in a request is rejected
+// as INVALID_ARGUMENT; the shell treats an unknown state or event as idle or
+// ignores it.
+syntax = "proto3";
+
+package jupiter.mka_player.v1;
+
+option csharp_namespace = "Jupiter.MkaPlayer.Interop.Messages";
+
+// Passed to mp_create.
+message CoreConfig {
+  // Where the resume store lives. Empty selects %LOCALAPPDATA%\Jupiter\MkaPlayer.
+  string data_dir = 1;
+  // libmpv-2.dll by absolute path. Empty selects the file beside the executable.
+  string engine_path = 2;
+  // The engine's audio output driver. Empty selects its default; "null" is silent.
+  string audio_output = 3;
+  // Milliseconds between saves while playing. Zero selects 5000.
+  uint32 save_interval_ms = 4;
+  bool audio_exclusive = 5;
+}
+
+enum PlaybackState {
+  PLAYBACK_STATE_IDLE = 0;
+  PLAYBACK_STATE_LOADING = 1;
+  PLAYBACK_STATE_PAUSED = 2;
+  PLAYBACK_STATE_PLAYING = 3;
+  PLAYBACK_STATE_FINISHED = 4;
+  PLAYBACK_STATE_MISSING = 5;
+  PLAYBACK_STATE_FAILED = 6;
+}
+
+// Why an album is missing or failed, or why a request was refused.
+enum ErrorKind {
+  ERROR_KIND_NONE = 0;
+  ERROR_KIND_INVALID_ARGUMENT = 1;
+  ERROR_KIND_INVALID_STATE = 2;
+  ERROR_KIND_NOT_FOUND = 3;
+  ERROR_KIND_IO = 4;
+  ERROR_KIND_STORE = 5;
+  ERROR_KIND_ENGINE = 6;
+  ERROR_KIND_UNKNOWN_COMMAND = 7;
+  ERROR_KIND_SHUTTING_DOWN = 8;
+  ERROR_KIND_INTERNAL = 9;
+}
+
+message Empty {}
+
+message Open {
+  string path = 1;
+}
+
+message Seek {
+  double seconds = 1;
+}
+
+// A track is a Matroska chapter.
+message ChapterSelect {
+  int32 index = 1;
+}
+
+message SetVolume {
+  // 0 to 100.
+  double volume = 1;
+}
+
+message SetMute {
+  bool mute = 1;
+}
+
+message GetSnapshot {
+  bool include_chapters = 1;
+}
+
+message RecentAlbums {
+  // Zero selects 10.
+  uint32 limit = 1;
+}
+
+message GetExtras {
+  string path = 1;
+  uint64 lyric_track = 2;
+}
+
+message SetAudioExclusive {
+  bool enabled = 1;
+}
+
+// Playback commands queue work and return Done at once; their outcome
+// arrives as events. The request id of an Open comes back in its
+// ALBUM_LOADED or LOAD_FAILED event. RecentAlbums and GetExtras read files
+// on the calling thread.
+message Request {
+  uint64 request_id = 1;
+  oneof command {
+    Open open = 2;
+    Empty close_album = 3;
+    Empty play = 4;
+    Empty pause = 5;
+    Seek seek_absolute = 6;
+    Seek seek_relative = 7;
+    ChapterSelect chapter_select = 8;
+    Empty chapter_next = 9;
+    Empty chapter_previous = 10;
+    SetVolume set_volume = 11;
+    SetMute set_mute = 12;
+    GetSnapshot get_snapshot = 13;
+    RecentAlbums recent_albums = 14;
+    GetExtras get_extras = 15;
+    SetAudioExclusive set_audio_exclusive = 16;
+  }
+}
+
+message Error {
+  ErrorKind kind = 1;
+  string message = 2;
+}
+
+message Chapter {
+  string title = 1;
+  double start = 2;
+  double end = 3;
+}
+
+// A consistent copy of the player's state at one moment.
+message Snapshot {
+  PlaybackState state = 1;
+  // Incremented by every open and close.
+  uint64 generation = 2;
+  ErrorKind error = 3;
+  int32 engine_error = 4;
+  // Current track index, -1 if none.
+  int32 chapter = 5;
+  int32 chapter_count = 6;
+  double position = 7;
+  double duration = 8;
+  double volume = 9;
+  bool mute = 10;
+  // The position is not being saved.
+  bool save_failed = 11;
+  // The stored record was finished when the album was opened.
+  bool was_finished = 12;
+  int64 file_size = 13;
+  string path = 14;
+  string title = 15;
+  string artist = 16;
+  string date = 17;
+  string genre = 18;
+  string comment = 19;
+  string codec = 20;
+  int32 sample_rate = 21;
+  int32 channels = 22;
+  // The album loaded most recently, in this or an earlier run; empty if none.
+  string last_album = 23;
+  // Present only when requested.
+  repeated Chapter chapters = 24;
+  string album_tag = 25;
+  bool has_lyrics = 26;
+  // The active timed lyric, empty between cues.
+  string lyric = 27;
+  uint64 lyric_track = 28;
+  string audio_input_format = 29;
+  string audio_output_format = 30;
+  int32 audio_output_rate = 31;
+  string audio_driver = 32;
+  bool audio_exclusive = 33;
+}
+
+message RecentAlbum {
+  string path = 1;
+  string title = 2;
+  int64 position_ms = 3;
+  int64 duration_ms = 4;
+  bool finished = 5;
+  // Seconds since 1970 (UTC).
+  int64 last_played_utc = 6;
+  bool exists = 7;
+}
+
+message RecentList {
+  repeated RecentAlbum albums = 1;
+}
+
+// A text file attached to the album, decoded.
+message Note {
+  string name = 1;
+  string text = 2;
+}
+
+message LyricCue {
+  double start = 1;
+  double end = 2;
+  string text = 3;
+  repeated LyricSpan spans = 4;
+}
+
+message LyricSpan {
+  string text = 1;
+  // When present, seconds from the start of this cue.
+  optional double start = 2;
+}
+
+// Artwork, notes and lyrics for the album.
+message Extras {
+  string path = 1;
+  // Empty when no cover is available.
+  bytes cover = 2;
+  string cover_name = 3;
+  string cover_mime = 4;
+  repeated Note notes = 5;
+  // Every attachment, shown or not.
+  int32 attachment_count = 6;
+  repeated LyricCue lyrics = 7;
+  string plain_lyrics = 8;
+}
+
+message Response {
+  uint64 request_id = 1;
+  oneof result {
+    Empty done = 2;
+    Error error = 3;
+    Snapshot snapshot = 4;
+    RecentList recent = 5;
+    Extras extras = 6;
+  }
+}
+
+enum EventType {
+  EVENT_TYPE_UNSPECIFIED = 0;
+  EVENT_TYPE_STATE_CHANGED = 1;
+  EVENT_TYPE_ALBUM_LOADED = 2;
+  EVENT_TYPE_LOAD_FAILED = 3;
+  EVENT_TYPE_POSITION = 4;
+  EVENT_TYPE_CHAPTER_CHANGED = 5;
+  EVENT_TYPE_FINISHED = 6;
+  EVENT_TYPE_SAVE_FAILED = 7;
+  EVENT_TYPE_SAVE_RECOVERED = 8;
+  EVENT_TYPE_VOLUME_CHANGED = 9;
+  EVENT_TYPE_LOG = 10;
+  EVENT_TYPE_LYRIC_CHANGED = 11;
+  EVENT_TYPE_AUDIO_OUTPUT_CHANGED = 12;
+}
+
+// The player's state when the event was raised.
+message Event {
+  EventType type = 1;
+  uint64 generation = 2;
+  // The Open request answered (ALBUM_LOADED, LOAD_FAILED); otherwise 0.
+  uint64 request_id = 3;
+  PlaybackState state = 4;
+  ErrorKind error = 5;
+  int32 engine_error = 6;
+  int32 chapter = 7;
+  double position = 8;
+  double duration = 9;
+  double volume = 10;
+  bool mute = 11;
+  // LOG only: 0 error, 1 warning, 2 information.
+  int32 log_level = 12;
+  string message = 13;
+}
+
+// Returned by mp_wait_events, oldest first.
+message EventBatch {
+  repeated Event events = 1;
+  // Events left out because the shell fell behind; positions are coalesced
+  // first, so this is normally zero.
+  uint32 dropped = 2;
+}
