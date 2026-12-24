@@ -19,6 +19,7 @@ const ZONES := 5
 const PLUCKS := 12
 const ORBITS := 6
 const COMET_HASTE := 3.0     # Comets move this much faster than they should beside the planets, or it would not be seen.
+const AHEAD := 272.0         # Which way we look, in degrees along the plane of the planets: where the Sun stands on 24 December, before the middle of the Milky Way.
 const DAY := 24.0            # Seconds in which the Earth turns once.
 const KINDS := ["crater", "jupiter", "saturn", "uranus", "neptune", "earth", "mars", "venus", "mercury", "pluto", "cracks", "io", "haze", "moon"]
 const REAL := ["jupiter", "saturn", "earth", "mars", "moon"]      # Those with a picture in surfaces.
@@ -38,6 +39,8 @@ var sheet_look := ShaderMaterial.new()
 var sky_look := ShaderMaterial.new()
 var globe_look := ShaderMaterial.new()
 var comet_look := ShaderMaterial.new()
+var stars := MeshInstance3D.new()
+var stars_look := ShaderMaterial.new()
 var worlds: Array[Dictionary] = []      # body, moon (or empty), node, look, axis, ring
 var columns := MultiMesh.new()
 var string_look: Array[ShaderMaterial] = []
@@ -201,6 +204,19 @@ func build() -> void:
 	sheet_look.set_shader_parameter("cell", CELL)
 	sheet_look.set_shader_parameter("sun", solar.sun)
 	sheet_look.set_shader_parameter("start", land.start)
+
+	stars_look = shader("stars")
+	stars.mesh = load("res://space_time/sky/stars.res")
+	stars.material_override = stars_look
+	stars.basis = Basis(Vector3.UP, -deg_to_rad(AHEAD)).scaled(Vector3.ONE * 500)
+	stars.custom_aabb = AABB(Vector3.ONE * -2, Vector3.ONE * 4)
+	stars.sorting_offset = -2000          # Behind everything.
+	add_child(stars)
+	# The stars lie as tools/make_sky.gd says; the map of the Milky Way is laid out from the Earth's equator.
+	var plane_of_orbit := Basis(Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0))
+	var turn := Basis(Vector3.RIGHT, deg_to_rad(23.4392911)) * plane_of_orbit * Basis(Vector3.UP, deg_to_rad(AHEAD))
+	sky_look.set_shader_parameter("to_equator", turn)
+	sky_look.set_shader_parameter("milky_way", load("res://space_time/sky/milky_way.jpg"))
 
 	var sky := Sky.new()
 	sky.sky_material = sky_look
@@ -621,6 +637,10 @@ func show_sun(t: float, p: Vector2, dim: float) -> void:
 	sky_look.set_shader_parameter("up", Vector3(to.x * slope, 1, to.y * slope).normalized())
 	sky_look.set_shader_parameter("sun_size", deg_to_rad(maxf(0.22, 1.9 * pow(solar.au_at(t), -0.62))))
 	sky_look.set_shader_parameter("sun_level", dim)
+	stars.position = camera.position
+	stars_look.set_shader_parameter("sun", Vector3(to.x, 0.20 - slope, to.y))
+	stars_look.set_shader_parameter("sun_size", deg_to_rad(maxf(0.22, 1.9 * pow(solar.au_at(t), -0.62))))
+	stars_look.set_shader_parameter("level", dim)
 	sky_look.set_shader_parameter("time", t)
 
 

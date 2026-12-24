@@ -10,6 +10,7 @@ Done since:
 
 - The rising floors were ramps made up for the tricks, with gentle waves besides. Both are gone. Nothing lifts the sheet; bodies only press it down.
 - Asteroids, the outer (Kuiper) belt and their wells go round the Sun. Comets fall past.
+- The real sky: the 9,096 stars of the Yale catalogue and NASA's Milky Way. Orion, the Big Dipper, the Southern Cross and Cassiopeia were looked at and are right.
 - The Van Allen belts stand round the Earth. They are particles held by its magnet and press nothing down.
 
 ## Still missing
@@ -17,7 +18,6 @@ Done since:
 | What | Waits for |
 | --- | --- |
 | A physical reason for every takeoff, turn and landing. Tricks now leave from flat ground. | The research on skate tricks |
-| The real sky: the stars where they are, with their brightness and color, and the Milky Way. Now they are scattered by chance. | Two downloads: `bsc5.dat.gz`, the Yale Bright Star Catalogue (590,228 bytes, tdc-www.harvard.edu/catalogs), and `milkyway_2020_4k.exr` from NASA's Deep Star Maps 2020 (36,436,668 bytes, svs.gsfc.nasa.gov/4851) |
 | Real surfaces for Mercury, Venus, Uranus, Neptune, Pluto, Ceres and the large moons | Step 4 |
 | The rings of Saturn as a rail; Pluto and Charon, the Earth and the Moon as double bowls | Step 3 |
 | Real comets by name on their own paths, Jupiter's Trojans, the gaps in the asteroid belt | |

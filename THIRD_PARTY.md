@@ -9,6 +9,8 @@
 | Godot Engine | 4.8, MIT. Draws the canvases as a separate program. Its licence and those of its parts are in [GODOT_LICENSES.txt](third_party/godot/GODOT_LICENSES.txt). |
 | Natural Earth | Public domain. The coasts of the Earth in `canvases/space_time/coast.png`. |
 | Solar System Scope (INOVE) | CC BY 4.0, https://www.solarsystemscope.com/textures/. The surfaces of Jupiter, Saturn, the Earth, the Moon and Mars and the rings of Saturn in `canvases/space_time/surfaces`, made smaller, with the ring colors recalculated. |
+| NASA Deep Star Maps 2020 | NASA/Goddard Space Flight Center Scientific Visualization Studio, by Ernie Wright, with data from Gaia (ESA/Gaia/DPAC). The Milky Way in `canvases/space_time/sky`, made to fit a screen. |
+| Yale Bright Star Catalogue | 5th edition, Hoffleit and Warren 1991. Published measurements of 9,096 stars, in `canvases/space_time/sky/stars.res`. |
 | JPL Solar System Dynamics | Published measurements of the planets and moons, typed into `canvases/space_time/solar.gd`. |
 | Microsoft Visual C++ redistributable | App-local x64 CRT from the Titania toolchain |
 | vcpkg | MIT. Build-time package resolution. |

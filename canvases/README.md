@@ -16,7 +16,7 @@ Space pauses, the left and right arrows move five seconds, F fills the screen an
 
 `host.tscn` is what the player starts: it draws in a window the player gives it and takes commands from its input. `host.gd` lists them, and `experiments/godot-window` shows it at work. An exported canvas program opens it by itself.
 
-Git does not keep Godot's import settings. In a fresh clone, import once, set `compress/mode=2`, `compress/high_quality=true`, `mipmaps/generate=true` and `detect_3d/compress_to=0` in every `.import` file in `space_time/surfaces`, and import again.
+Git does not keep Godot's import settings. In a fresh clone, import once, set `compress/mode=2`, `compress/high_quality=true`, `mipmaps/generate=true` and `detect_3d/compress_to=0` in every `.import` file in `space_time/surfaces`, and import again. `space_time/sky/milky_way.jpg` needs the same, but no mipmaps.
 
 ## Test
 
@@ -38,13 +38,14 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `host.gd` | Shows a canvas inside the player's window and follows the player's clock |
 | `space_time/ride.gd` | The default score: speed, tricks, the bowl and the string, worked out from any map |
 | `space_time/solar.gd` | The solar system: its measurements, and where in the song each planet is passed |
-| `space_time/planet.gdshader`, `ring.gdshader`, `comet.gdshader`, `belts.gdshader` | How the planets, their rings, the comets and the Van Allen belts are drawn. `sky.gdshader` draws the Sun. |
+| `space_time/planet.gdshader`, `ring.gdshader`, `comet.gdshader`, `belts.gdshader` | How the planets, their rings, the comets and the Van Allen belts are drawn. `sky.gdshader` draws the Sun and the Milky Way, `stars.gdshader` the stars. |
 | `space_time/surface.gdshader`, `saturn_rings.gdshader`, `surfaces/` | Jupiter, Saturn, the Earth, the Moon and Mars as they look, from pictures. The other worlds are drawn in lines. |
 | `space_time/land.gd`, `sheet.gdshader` | The shape of the sheet. Both hold the same sums; change them together. `string.gdshader` repeats those of the Sun's well. |
 | `space_time/space_time.gd` | Builds the place once, then draws any moment |
 | `tools/make_test_song.py` | Makes the test song and its exact map |
 | `tools/make_coast.py` | Makes `space_time/coast.png`, the coasts of the Earth, from Natural Earth |
 | `tools/make_surfaces.py` | Makes the pictures in `space_time/surfaces` from the originals in `third_party/planets` |
+| `tools/make_sky.gd` | Makes `space_time/sky` from the star list and the Milky Way in `third_party/stars` |
 | `tools/licenses.gd` | Writes the licences of Godot and its parts for the installer |
 | `tools/map_from_film.py` | Makes a song folder from the events recorded for the Xanadu film in `D:\rush-mix-viz`. It only reads that folder, and copies no lyrics. |
 
@@ -70,6 +71,7 @@ The ride goes from Eris in to the Sun, once in every song, past Neptune, Uranus,
 | Moons | Order, and their periods against each other | The innermost goes round in 14 s |
 | Turning | Periods against each other, tilt, direction | An Earth day is 24 s |
 | Rings | Their distances in radii of the planet, and the gaps in Saturn's | Brightness |
+| Stars, Milky Way | Place, order of brightness and color of the 9,096 stars the naked eye sees | A little brighter. We always look the way the Sun stands from the Earth on 24 December, towards the middle of the Milky Way. |
 | Belts, comets | Where the asteroids and the outer belt lie; comets are faster than what goes round, have tails only inside 6 au, and their tails point away from the Sun | How many. Comets are three times as fast as they should be beside the planets. |
 | Van Allen belts | Two shells along the lines of the Earth's field, reaching 2.0 and 4.8 radii, tilted 9.4 degrees; protons drift west and electrons east | How fast, and that they can be seen at all |
 

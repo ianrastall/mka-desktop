@@ -39,3 +39,12 @@ copies from them for the canvas, in `canvases/space_time/surfaces`.
 | `8k_moon.jpg` | 15,030,356 bytes | `d1875bcec83588ca25e4802e576f6bb9f88b39e1e403cb41ff55867419c54796` |
 | `8k_saturn.jpg` | 1,098,204 bytes | `0d39a4a490c87c3edabe00a3881a29bb3418364178c79c534fe0986e97e09853` |
 | `8k_saturn_ring_alpha.png` | 64,790 bytes | `f1f826933c9ff87d64ecf0518d6256b8ed990b003722794f67e96e3d2b876ae4` |
+
+## stars
+
+`third_party/stars` holds two files downloaded 2026-12-24. `canvases/tools/make_sky.gd` makes `canvases/space_time/sky` from them.
+
+| File | Source | Size | SHA-256 |
+| --- | --- | ---: | --- |
+| `bsc5.dat.gz` | Yale Bright Star Catalogue, 5th edition, http://tdc-www.harvard.edu/catalogs/bsc5.html | 590,228 bytes | `0471ced07fc241e625613baa689b2fa5f4b59fd733f731003e57d2d436036cdb` |
+| `milkyway_2020_4k.exr` | Deep Star Maps 2020, NASA/Goddard Space Flight Center Scientific Visualization Studio, https://svs.gsfc.nasa.gov/4851 | 36,436,668 bytes | `2eb802d6e68d170b410f766c7fec07f7518619f6b6708fdc81e9302d93e74fdb` |
