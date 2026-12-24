@@ -1,192 +1,128 @@
 extends RefCounted
-## The solar system the ride goes through: what is in it, and where along the song each body lies.
+## The solar system the flight goes through: which world lies in which well, how it looks, and the small bodies between.
 ##
 ## Radii, masses, rotation and orbits are from JPL Solar System Dynamics (ssd.jpl.nasa.gov: physical
-## parameters, satellite elements and approximate positions, read 2026-12-24). Nothing here is to scale
-## as it stands: distances from the Sun are laid out by their logarithm, sizes by nearly their square root
-## and the depth of a well by the logarithm of the energy it takes to leave. The order of all three is true.
+## parameters, satellite elements and approximate positions, read 2026-12-24). Nothing here is to scale:
+## the order of the distances from the Sun is true, and larger worlds are drawn larger.
 
-const Ride := preload("res://space_time/ride.gd")
+const Flight := preload("res://space_time/flight.gd")
+const Land := preload("res://space_time/land.gd")
 
 const OUTERMOST := 75.0      # Astronomical units, at the start of the song and at its end.
 const INNERMOST := 0.25
-const DRIFT := 0.03          # Sideways speed on the sheet for each km/s round the Sun.
-const NEAREST := 62.0        # How close we come to the Sun, on the sheet,
-const PERIHELION := 0.0186   # and in astronomical units: four times its radius from its middle.
-const LARGER := 1.7          # Planets are drawn this much larger on the way out, where we fly past them,
-const PASSING := 45.0        # Speed past a planet on the way out.
-const MOON_TURN := 45.0      # Seconds in which the innermost moon shown goes round. The others keep the true ratio.
+const PERIHELION := 0.0186   # How near we come to the Sun: four times its radius from its middle.
+const RAIL := 1.985          # The gap in the rings of Saturn, in radii of the planet. We fly along both its edges.
+const LOOSE := 11000.0       # How far beside our way other wells lie.
+const PATCH := 12.0          # The rocks are drawn in patches of so many seconds of flight.
 
-# name, distance from the Sun (au), radius (km), escape speed (km/s), rotation (days), tilt (degrees), kind, color, second color
+# name, distance from the Sun (au), radius (km), escape speed (km/s), rotation (days), tilt (degrees)
 const BODIES := [
-	["Eris", 67.9, 1200, 1.36, 1.079, 0, "crater", Color(0.86, 0.90, 1.0), Color(0.6, 0.66, 0.8)],
-	["Makemake", 45.4, 714, 0.76, 0.937, 0, "crater", Color(1.0, 0.72, 0.56), Color(0.8, 0.45, 0.35)],
-	["Haumea", 43.1, 715, 0.78, 0.1631, 28, "crater", Color(0.82, 0.93, 1.0), Color(0.9, 0.4, 0.35)],
-	["Pluto", 39.5, 1188.3, 1.21, -6.3872, 119.6, "pluto", Color(1.0, 0.80, 0.62), Color(1.0, 0.95, 0.88)],
-	["Neptune", 30.07, 24764, 23.56, 0.67125, 28.32, "neptune", Color(0.25, 0.48, 1.0), Color(0.75, 0.9, 1.0)],
-	["Uranus", 19.19, 25559, 21.38, -0.71833, 97.77, "uranus", Color(0.45, 0.95, 0.97), Color(0.8, 1.0, 1.0)],
-	["Saturn", 9.537, 60268, 36.09, 0.44401, 26.73, "saturn", Color(1.0, 0.85, 0.55), Color(0.9, 0.62, 0.32)],
-	["Jupiter", 5.203, 71492, 60.20, 0.41354, 3.13, "jupiter", Color(1.0, 0.82, 0.62), Color(1.0, 0.45, 0.22)],
-	["Ceres", 2.77, 469.7, 0.51, 0.378, 4, "crater", Color(0.75, 0.78, 0.85), Color(1.0, 1.0, 1.0)],
-	["Vesta", 2.36, 262.7, 0.36, 0.2226, 29, "crater", Color(0.95, 0.88, 0.75), Color(0.7, 0.6, 0.5)],
-	["Mars", 1.524, 3396.19, 5.03, 1.02596, 25.19, "mars", Color(1.0, 0.42, 0.20), Color(1.0, 0.93, 0.88)],
-	["Earth", 1.0, 6378.14, 11.19, 0.99727, 23.44, "earth", Color(0.22, 0.55, 1.0), Color(0.45, 1.0, 0.55)],
-	["Venus", 0.7233, 6051.8, 10.36, -243.018, 177.36, "venus", Color(1.0, 0.86, 0.48), Color(1.0, 0.96, 0.78)],
-	["Mercury", 0.3871, 2440.53, 4.25, 58.6462, 0.03, "mercury", Color(0.85, 0.76, 0.68), Color(1.0, 0.9, 0.75)],
+	["Eris", 67.9, 1200, 1.36, 1.079, 0],
+	["Makemake", 45.4, 714, 0.76, 0.937, 0],
+	["Haumea", 43.1, 715, 0.78, 0.1631, 28],
+	["Pluto", 39.5, 1188.3, 1.21, -6.3872, 119.6],
+	["Neptune", 30.07, 24764, 23.56, 0.67125, 28.32],
+	["Uranus", 19.19, 25559, 21.38, -0.71833, 97.77],
+	["Saturn", 9.537, 60268, 36.09, 0.44401, 26.73],
+	["Jupiter", 5.203, 71492, 60.20, 0.41354, 3.13],
+	["Ceres", 2.77, 469.7, 0.51, 0.378, 4],
+	["Vesta", 2.36, 262.7, 0.36, 0.2226, 29],
+	["Mars", 1.524, 3396.19, 5.03, 1.02596, 25.19],
+	["Earth", 1.0, 6378.14, 11.19, 0.99727, 23.44],
+	["Venus", 0.7233, 6051.8, 10.36, -243.018, 177.36],
+	["Mercury", 0.3871, 2440.53, 4.25, 58.6462, 0.03],
 ]
 
-# name, distance from its planet (km), days to go round, radius (km), GM (km3/s2), kind, color
+# name, distance from its planet (km), days to go round, radius (km), GM (km3/s2)
 const MOONS := {
-	"Pluto": [["Charon", 19596, 6.387, 606, 106.1, "crater", Color(0.8, 0.78, 0.78)]],
-	"Neptune": [["Proteus", 117646, 1.122, 210, 2.58, "crater", Color(0.6, 0.62, 0.7)],
-		["Triton", 354759, -5.877, 1352.6, 1428.5, "cracks", Color(1.0, 0.82, 0.80)]],
-	"Uranus": [["Miranda", 129900, 1.413, 235.8, 4.3, "cracks", Color(0.8, 0.85, 0.9)],
-		["Ariel", 190900, 2.520, 578.9, 83.5, "cracks", Color(0.88, 0.92, 0.95)],
-		["Umbriel", 266000, 4.144, 584.7, 85.1, "crater", Color(0.55, 0.58, 0.65)],
-		["Titania", 436300, 8.706, 788.9, 227, "crater", Color(0.85, 0.8, 0.8)],
-		["Oberon", 583500, 13.463, 761.4, 205.3, "crater", Color(0.85, 0.72, 0.68)]],
-	"Saturn": [["Enceladus", 238000, 1.370, 252.1, 7.21, "cracks", Color(0.9, 0.97, 1.0)],
-		["Tethys", 294700, 1.888, 531.1, 41.2, "crater", Color(0.92, 0.92, 0.95)],
-		["Dione", 377400, 2.737, 561.4, 73.1, "crater", Color(0.88, 0.9, 0.95)],
-		["Rhea", 527100, 4.518, 763.8, 153.9, "crater", Color(0.9, 0.88, 0.85)],
-		["Titan", 1221900, 15.945, 2574.7, 8978, "haze", Color(1.0, 0.66, 0.22)]],
-	"Jupiter": [["Io", 421800, 1.7627, 1821.5, 5959.9, "io", Color(1.0, 0.9, 0.35)],
-		["Europa", 671100, 3.5255, 1560.8, 3202.7, "cracks", Color(1.0, 0.9, 0.82)],
-		["Ganymede", 1070400, 7.1556, 2631.2, 9887.8, "crater", Color(0.8, 0.74, 0.68)],
-		["Callisto", 1882700, 16.6904, 2410.3, 7179.3, "crater", Color(0.66, 0.6, 0.58)]],
-	"Mars": [["Phobos", 9375, 0.3187, 11.08, 0.00071, "crater", Color(0.75, 0.66, 0.6)],
-		["Deimos", 23457, 1.2625, 6.2, 0.0001, "crater", Color(0.8, 0.72, 0.64)]],
-	"Earth": [["Moon", 384400, 27.322, 1737.4, 4902.8, "moon", Color(0.9, 0.9, 0.95)]],
+	"Pluto": [["Charon", 19596, 6.387, 606, 106.1]],
+	"Neptune": [["Triton", 354759, -5.877, 1352.6, 1428.5]],
+	"Uranus": [["Miranda", 129900, 1.413, 235.8, 4.3],
+		["Ariel", 190900, 2.520, 578.9, 83.5],
+		["Umbriel", 266000, 4.144, 584.7, 85.1],
+		["Titania", 436300, 8.706, 788.9, 227],
+		["Oberon", 583500, 13.463, 761.4, 205.3]],
+	"Saturn": [["Enceladus", 238000, 1.370, 252.1, 7.21],
+		["Tethys", 294700, 1.888, 531.1, 41.2],
+		["Dione", 377400, 2.737, 561.4, 73.1],
+		["Rhea", 527100, 4.518, 763.8, 153.9],
+		["Titan", 1221900, 15.945, 2574.7, 8978]],
+	"Jupiter": [["Io", 421800, 1.7627, 1821.5, 5959.9],
+		["Europa", 671100, 3.5255, 1560.8, 3202.7],
+		["Ganymede", 1070400, 7.1556, 2631.2, 9887.8],
+		["Callisto", 1882700, 16.6904, 2410.3, 7179.3]],
+	"Mars": [["Phobos", 9375, 0.3187, 11.08, 0.00071],
+		["Deimos", 23457, 1.2625, 6.2, 0.0001]],
+	"Earth": [["Moon", 384400, 27.322, 1737.4, 4902.8]],
 }
 
 # How far the rings reach, in radii of the planet.
-const RAIL := Vector2(1.93, 2.06)      # Where the rings of Saturn are ridden: the last of ring B, and over the gap the first of ring A.
 const RINGS := {"Jupiter": 1.81, "Saturn": 2.27, "Uranus": 2.0, "Neptune": 2.54}
 
-var ride: Ride
-var bodies: Array[Dictionary] = []     # Inwards. See place_bodies.
-var knots: Array[Vector2] = []         # Where in the ride (0 to 1) each share of the way to the Sun lies.
-var sun: Vector2                       # Its place on the sheet, past the end of the road.
-var whole := 1.0                       # The length of the way, without the circles inside the great wells.
-var back := PackedVector2Array()       # On the way out: distance from the Sun on the sheet, and its share.
+# What each world is drawn with: map, tint, how rough its ground is, its air (color, and in alpha how thick).
+# Eris, Makemake, Haumea and Vesta have no map that could be used: they wear the ground of a world like them, in their own color.
+const LOOKS := {
+	"Eris": ["rhea", Color(1.25, 1.22, 1.2), 0.8, Color(0, 0, 0, 0)],
+	"Makemake": ["callisto", Color(1.9, 1.35, 1.1), 0.5, Color(0, 0, 0, 0)],
+	"Haumea": ["tethys", Color(1.15, 1.17, 1.2), 0.8, Color(0, 0, 0, 0)],
+	"Pluto": ["pluto", Color(1, 1, 1), 0.8, Color(0.35, 0.55, 1.0, 0.25)],
+	"Neptune": ["neptune", Color(1, 1, 1), 0.0, Color(0.30, 0.50, 1.0, 0.8)],
+	"Uranus": ["uranus", Color(1, 1, 1), 0.0, Color(0.60, 0.90, 1.0, 0.7)],
+	"Saturn": ["saturn", Color(1, 1, 1), 0.0, Color(1.0, 0.85, 0.60, 0.6)],
+	"Jupiter": ["jupiter", Color(1, 1, 1), 0.0, Color(1.0, 0.80, 0.62, 0.5)],
+	"Ceres": ["ceres", Color(0.85, 0.86, 0.88), 1.0, Color(0, 0, 0, 0)],
+	"Vesta": ["phobos", Color(1.1, 1.0, 0.9), 1.0, Color(0, 0, 0, 0)],
+	"Mars": ["mars", Color(1, 1, 1), 0.7, Color(1.0, 0.62, 0.42, 0.45)],
+	"Earth": ["earth", Color(1, 1, 1), 0.25, Color(0.32, 0.58, 1.0, 1.0)],
+	"Venus": ["venus", Color(1, 1, 1), 0.0, Color(1.0, 0.88, 0.62, 0.9)],
+	"Mercury": ["mercury", Color(1, 1, 1), 0.9, Color(0, 0, 0, 0)],
+	"Titan": ["titan", Color(1, 1, 1), 0.0, Color(1.0, 0.66, 0.30, 1.0)],
+	"Triton": ["triton", Color(1, 1, 1), 0.7, Color(0.5, 0.6, 1.0, 0.12)],
+	"Io": ["io", Color(1, 1, 1), 0.5, Color(0, 0, 0, 0)],
+	"Moon": ["moon", Color(1.1, 1.1, 1.1), 1.0, Color(0, 0, 0, 0)],
+}
+
+var flight: Flight
+var worlds: Array[Dictionary] = []     # One in each well of our way. See add_world.
+var sun_x := 0.0
+var sun_z := 0.0
+var start := 1.0                       # How far from the Sun the journey begins.
+var loose: Array[Dictionary] = []      # The other wells: x, z, radius, time
+var patches: Array[Dictionary] = []    # Rocks: x, z, places, colors
+var marks: Array[Vector2] = []         # Time, and the share of the way to the Sun: see share.
+var dice := RandomNumberGenerator.new()
+var trail := {}                        # Our way, cut into squares, to keep things clear of it.
 
 
-func _init(r: Ride) -> void:
-	ride = r
-	whole = progress(minf(ride.map.length, ride.sun_time))
-	if ride.map.route:
-		take_route()
-		return
-	give_bowls()
-	var end := ride.place(ride.map.length)
-	sun = end + Vector2(0, 150)
-	place_bodies()
+func _init(f: Flight) -> void:
+	flight = f
+	dice.seed = 11
+	var goes_round := flight.legs.find_custom(func(w): return w.sun)
+	if goes_round >= 0:
+		sun_x = flight.legs[goes_round].x
+		sun_z = flight.legs[goes_round].z
+	else:                          # The song ends before we reach it.
+		var h: float = flight.flights[-1].heading
+		sun_x = flight.px[-1] + sin(h) * 120000.0
+		sun_z = flight.pz[-1] + cos(h) * 120000.0
+	start = from_sun(flight.px[0], flight.pz[0])
+	for n in range(0, flight.count, 15):
+		var key := Vector2i(floori(flight.px[n] / 4100.0), floori(flight.pz[n] / 4100.0))
+		if not trail.has(key):
+			trail[key] = PackedInt32Array()
+		trail[key].append(n)
+	name_wells()
+	scatter_wells()
+	scatter_rocks()
 
 
-# ---------------------------------------------------------------- a journey laid out by the map
-
-func take_route() -> void:
-	var goes_round := ride.sun_time < INF
-	sun = ride.place(minf(ride.sun_time, ride.map.length))
-	if goes_round:
-		var h := ride.heading_at(ride.sun_time)
-		sun += Vector2(-cos(h), sin(h)) * NEAREST
-	else:
-		sun += Vector2(0, 150)
-	var out := {}
-	knots = [Vector2.ZERO]
-	for r in ride.map.route:
-		if r.has("sun"):
-			out = r.get("out", {})
-		if not r.has("body") or r.has("moon"):
-			continue
-		var i := BODIES.find_custom(func(b): return b[0] == r.body)
-		knots.append(Vector2(share(BODIES[i][1]), progress(r.at) / whole))
-		var n := ride.bowls.find_custom(func(b): return b.from == r.at and r.to > r.at)
-		if n >= 0:
-			ride.bowls[n].planet = i
-		var body := body_of(i)
-		if n >= 0:
-			body.time = (r.at + r.to) / 2
-			body.place = Vector2(ride.bowls[n].x, ride.bowls[n].z)
-			body.still = r.to + 10.0        # We go with it while we circle it.
-			for b in ride.bowls:
-				if b.moon and b.body == r.body:
-					body.still = maxf(body.still, b.to + 10.0)
-			if ride.bowls[n].rings:
-				body.size = ride.bowls[n].radius / RAIL.x
-		else:
-			settle_in(body, nearest_loop(r.at, []))
-		add_moons(body)
-		bodies.append(body)
-	knots.append(Vector2(share(PERIHELION) if goes_round else 1.0, 1.0))
-	if goes_round:
-		come_back(out)
+func from_sun(x: float, z: float) -> float:
+	return sqrt((x - sun_x) * (x - sun_x) + (z - sun_z) * (z - sun_z))
 
 
-## The way out crosses every orbit again. By then each planet has moved on, and we meet it there: the outer
-## ones have had the longest for the same angle, so they go slowest, as they do.
-func come_back(times: Dictionary) -> void:
-	var t0 := ride.sun_time + Ride.WHIP + 0.05
-	var a := ride.place(t0)
-	var h := ride.heading_at(t0)
-	var dir := Vector2(sin(h), cos(h))
-	var w := a - sun
-	var way := func(r: float) -> float: return -w.dot(dir) + sqrt(w.dot(dir) * w.dot(dir) - w.length_squared() + r * r)
-	back = [Vector2(NEAREST, share(PERIHELION))]
-	var stops: Array[Vector3] = []
-	var side := 1.0
-	for i in range(bodies.size() - 1, -1, -1):
-		var body := bodies[i]
-		var r: float = body.place.distance_to(sun)
-		back.append(Vector2(r, share(body.au)))
-		if not times.has(body.name):
-			continue
-		side = -side
-		body.out = float(times[body.name])
-		stops.append(Vector3(body.out, way.call(r), PASSING))
-		var beside: float = body.size * LARGER * maxf(1.0, body.rings) + 8.0
-		var there: Vector2 = a + dir * way.call(r) + Vector2(-dir.y, dir.x) * side * beside
-		body.swing = (body.place - sun).angle_to(there - sun)
-		body.out_place = sun + (there - sun).normalized() * r
-	var last := stops[-1]
-	stops.append(Vector3(ride.map.length + 20, last.y + PASSING * 2 * (ride.map.length + 20 - last.x), PASSING * 2))
-	ride.lay_out(stops)
-
-
-## Where a great well lies at a moment, its depth and its radius.
-func bowl_at(b: Dictionary, t: float) -> Vector4:
-	var p := Vector2(b.x, b.z)
-	if ride.map.route:
-		for body in bodies:
-			if body.name == b.body:
-				p = place_at(body, t)
-				for m in body.moons:
-					if m.name == b.moon:
-						p = moon_place(body, m, t)
-	return Vector4(p.x, p.y, b.depth, b.radius)
-
-
-## Which way the axis of a body points. They all lean the same way, partly towards us, so that rings are seen from above.
-static func axis_of(body: Dictionary) -> Basis:
-	return Basis(Vector3(-0.77, 0, 0.64).normalized(), body.tilt)
-
-
-## A point on the rings of a planet, from its middle, in the direction wanted as seen from above.
-static func on_rings(body: Dictionary, towards: Vector2, radii: float) -> Vector3:
-	var n := axis_of(body) * Vector3.UP
-	return Vector3(towards.x, -(n.x * towards.x + n.z * towards.y) / n.y, towards.y).normalized() * radii * body.size
-
-
-# ---------------------------------------------------------------- a place for everything in a single song
-
-
-static func size_of(km: float) -> float:
-	return maxf(0.6, 1.7 * pow(km / 1000.0, 0.47))
-
-
-static func depth_of(escape: float) -> float:
-	return 1.5 + (log(escape * escape * 5e5) / log(10.0) - 2.0) * 1.15
+## The slope towards the Sun under a place.
+func fall(x: float, z: float) -> float:
+	return Land.fall(from_sun(x, z), start)
 
 
 ## How far in a distance from the Sun lies: 0 is where the song starts, 1 where it ends.
@@ -194,232 +130,202 @@ static func share(au: float) -> float:
 	return log(OUTERMOST / au) / log(OUTERMOST / INNERMOST)
 
 
-## The way ridden, with the time in a great well standing still.
-func progress(t: float) -> float:
-	var d := ride.distance(t) - ride.distance(0)
-	for b in ride.bowls:
-		d -= ride.distance(clampf(t, b.from, b.to)) - ride.distance(b.from)
-	return d
-
-
-func time_of(part: float) -> float:
-	var low := 0.0
-	var high: float = ride.map.length
-	for i in 30:
-		var middle := (low + high) / 2
-		if progress(middle) < part * whole:
-			low = middle
-		else:
-			high = middle
-	return high
-
-
 ## Distance from the Sun at a moment, in astronomical units.
 func au_at(t: float) -> float:
-	if t > ride.sun_time:
-		var r := ride.place(t).distance_to(sun)
-		var k := clampi(back.size() - 2, 0, back.size())
-		for i in back.size() - 1:
-			if r < back[i + 1].x:
-				k = i
-				break
-		var s := remap(r, back[k].x, back[k + 1].x, back[k].y, back[k + 1].y)
-		return OUTERMOST * pow(INNERMOST / OUTERMOST, s)
-	var x := clampf(progress(t) / whole, 0, 1)
-	for i in knots.size() - 1:
-		if x <= knots[i + 1].y:
-			var s := remap(x, knots[i].y, knots[i + 1].y, knots[i].x, knots[i + 1].x)
-			return OUTERMOST * pow(INNERMOST / OUTERMOST, s)
-	return INNERMOST if ride.sun_time == INF else PERIHELION
+	var k := 0
+	while k < marks.size() - 2 and marks[k + 1].x < t:
+		k += 1
+	return OUTERMOST * pow(INNERMOST / OUTERMOST, clampf(remap(t, marks[k].x, marks[k + 1].x, marks[k].y, marks[k + 1].y), -0.05, 2.0))
 
 
-## Each great well belongs to the planet that lies nearest to it, and the rest of the way is stretched to fit.
-func give_bowls() -> void:
-	var fit := range(4, BODIES.size() - 1).filter(func(i): return BODIES[i][2] > 3000)
-	var best := []
-	var least := INF
-	var tries := []
-	if ride.bowls.size() == 1:
-		tries = Array(fit).map(func(i): return [i])
-	elif ride.bowls.size() == 2:
-		for i in fit:
-			for k in fit:
-				if k > i:
-					tries.append([i, k])
-	for one in tries:
-		var off := 0.0
-		for n in one.size():
-			off += absf(share(BODIES[one[n]][1]) - progress(ride.bowls[n].from) / whole)
-			if BODIES[one[n]][0] in ["Jupiter", "Saturn", "Earth"]:
-				off -= 0.06
-		if off < least:
-			least = off
-			best = one
-	knots = [Vector2.ZERO]
-	for n in best.size():
-		ride.bowls[n].planet = best[n]
-		knots.append(Vector2(share(BODIES[best[n]][1]), clampf(progress(ride.bowls[n].from) / whole, 0.02 + n * 0.02, 0.98)))
-	knots.append(Vector2.ONE)
+# ---------------------------------------------------------------- which world lies in which well
 
-
-## The planets come first; a short song has no room for all of the small ones.
-func place_bodies() -> void:
-	const FIRST := ["Jupiter", "Saturn", "Earth", "Mars", "Neptune", "Uranus", "Venus", "Mercury", "Pluto", "Ceres", "Eris", "Haumea", "Makemake", "Vesta"]
-	var found := {}
-	for with_bowl: bool in [true, false]:
-		for name: String in FIRST:
-			var i := BODIES.find_custom(func(b): return b[0] == name)
-			var body := body_of(i)
-			if with_bowl == body.bowl.is_empty():
-				continue
-			if with_bowl:
-				body.time = (body.bowl.from + body.bowl.to) / 2
-				body.place = Vector2(body.bowl.x, body.bowl.z)
-				found[i] = body
-				continue
-			var loop := nearest_loop(time_of(between(share(BODIES[i][1]))), found.keys().map(func(k): return [k < i, found[k].time]))
-			if loop:
-				settle_in(body, loop)
-				found[i] = body
-	for i in BODIES.size():
-		if not found.has(i):
+func name_wells() -> void:
+	var legs := flight.legs
+	var middle := func(w: Dictionary) -> float: return (w.from + w.to) / 2
+	var free := func(until: float) -> Array: return legs.filter(func(w): return w.body == "" and w.from < until and legs[w.home] == w)
+	if flight.map.route.is_empty():      # As many of them as there are wells, in their order.
+		const FIRST := ["Jupiter", "Saturn", "Earth", "Mars", "Neptune", "Uranus", "Venus", "Mercury", "Pluto", "Ceres", "Eris", "Haumea", "Makemake", "Vesta"]
+		var wells := range(legs.size()).filter(func(i): return legs[i].home == i)
+		var hubs := wells.filter(func(i): return legs.any(func(w): return w.home == i and w != legs[i]))
+		if hubs.size() > 5:        # The worlds lie in the wells we come back to; their moons lie round them.
+			wells = hubs
+		var some := FIRST.slice(0, wells.size())
+		some.sort_custom(func(a, b): return au_of(a) > au_of(b))
+		for i in some.size():
+			legs[wells[int((i + 0.5) * wells.size() / some.size())]].body = some[i]
+	marks = [Vector2(0, 0)]
+	for w in legs:
+		if au_of(w.body) > 0:
+			marks.append(Vector2(middle.call(w), share(au_of(w.body))))
+		elif w.sun:
+			marks.append(Vector2(flight.sun_time, share(PERIHELION)))
+	marks.append(Vector2(flight.map.length + 1, 1.0 if flight.sun_time == INF else 0.0))
+	# The moons lie in the wells nearest to their planet, the inner ones nearer.
+	for w: Dictionary in legs.duplicate():
+		if not MOONS.has(w.body) or w.out:
 			continue
-		var body: Dictionary = found[i]
-		add_moons(body)
-		bodies.append(body)
+		var others := legs.filter(func(o): return au_of(o.body) > 0 and o != w)
+		var near: Array = free.call(flight.sun_time).filter(func(o): return others.all(func(p): return absf(middle.call(o) - middle.call(p)) > absf(middle.call(o) - middle.call(w))))
+		near.sort_custom(func(a, b): return absf(middle.call(a) - middle.call(w)) < absf(middle.call(b) - middle.call(w)))
+		for m: Array in MOONS[w.body]:
+			if near and not legs.any(func(o): return o.body == m[0]):
+				near.pop_front().body = m[0]
+	for i in legs.size():
+		if legs[i].home == i:
+			add_world(legs[i], i)
 
 
-func body_of(i: int) -> Dictionary:
-	var b: Array = BODIES[i]
-	var body := {name = b[0], au = b[1], km = b[2], size = size_of(b[2]), depth = depth_of(b[3]), spin = b[4], tilt = deg_to_rad(b[5]), kind = b[6],
-			color = b[7], second = b[8], rings = RINGS.get(b[0], 0.0), moons = [], bowl = {}, drift = 0.0}
-	body.width = 3.2 + body.size * 0.95
-	for w in ride.bowls:
-		if w.get("planet", -1) == i:
-			body.bowl = w
-			body.size = w.near * (0.32 if body.rings > 2.1 else 0.55)
-	return body
+static func au_of(name: String) -> float:
+	var i := BODIES.find_custom(func(b): return b[0] == name)
+	return BODIES[i][1] if i >= 0 else 0.0
 
 
-## The well we whip round nearest to a time, among those that no other body has and that keep the order:
-## others holds for each body placed already whether it comes before this one, and when.
-func nearest_loop(t: float, others: Array) -> Dictionary:
-	var best := {}
-	var least := 15.0
-	for w in ride.loops:
-		var middle: float = (w.from + w.to) / 2
-		if w.has("body") or absf(middle - t) > least or others.any(func(o): return o[0] != (o[1] < middle)):
-			continue
-		least = absf(middle - t)
-		best = w
-	return best
+func add_world(w: Dictionary, i: int) -> void:
+	if w.sun:
+		return
+	var until: float = w.to
+	for o in flight.legs:
+		if o.home == i:
+			until = o.to
+	var world := {name = w.body, leg = i, x = w.x, z = w.z, from = w.from, to = until, tilt = 0.1, spin = 0.5, km = 100.0, shape = Vector3.ONE, rugged = 0.0, seed = float(i), rings = 0.0}
+	for b: Array in BODIES:
+		if b[0] == w.body:
+			world.merge({km = b[2], spin = b[4], tilt = deg_to_rad(b[5]), rings = RINGS.get(w.body, 0.0)}, true)
+	for planet: String in MOONS:
+		for m: Array in MOONS[planet]:
+			if m[0] == w.body:
+				world.merge({km = m[3], spin = absf(m[2]) / 4}, true)
+	var large := clampf(log(world.km / 200.0) / log(71492.0 / 200.0), 0, 1)
+	var most := lerpf(700.0, 2300.0, large)
+	world.size = minf(w.near * lerpf(0.30, 0.56, pow(large, 0.6)), most)
+	if w.body == "":               # A small body, of those there are thousands of.
+		var au := au_at((w.from + w.to) / 2)
+		var icy := au > 12
+		var h := fposmod(sin(i * 127.1) * 43758.5, 1.0)
+		world.size = minf(w.near * lerpf(0.13, 0.20, h), 480.0)
+		world.rugged = lerpf(0.5, 1.0, fposmod(h * 7, 1))
+		world.shape = Vector3(1.25 + 0.3 * h, 0.85, 1.0)
+		world.spin = 0.12 + 0.2 * h
+		world.look = [["phobos", "deimos", "ceres"][i % 3] if not icy else ["tethys", "rhea", "umbriel", "oberon"][i % 4],
+				Color(0.95, 0.86, 0.78) if not icy else Color(1.0, 0.94, 0.9), 1.2, Color(0, 0, 0, 0)]
+	else:
+		world.look = LOOKS.get(w.body, [w.body.to_lower(), Color(1.1, 1.1, 1.1), 0.8, Color(0, 0, 0, 0)])
+	match w.body:
+		"Haumea": world.shape = Vector3(1.38, 0.68, 1.02)
+		"Vesta":
+			world.shape = Vector3(1.09, 0.85, 1.06)
+			world.rugged = 0.25
+		"Phobos", "Deimos": world.shape = Vector3(1.2, 0.85, 0.98)
+	# It hangs over the floor of its well, about where we pass.
+	var nearest := 0
+	for k in w.away.size():
+		if w.away[k] < w.away[nearest]:
+			nearest = k
+	var angle: float = w.first + w.sense * w.angles[nearest]
+	world.y = flight.relief(w.x + sin(angle) * w.near, w.z + cos(angle) * w.near, i) + 0.12 * w.near
+	world.y = maxf(world.y, flight.relief(w.x, w.z, i) + world.size * 1.06)
+	# Our way may cross over it again. It hangs where it has the most room, and is no larger than that.
+	if not w.rings:
+		var stands: float = world.y
+		var wide: float = maxf(1.0, world.shape.x) * (1 + 0.5 * world.rugged)
+		var most_room := -INF
+		for up: float in [0.0, -0.12, -0.24, -0.36, 0.15, 0.3]:
+			var y: float = maxf(stands + up * w.near, flight.relief(w.x, w.z, i) + world.size * 0.8)
+			var room := (room_at(w.x, y, w.z) - 190) / wide
+			if minf(room, world.size) > most_room + 1:
+				most_room = minf(room, world.size)
+				world.y = y
+		world.size = maxf(60.0, most_room)
+	world.axis = Basis(Vector3(-0.77, 0, 0.64).normalized(), world.tilt)
+	if w.rings:                    # The rings lie where flight.gd says.
+		world.size = w.near * 1.047 / RAIL
+		world.y = w.stands
+		# Our heights are counted from the slope towards the Sun, so the rings lean with it.
+		var sx := (fall(w.x + 2000, w.z) - fall(w.x - 2000, w.z)) / 4000
+		var sz := (fall(w.x, w.z + 2000) - fall(w.x, w.z - 2000)) / 4000
+		var up := Vector3(w.lean * sin(w.highest) - sx, 1, w.lean * cos(w.highest) - sz).normalized()
+		var side := up.cross(Vector3(0, 0, 1)).normalized()
+		world.axis = Basis(side, up, side.cross(up))
+	worlds.append(world)
 
 
-## The body whose well that is.
-func settle_in(body: Dictionary, w: Dictionary) -> void:
-	w.body = body.name
-	body.time = (w.from + w.to) / 2
-	body.place = Vector2(w.x, w.z)
-	body.width = w.radius
-	body.depth = w.depth
-	body.size = clampf(body.size, w.near * 0.28, w.near * (0.28 if body.rings > 2.1 else 0.45))
-	body.drift = 29.78 / sqrt(body.au) * DRIFT / body.place.distance_to(sun)
+# ---------------------------------------------------------------- the small ones
+
+## How far a place is from our way, looking no further than some 4000 units.
+func clear_of_us(x: float, z: float) -> float:
+	var least := 4100.0 * 4100.0
+	var c := Vector2i(floori(x / 4100.0), floori(z / 4100.0))
+	for i in range(-1, 2):
+		for k in range(-1, 2):
+			for n: int in trail.get(c + Vector2i(i, k), PackedInt32Array()):
+				least = minf(least, (flight.px[n] - x) * (flight.px[n] - x) + (flight.pz[n] - z) * (flight.pz[n] - z))
+	return sqrt(least)
 
 
-func between(s: float) -> float:
-	for i in knots.size() - 1:
-		if s <= knots[i + 1].x:
-			return remap(s, knots[i].x, knots[i + 1].x, knots[i].y, knots[i + 1].y)
-	return 1.0
+## How near our way comes to a point over the sheet.
+func room_at(x: float, y: float, z: float) -> float:
+	var least := 4100.0 * 4100.0
+	var c := Vector2i(floori(x / 4100.0), floori(z / 4100.0))
+	for i in range(-1, 2):
+		for k in range(-1, 2):
+			for n: int in trail.get(c + Vector2i(i, k), PackedInt32Array()):
+				var dx: float = flight.px[n] - x
+				var dy: float = flight.py[n] - y
+				var dz: float = flight.pz[n] - z
+				least = minf(least, dx * dx + dy * dy + dz * dz)
+	return sqrt(least)
 
 
-func add_moons(body: Dictionary) -> void:
-	var list: Array = MOONS.get(body.name, [])
-	for i in list.size():
-		var m: Array = list[i]
-		var moon := {name = m[0], size = size_of(m[3]), kind = m[5], color = m[6], turn = MOON_TURN * m[2] / absf(list[0][2]), phase = 0.0,
-				depth = depth_of(sqrt(2.0 * m[4] / m[3])) * 0.45}
-		moon.width = 2.0 + moon.size * 0.9
-		# In a great well the moons go round outside the ride, and otherwise nearly as far out as they are.
-		if body.bowl:
-			moon.reach = maxf(body.bowl.radius * 1.7, body.bowl.far + 14.0) + body.bowl.radius * 0.45 * i
-		else:
-			moon.reach = body.size * maxf(1.5 + 0.55 * i, maxf(body.rings + 0.35, 1.0 + 0.5 * pow(m[1] / body.km, 0.45))) + moon.size
-		# It sets out from where it keeps clear of us.
-		var most := -1.0
-		for k in 24:
-			moon.phase = k * TAU / 24
-			var least := INF
-			for s in range(-24, 25):
-				var t: float = body.time + s * 0.7
-				if body.bowl:
-					t = lerpf(body.bowl.from - 3, body.bowl.to + 3, (s + 24) / 48.0)
-				least = minf(least, moon_place(body, moon, t).distance_to(ride.place(t)) - moon.size)
-			if least > most:
-				most = least
-				moon.best = moon.phase
-		moon.phase = moon.best
-		for w in ride.bowls:              # One with a great well of its own stands where the ride goes round it.
-			if w.get("moon", "") == m[0]:
-				var off: Vector2 = Vector2(w.x, w.z) - body.place
-				moon.bowl = w
-				moon.size = w.near * 0.5
-				moon.reach = off.length()
-				moon.phase = atan2(-off.y, off.x)
-		if body.bowl or most > 5.0:        # Not one that would be in the way.
-			body.moons.append(moon)
+func scatter_wells() -> void:
+	var t := 0.0
+	while t < flight.map.length + 10:
+		var i := flight.leg_at(t)
+		var a := dice.randf_range(0, TAU)
+		var far := dice.randf_range(1500, LOOSE)
+		var x := flight.at_x(t) + sin(a) * far
+		var z := flight.at_z(t) + cos(a) * far
+		var r := minf(dice.randf_range(300, 900), (clear_of_us(x, z) - 60) / Land.PULL)
+		if r > 220 and flight.legs[i].close.all(func(w): return Vector2(w.x - x, w.z - z).length() > w.radius * 1.2 + r * 2) \
+				and loose.slice(-40).all(func(w): return Vector2(w.x - x, w.z - z).length() > (w.radius + r) * 2.2):
+			loose.append({x = x, z = z, radius = r, time = t})
+		t += 0.7
 
 
-## Round the Sun, the way they all go: seen from out here, to the right.
-func place_at(body: Dictionary, t: float) -> Vector2:
-	if body.has("swing"):
-		var from: float = body.get("still", body.time)
-		var u: float = (t - from) / (body.out - from)
-		if body.bowl:
-			const E := 0.04                # It moves off gently.
-			u = 0.0 if u < 0 else (u * u / (2 * E) if u < E else u - E / 2) / (1 - E / 2)
-		return sun + (body.place - sun).rotated(body.swing * u)
-	return sun + (body.place - sun).rotated(-body.drift * (t - body.time))
-
-
-## How something at a place that is passed at a moment goes round the Sun, on the sheet.
-func orbiting(p: Vector2, t: float) -> Vector2:
-	var out := (p - sun).normalized()
-	return Vector2(out.y, -out.x) * 29.78 / sqrt(au_at(t)) * DRIFT
-
-
-func moon_place(body: Dictionary, moon: Dictionary, t: float) -> Vector2:
-	var since: float = t - body.time
-	if moon.has("bowl"):
-		since = maxf(0.0, t - body.still)
-	var a: float = moon.phase + since / moon.turn * TAU
-	return place_at(body, t) + Vector2(cos(a), -sin(a)) * moon.reach
-
-
-## The wells of a body and its moons at a moment. A great well is made by the ride itself.
-func wells_of(body: Dictionary, t: float) -> Array[Vector4]:
-	var out: Array[Vector4] = []
-	var p := place_at(body, t)
-	if not body.bowl:
-		out.append(Vector4(p.x, p.y, body.depth, body.width))
-		return out                 # Dents from its moons would lie across our way round it.
-	for m in body.moons:
-		if m.has("bowl"):
-			continue
-		var q := moon_place(body, m, t)
-		out.append(Vector4(q.x, q.y, m.depth, m.width))
-	return out
-
-
-func wells_near(p: Vector2, t: float, zero := Vector2.ZERO) -> Array[Vector4]:
-	var out: Array[Vector4] = []
-	for body in bodies:
-		if place_at(body, t).distance_to(p) < 330:
-			for w in wells_of(body, t):
-				out.append(Vector4(w.x - zero.x, w.y - zero.y, w.z, w.w))
-	return out
-
-
-## How crowded with small bodies a distance from the Sun is: the two belts, and little elsewhere.
+## The two belts, and little elsewhere.
 static func crowd(au: float) -> float:
-	return maxf(smoothstep(1.9, 2.3, au) * (1 - smoothstep(3.1, 3.6, au)), 0.8 * smoothstep(36, 40, au) * (1 - smoothstep(48, 56, au)))
+	return maxf(smoothstep(1.9, 2.3, au) * (1 - smoothstep(3.1, 3.6, au)), 0.7 * smoothstep(36, 40, au) * (1 - smoothstep(48, 56, au)))
+
+
+func scatter_rocks() -> void:
+	var t := 0.0
+	while t < flight.map.length + 10:
+		var places: Array[Transform3D] = []
+		var colors: Array[Color] = []
+		var x0 := flight.at_x(t + PATCH / 2)
+		var z0 := flight.at_z(t + PATCH / 2)
+		var many := int(10 + 300 * crowd(au_at(t)))
+		var icy := au_at(t) > 12
+		var put := func(x: float, y: float, z: float, size: float) -> void:
+			var shape := Vector3(size * dice.randf_range(0.9, 1.5), size * dice.randf_range(0.6, 0.95), size * dice.randf_range(0.8, 1.1))
+			var turn := Basis(Vector3(dice.randf_range(-1, 1), dice.randf_range(-1, 1), 0.3).normalized(), dice.randf_range(0, TAU))
+			places.append(Transform3D(turn * Basis.from_scale(shape), Vector3(x - x0, y + fall(x, z) - fall(x0, z0), z - z0)))
+			var c := Color.from_hsv(dice.randf_range(0.05, 0.11), dice.randf_range(0.12, 0.42), dice.randf_range(0.25, 0.6)) if not icy else Color.from_hsv(dice.randf_range(0.02, 0.10), dice.randf_range(0.05, 0.35), dice.randf_range(0.45, 0.9))
+			c.a = dice.randf()
+			colors.append(c)
+		for k in many:
+			var when := t + dice.randf() * PATCH
+			var i := flight.leg_at(when)
+			var a := dice.randf_range(0, TAU)
+			var far := 60.0 + 5200.0 * pow(dice.randf(), 1.8)
+			var x := flight.at_x(when) + sin(a) * far
+			var z := flight.at_z(when) + cos(a) * far
+			var size := 3.0 + 55.0 * pow(dice.randf(), 4.0)
+			if clear_of_us(x, z) > size * 1.6 + 175 and flight.legs[i].close.all(func(w): return Vector2(w.x - x, w.z - z).length() > w.near * 0.75):
+				put.call(x, flight.relief(x, z, i) + size + dice.randf_range(4, 60) + 900 * pow(dice.randf(), 2.5), z, size)
+		for w in loose:                # One in each of the other wells.
+			if w.time >= t and w.time < t + PATCH:
+				var size: float = w.radius * dice.randf_range(0.14, 0.24)
+				put.call(w.x, flight.relief(w.x, w.z, flight.leg_at(w.time)) - w.radius * Land.STEEP + size * 1.6, w.z, size)
+		patches.append({x = x0, z = z0, places = places, colors = colors})
+		t += PATCH

@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
-SIZES = {"jupiter": 4096, "saturn": 2048, "earth_daymap": 4096, "earth_clouds": 4096, "moon": 2048, "mars": 4096}
+SIZES = {"jupiter": 8192, "saturn": 2048, "earth_daymap": 8192, "earth_clouds": 4096, "moon": 8192, "mars": 8192}
 
 originals, out = sys.argv[1:]
 for name, width in SIZES.items():

@@ -5,12 +5,11 @@ uniform int planet = 0;      // 1 Jupiter, 2 Saturn, 3 Uranus, 4 Neptune
 uniform vec3 color : source_color = vec3(1.0);
 uniform vec3 to_sun = vec3(0.0, 0.0, 1.0);
 uniform float turned = 0.0;
-uniform float voice = 0.0;
 uniform float level = 1.0;
-uniform float clear = 210.0;   // How far it can be seen.
 varying vec3 at;             // In radii of the planet.
 varying vec3 sunwards;
 varying float haze;
+varying float over;          // How far our eyes are from their plane, in the same. Where we cross it they thin out.
 float line(float x, float wide) {
 	float px = clamp(fwidth(x), 1e-5, 0.3), w = max(wide, px * 1.2);
 	return smoothstep(w * 0.5 + px * 0.7, w * 0.5 - px * 0.2, abs(x)) * min(1.0, wide / w + 0.2);
@@ -21,7 +20,8 @@ void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	sunwards = normalize((inverse(MODEL_MATRIX) * vec4(to_sun, 0.0)).xyz);
 	float d = distance(w, CAMERA_POSITION_WORLD);
-	haze = exp(-pow(d / clear, 2.0)) * smoothstep(1.0, 6.0, d);
+	haze = smoothstep(4.0, 60.0, d);
+	over = abs((inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).y);
 }
 void fragment() {
 	float r = length(at), a = atan(at.x, at.z) - turned, on = 0.0;
@@ -40,5 +40,5 @@ void fragment() {
 	float along = dot(at, sunwards);
 	float across = length(at - sunwards * along);
 	on *= along < 0.0 ? smoothstep(0.93, 1.03, across) * 0.9 + 0.1 : 1.0;
-	ALBEDO = color * on * haze * (0.35 + 0.55 * level + voice * 0.6);
+	ALBEDO = color * on * haze * smoothstep(0.02, 0.35, over) * 0.8 * level;
 }

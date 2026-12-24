@@ -2,6 +2,9 @@ class_name SongMap
 extends RefCounted
 ## What is in a song, read from the draft map layout. A canvas asks; it never changes the map.
 
+const LANES := 16            # The left channel from high to low, then the right one from low to high: the bass is in the middle.
+const RATE := 60
+
 var length := 0.0
 var measures := PackedFloat64Array()
 var sections: Array[Dictionary] = []   # start, end, level (0 quietest part of this song, 1 loudest), voice, alike
@@ -9,7 +12,8 @@ var drums: Array[Dictionary] = []      # time, kind, strength
 var notes: Array[Dictionary] = []      # time, length, pitch (0 lowest for its instrument, 1 highest), strength, instrument
 var voice: Array[Vector2] = []
 var big: Array[Dictionary] = []        # time, strength
-var route: Array[Dictionary] = []      # at, and what is there: see ride.gd. Empty when the canvas may choose.
+var route: Array[Dictionary] = []      # at, and what is there: see flight.gd. Empty when the canvas may choose.
+var sound := PackedByteArray()         # How strong each part of the sound is: LANES bytes for each row, RATE rows a second.
 var error := ""
 
 
@@ -62,7 +66,35 @@ static func from(data: Dictionary) -> SongMap:
 	map.route.sort_custom(func(a, b): return a.at < b.at)
 	for list in [map.drums, map.notes, map.big, map.sections]:
 		list.sort_custom(func(a, b): return a.get("time", a.get("start")) < b.get("time", b.get("start")))
+	var given: Dictionary = data.get("sound", {})
+	if int(given.get("rate", 0)) == RATE and int(given.get("lanes", 0)) == LANES:
+		map.sound = Marshalls.base64_to_raw(str(given.get("rows", "")))
+	if map.sound.size() < LANES or map.sound.size() % LANES:
+		map.sound_from_cues()
 	return map
+
+
+## Without the sound itself, its drums and notes stand for it.
+func sound_from_cues() -> void:
+	var rows := int(length * RATE) + 1
+	sound = PackedByteArray()
+	sound.resize(rows * LANES)
+	var hit := func(time: float, strength: float, lanes: Array, lasts: float) -> void:
+		var from := int(time * RATE)
+		for k in mini(int(lasts * 3 * RATE), rows - from):
+			var v := int(255 * clampf(strength, 0, 1) * exp(-k / (lasts * RATE)))
+			for lane: int in lanes:
+				var i := (from + k) * LANES + lane
+				sound[i] = maxi(sound[i], v)
+	for d in drums:
+		match d.kind:
+			"kick": hit.call(d.time, d.strength, [6, 7, 8, 9], 0.10)
+			"snare": hit.call(d.time, d.strength, [3, 4, 5, 10, 11, 12], 0.09)
+			"crash": hit.call(d.time, d.strength, [0, 1, 2, 3, 12, 13, 14, 15], 0.35)
+			_: hit.call(d.time, d.strength, [4, 5, 10, 11], 0.06)
+	for n in notes:
+		var lane := roundi((1 - n.pitch) * 6)
+		hit.call(n.time, n.strength * 0.8, [lane, LANES - 1 - lane], clampf(n.length * 0.5, 0.1, 0.5))
 
 
 ## The place in a sorted list of the first entry at or after a time.

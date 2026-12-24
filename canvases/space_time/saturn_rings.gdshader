@@ -4,16 +4,15 @@ render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, shadows_disabl
 uniform sampler2D strip : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 to_sun = vec3(0.0, 0.0, 1.0);
 uniform float turned = 0.0;
-uniform float voice = 0.0;
-uniform vec4 plucks[12];     // Notes: which ringlet, in radii of the planet, how strong, seconds since
-uniform int pluck_count = 0;
 uniform float level = 1.0;
-uniform vec4 cues;           // Kick, snare, low notes, high notes: each has pieces of the rings that light up for it.
-uniform float clear = 210.0;   // How far it can be seen.
+#include "noise.gdshaderinc"
+#include "lights.gdshaderinc"
+uniform float size = 1000.0;
+uniform float through = 0.0;     // 1 when we fly through them and not over them: then they thin out before us.
+varying vec2 world_at;
 varying vec3 at;             // In radii of the planet.
 varying vec3 sunwards;
 varying vec3 eye;
-varying float haze;
 varying float close;
 void vertex() {
 	at = VERTEX;
@@ -21,13 +20,13 @@ void vertex() {
 	sunwards = normalize((back * vec4(to_sun, 0.0)).xyz);
 	eye = (back * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	float d = distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
-	haze = exp(-pow(d / clear, 2.0));
-	close = smoothstep(1.0, 6.0, d);
+	world_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	close = smoothstep(1.5, 9.0, d);
 }
 void fragment() {
 	float r = length(at), x = (r - 1.178) / 1.152;
 	vec4 ring = texture(strip, vec2(x, 0.5)) * step(0.0, x) * step(x, 1.0);
-	vec3 light = ring.rgb * 1.9;
+	vec3 light = mix(vec3(dot(ring.rgb, vec3(0.34))) * vec3(1.06, 1.0, 0.90), ring.rgb, smoothstep(0.35, 0.8, ring.a)) * 1.05;      // Where they are thin the picture has no color.
 	// Bright patches that show it going round.
 	light *= 0.94 + 0.06 * sin((atan(at.x, at.z) - turned) * 24.0);
 	// From the dark side only the light that comes through is seen.
@@ -35,16 +34,18 @@ void fragment() {
 	// The shadow of the planet.
 	float along = dot(at, sunwards), across = length(at - sunwards * along);
 	light *= along < 0.0 ? smoothstep(0.97, 1.02, across) * 0.95 + 0.05 : 1.0;
-	// Each note runs round a ringlet of its own.
-	for (int i = 0; i < pluck_count; i++) {
-		float d = (r - plucks[i].x) / (0.006 + 0.02 * plucks[i].z);
-		light += mix(vec3(1.0, 0.50, 0.16), vec3(1.0, 0.93, 0.62), plucks[i].w) * plucks[i].y * exp(-d * d) * ring.a;
+	// Close by they are lumps of ice, thinned out into thousands of narrow rings.
+	float px = fwidth(r);
+	for (int i = 0; i < 4; i++) {
+		float s = 260.0 * pow(4.3, float(i)), show = smoothstep(0.9, 0.2, px * s);
+		light *= 1.0 + (noise(vec3(r * s, 3.0, float(i))) - 0.5) * 0.45 * show;
 	}
-	vec2 piece = vec2(r * 46.0, (atan(at.x, at.z) / 6.2831853 + 0.5) * 220.0), id = floor(piece), in_ = min(fract(piece), 1.0 - fract(piece)), px = fwidth(piece);
-	float own = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453);
-	float cue = own < 0.05 ? cues.x : own < 0.10 ? cues.y : own < 0.14 ? cues.z : own < 0.18 ? cues.w : 0.0;
-	vec3 tint = own < 0.05 ? vec3(0.35, 0.65, 1.0) : own < 0.10 ? vec3(1.0, 0.35, 0.65) : own < 0.14 ? vec3(1.0, 0.55, 0.15) : vec3(0.35, 1.0, 0.8);
-	light += tint * cue * smoothstep(0.04, 0.04 + px.x, in_.x) * smoothstep(0.03, 0.03 + min(px.y, 0.4), in_.y) * (1.0 - smoothstep(0.4, 1.0, px.x)) * 0.9 * ring.a;
-	ALBEDO = light * haze * (0.62 * smoothstep(0.0, 0.42, level) + 0.42 * level + voice * 0.25);
-	ALPHA = ring.a * close;
+	vec2 g = at.xz * size;
+	for (int i = 0; i < 2; i++) {
+		float s = i == 0 ? 0.045 : 0.21, wide = length(fwidth(g)) * s, show = smoothstep(0.8, 0.15, wide);
+		light *= 1.0 + (noise(vec3(g * s, 1.0)) - 0.5) * 0.55 * show;
+	}
+	light += lights(world_at) * smoothstep(0.02, 0.4, ring.a);
+	ALBEDO = light * level;
+	ALPHA = ring.a * close * mix(1.0, smoothstep(30.0, 800.0, abs(eye.y) * size), through);
 }

@@ -1,7 +1,7 @@
 extends SceneTree
 ## godot --path canvases --disable-vsync --resolution 512x288 -s res://tests/measure_flashes.gd -- FOLDER FROM TO
 ## Draws every frame of a stretch of a song and finds where much of the picture changes brightness
-## within 4 frames, away from the big moments and the tricks. A quarter of the picture is the limit.
+## within 4 frames, away from the big moments and the turns in the air. A quarter of the picture is the limit.
 
 const WIDE := 16
 const HIGH := 9
@@ -48,7 +48,7 @@ func run() -> void:
 			if absi(now[k] - before[k]) > 25:
 				changed += 1
 		var part := float(changed) / (WIDE * HIGH)
-		if part <= 0.25 or map.big.any(func(b): return t > b.time - 1.3 and t < b.time + 0.6) or canvas.ride.tricks.any(func(k): return t > k.from and t < k.to + 0.3):
+		if part <= 0.25 or map.big.any(func(b): return t > b.time - 1.3 and t < b.time + 0.6) or canvas.flight.stunts.any(func(k): return t > k.from and t < k.to + 0.3):
 			continue
 		over += 1
 		if found.is_empty() or t - found[-1].to > 0.3:

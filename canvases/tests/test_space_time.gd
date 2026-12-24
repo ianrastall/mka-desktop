@@ -75,56 +75,88 @@ func ride_through(name: String, map: SongMap, detail: bool, from := 0.0, to := I
 	var began := Time.get_ticks_msec()
 	canvas.prepare(map)
 	var ready := Time.get_ticks_msec() - began
-	var last := Transform3D()
+	var flight: RefCounted = canvas.flight
+	var solar: RefCounted = canvas.solar
+	var last := Basis()
+	var before := PackedFloat64Array([0, 0, 0])
 	var step := Vector3.ZERO
-	var corner: Vector2 = canvas.zero
 	var turn := [0.0, 0.0]
 	var jerk := [0.0, 0.0]
 	var least := [INF, 0.0]
 	var fine := true
 	var close := [INF, 0.0, ""]
+	var rock := [INF, 0.0]
 	var wells := 0
+	var rings := INF
+	var high := 0.0
+	var speed := Vector2(INF, 0)
 	var spent := PackedFloat64Array()
-	for i in range(int(from * 60), int(minf(to, map.length) * 60)):
+	var first := int(from * 60)
+	for i in range(first, int(minf(to, map.length) * 60)):
 		var t := i / 60.0
 		canvas.show_at(t)
 		spent.append(canvas.spent)
 		var now: Transform3D = canvas.camera.transform
 		fine = fine and now.is_finite()
-		var clear: float = now.origin.y - canvas.land.height(Vector2(now.origin.x, now.origin.z))
-		if clear < least[0]:
-			least = [clear, t]
-		wells = maxi(wells, canvas.land.near.size())
+		var x: float = now.origin.x + canvas.zero_x
+		var z: float = now.origin.z + canvas.zero_z
+		var slope: float = solar.fall(flight.at_x(t), flight.at_z(t))
+		var y: float = now.origin.y + slope
+		var ground: float = solar.fall(x, z) + flight.relief(x, z, flight.leg_at(t))
+		if y - ground < least[0]:
+			least = [y - ground, t]
+		high = maxf(high, y - ground)
+		wells = maxi(wells, canvas.wells_near(x, z, flight.leg_at(t)).size())
 		for w in canvas.worlds:
 			if w.node.visible:
-				var it: Dictionary = w.moon if w.moon else w.body
-				var gap: float = now.origin.distance_to(w.node.position) - it.size
+				var it: Dictionary = w.it
+				var gap: float = now.origin.distance_to(w.node.position) - it.size * maxf(1.0, it.shape.x) * (1 + 0.5 * it.rugged)
+				var leg: Dictionary = flight.legs[it.leg]
+				if leg.rings and t > leg.from + 1 and t < leg.to - 1:      # Never under the rings we fly over.
+					rings = minf(rings, (now.origin - w.node.position).dot(it.axis.y.normalized()))
 				if gap < close[0]:
-					close = [gap, t, it.name]
-		if i > int(from * 60):
-			var angle := rad_to_deg((last.basis.inverse() * now.basis).get_rotation_quaternion().get_angle())
+					close = [gap, t, it.name if it.name else "a small body"]
+		if i % 3 == 0:
+			for n in canvas.patches.size():
+				if canvas.patches[n].visible and Vector2(solar.patches[n].x - x, solar.patches[n].z - z).length() < 14000:
+					var at: Vector3 = now.origin - canvas.patches[n].position
+					for p: Transform3D in solar.patches[n].places:
+						var far := at.distance_squared_to(p.origin)
+						if far < 90000 and sqrt(far) - p.basis.x.length() < rock[0]:
+							rock = [sqrt(far) - p.basis.x.length(), t]
+		if i > first:
+			var angle := rad_to_deg((last.inverse() * now.basis).get_rotation_quaternion().get_angle())
 			if angle > turn[0]:
 				turn = [angle, t]
-			var moved := now.origin - last.origin
-			moved += Vector3(canvas.zero.x - corner.x, 0, canvas.zero.y - corner.y)
-			var change := (moved - step).length() * minf(1, 5.0 / maxf(0.001, step.length() / 0.8))    # At great speed, against that speed.
-			if i > int(from * 60) + 1 and change > jerk[0]:
+			var moved := Vector3(x - before[0], y - before[1], z - before[2])
+			speed = Vector2(minf(speed.x, moved.length() * 60), maxf(speed.y, moved.length() * 60))
+			var change := (moved - step).length() / moved.length()
+			if i > first + 1 and change > jerk[0]:
 				jerk = [change, t]
 			step = moved
-		last = now
-		corner = canvas.zero
+		last = now.basis
+		before = PackedFloat64Array([x, y, z])
 	spent.sort()
-	print("%s: ready in %d ms; turns at most %.1f degrees a frame (at %.1f s); speed changes at most %.3f (at %.1f s); eyes at least %.2f above the sheet (at %.1f s); script %.2f ms, longest %.2f ms" % [name, ready, turn[0], turn[1], jerk[0], jerk[1], least[0], least[1], spent[spent.size() / 2], spent[-1]])
-	print("  %d worlds, the closest %s at %.1f from us (at %.1f s); at most %d wells at once" % [canvas.worlds.size(), close[2], close[0], close[1], wells])
-	expect(close[0] > 1.5, "clear of every planet and moon")
-	expect(wells < canvas.Land.MOST, "room for every well")
-	for i in range(1, canvas.solar.bodies.size()):
-		expect(canvas.solar.bodies[i].time > canvas.solar.bodies[i - 1].time, "the planets come in their order")
+	print("%s: ready in %d ms; %.0f to %.0f units a second; turns at most %.1f degrees a frame (at %.1f s); the way bends at most %.1f%% of itself a frame (at %.1f s); eyes %.1f (at %.1f s) to %.0f above the sheet; script %.2f ms, longest %.2f ms" % [name, ready, speed.x, speed.y, turn[0], turn[1], jerk[0] * 100, jerk[1], least[0], least[1], high, spent[spent.size() / 2], spent[-1]])
+	print("  %d worlds, the closest %s at %.0f from us (at %.1f s); the closest rock at %.0f (at %.1f s); at most %d wells at once" % [canvas.worlds.size(), close[2], close[0], close[1], rock[0], rock[1], wells])
+	if rings < INF:
+		print("  at least %.1f over the rings" % rings)
+	expect(rings > 4, "over the rings")
+	expect(close[0] > 20, "clear of every world")
+	expect(rock[0] > 5, "clear of every rock")
+	expect(wells <= canvas.WELLS, "room for every well")
+	for i in range(1, solar.marks.size()):
+		expect(solar.marks[i].x > solar.marks[i - 1].x, "the way through the solar system goes forward")
 	if detail:
-		print("  ", ", ".join(canvas.solar.bodies.map(func(b): return "%s %.1f" % [b.name, b.time])))
-		for k in canvas.ride.tricks.filter(func(k): return k.from >= from and k.to < to):
-			print("  %-5s %6.2f to %6.2f s, %4.1f high" % [k.kind, k.from, k.to, k.height])
-		print("  bowls ", canvas.ride.bowls.map(func(b): return "%.0f to %.0f s, %.0f turns, radius %.0f" % [b.from, b.to, b.turns, b.radius]), ", strings ", canvas.ride.rails.map(func(r): return "%.0f to %.0f s" % [r.from, r.to]))
+		var off := 0.0             # How far the landings lie from a measure.
+		for w in flight.legs:
+			var k := map.measures.bsearch(w.from)
+			var best := INF
+			for m in range(maxi(0, k - 1), mini(map.measures.size(), k + 1)):
+				best = minf(best, absf(map.measures[m] - w.from))
+			off = maxf(off, best) if not w.out and not w.sun and w.from < map.length else off
+		print("  %d flights, %d turns in the air; landings at most %.2f s from a measure" % [flight.flights.size(), flight.stunts.size(), off])
+		print("  ", ", ".join(solar.worlds.filter(func(w): return w.name != "").map(func(w): return "%s %.0f (%.0f)" % [w.name, w.from, w.size])))
 		canvas.show_at(50.0)
 		var once: Transform3D = canvas.camera.transform
 		canvas.show_at(130.0)
@@ -132,7 +164,7 @@ func ride_through(name: String, map: SongMap, detail: bool, from := 0.0, to := I
 		expect(once.is_equal_approx(canvas.camera.transform), "a moment looks the same however it is reached")
 	finished += 1
 	expect(fine, "every position is a number")
-	expect(turn[0] < 9, "no sudden turn")
-	expect(jerk[0] < 0.25, "no sudden change of speed")
-	expect(least[0] > 0.4, "never under the sheet")
+	expect(turn[0] < 5, "no sudden turn")
+	expect(jerk[0] < 0.25, "no sudden change of the way")
+	expect(least[0] > 4, "never under the sheet")
 	canvas.free()

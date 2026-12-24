@@ -16,7 +16,7 @@ Version 0.6.0 is the first working player of the second version: it opens an MKA
 
 ## Canvases
 
-On 2026-12-24 Ian asked for Space-time to be the solar system itself. That is built: `canvases/README.md` says what is true in it and what is not. Ian has not seen it yet. The two films in this folder show the ride from before that.
+On 2026-12-24 Ian asked for Space-time to be the solar system itself. That is built: `canvases/README.md` says what is true in it and what is not. The two films in this folder show the ride from before that.
 
 The journey through the Beastie Boys mix is built, from Eris to the Sun and out again: `docs/solar-system.md`. `Beastie-Boys-Mix.wav` in this folder is the new mix, `Solar-system.jpg` a sheet of pictures along the way; Git ignores both. To watch it, with the song folder made as `mix/README.md` says:
 
@@ -25,10 +25,13 @@ The journey through the Beastie Boys mix is built, from Eris to the Sun and out 
 ```
 
 - The installed player does not have it yet.
-- The ride tests pass over all 41:31, and on the test song, Xanadu and the made-up maps.
-- Ian watched the first journey on 2026-12-24 and found no interesting energy in it, and none at all in the second, which whipped round small wells and only spun. Ian then set three steps: a scale larger by a degree of magnitude with slower movements, varied real-looking maneuvers, and panels and small bits that light up to different cues. That is this version; Ian has not seen it yet. `docs/solar-system.md` says what it does.
-- Notes are comets, and in a trick they fly through what we face at that moment. Of 63 measured in the mix, 12 change less than 0.1% of the picture; in the test song 15 of 84.
-- In the whole mix, outside big moments and tricks, 60 of 149,452 frames change the brightness of more than a quarter of the picture, against 288 in the version before. The strongest, 38% at 6:15, is a line of the sheet passing close under us; nothing flashes. The view never turns faster than 170 degrees a second, but for the one greatest trick at 27:33, which reaches 227.
+- This is the fourth version of the ride, made on 2026-12-24 after Ian turned down three. Ian asked for a spaceship on a joyride: far larger, at massive speed, thrown by gravity, with acrobatics and no skate tricks, the whole system used like an empty pool, real rendering, and squares of light that come towards us with the music. Ian has not seen it yet. `docs/solar-system.md` has the request, `canvases/README.md` what was made.
+- The flight tests pass over all 41:31, and on the test song, Xanadu and three made-up maps. The host test passes.
+- Speeds in the mix run from about 600 to 3,050 units a second. We are up to 8,200 units over the sheet, with eyes 14 units high when on it.
+- Of 136 landings in the mix, 134 are on a measure; of 36 in Xanadu, 29.
+- Of 95 drum hits measured in the mix, 91 change the picture. All 63 on the sheet do, by 3.5% of it in the middle; of 32 in the air, 4 do not show, probably because the view is turned away then.
+- In the whole mix, outside big moments and turns in the air, 75 of 149,452 frames change the brightness of more than a quarter of the picture; 70 of them are between 13:05 and 16:38, nearly all while the rings of Saturn sweep past, up to 47%. Squares under us were the cause of about 1,900 before they were faded there.
+- Seven Godot windows drawing at once made the graphics card drop one of them ("device lost", nvlddmkm event 153). With four the same stretch runs through. A single ride has never done it.
 
 Space-time runs in Godot 4.8, in `canvases/`, whose `README.md` says how to run and test it. It plays a whole made-up song of 160 s. `Space-time.mp4` in this folder is that song filmed, and Git ignores it.
 
@@ -36,9 +39,6 @@ Space-time runs in Godot 4.8, in `canvases/`, whose `README.md` says how to run 
 - The Xanadu map holds 2,308 notes, 1,512 drum hits and 45 big moments, and 94% of the 708 clear events that a separate listener found from 1:52 on.
 - It also runs inside a Qt window, tested in `experiments/godot-window`: 60 frames a second, within 10 ms of the song on the screen. That folder's `README.md` has the numbers, how it works and what the player must still take care of.
 - Ian said yes to the Xanadu ride on 2026-12-24, and then asked for the view to turn in every trick. Seven of its 28 had turned only the board; the view now goes head over heels in them: at 1:26, 2:30, 3:36, 5:07, 6:40, 7:16 and 8:44. `Space-time Xanadu.mp4` shows this; `Space-time.mp4`, the test song, was filmed before it.
-- Of 93 Xanadu notes measured in the solar system, without the ramps, 90 change the picture, against 87 of the same 93 before it. Most of the rest fall in a trick, when the view is turned away.
-- In Xanadu, outside big moments and tricks, 0.1% of frames change the brightness of more than a quarter of the picture. The three strongest were looked at: they are notes landing and lines passing, not flashes.
-- In Xanadu the solo and the choruses are the brightest parts and the opening the darkest. The quiet parts in the wells are still about as light as the verses.
 
 ### Performance
 
@@ -46,12 +46,12 @@ GeForce GTX 1660 Ti, 3840 x 2160, the Godot 4.8 editor program, a whole song run
 
 | Song | Frame, middle | 99% under | Longest | Graphics | Script |
 | --- | --- | --- | --- | --- | --- |
-| Beastie Boys mix, 41:31, in 20 s | 9.26 ms | 12.01 ms | 15.49 ms | 8.87 ms | 0.78 ms |
-| Xanadu, in 20 s | 9.68 ms | 13.70 ms | 16.26 ms | 9.25 ms | 0.64 ms |
+| Beastie Boys mix, 41:31, in 20 s | 7.58 ms | 8.63 ms | 9.86 ms | 6.96 ms | 1.00 ms |
+| Xanadu, in 20 s | 7.58 ms | 9.09 ms | 10.79 ms | 7.14 ms | 0.47 ms |
 
-These are with the large wells and the lit panels. The version before took 7.41 ms in both, with 10.06 and 10.50 ms at the longest, so the light on the sheet costs about 2 ms. No frame missed the 16.67 ms of 60 Hz, but the longest in Xanadu came near. The card slows as it warms, so compare versions turn about, in the same minutes: measured so, the version with the Sun's well took 9.09 and 9.26 ms in Xanadu, against 10.42 and 10.61 ms for the one before it. The gain is from drawing the Sun's spots only where the Sun is. A frame has 16.67 ms at 60 Hz.
+These are of the fourth version, with real surfaces on every world. The third took 9.26 and 9.68 ms, with 15.49 and 16.26 ms at the longest. A frame has 16.67 ms at 60 Hz. The card slows as it warms, so compare versions turn about, in the same minutes.
 
-Getting the whole mix ready takes 3 to 4 s, Xanadu about 0.5 s without a window.
+Getting the mix ready takes 9 to 10 s on this computer, against 3 to 4 s before, and Xanadu about 3 s: the flight is worked out as a whole before the song begins. The player should do this while something else is shown.
 
 ## Kept
 

@@ -114,8 +114,8 @@ Ian's verdicts over the two days, with later ones replacing earlier ones. They a
 4. Never sway back and forth. Slide one way and keep going. Spin only when the song calls for it, and gradually.
 5. A lyric that names a movement makes the ride move that way ("round and round").
 6. No stretch may go static. A long song needs new speed, height and movement in its last third.
-7. The camera does the moves, and they are varied, real-looking maneuvers, not only spins. There is never a person or a vehicle in the picture. Everything is vast and moves slowly (Ian, 2026-12-24).
-8. The surface itself plays along: its panels light up, and the small bits each answer to a cue of their own (Ian, 2026-12-24).
+7. The camera does the moves: acrobatics that come from the flight itself, never skate tricks. There is never a person or a vehicle in the picture. Everything is vast, and we cross it at massive speed (Ian, 2026-12-24).
+8. The surface plays the sound: its squares of light come towards us out of the distance and light up as they come (Ian, 2026-12-24).
 
 ### Light and color
 

@@ -40,6 +40,43 @@ copies from them for the canvas, in `canvases/space_time/surfaces`.
 | `8k_saturn.jpg` | 1,098,204 bytes | `0d39a4a490c87c3edabe00a3881a29bb3418364178c79c534fe0986e97e09853` |
 | `8k_saturn_ring_alpha.png` | 64,790 bytes | `f1f826933c9ff87d64ecf0518d6256b8ed990b003722794f67e96e3d2b876ae4` |
 
+`third_party/planets/maps` holds 26 more, downloaded 2026-12-24 with Ian's leave:
+
+- 18 moons from NASA 3D Resources, https://github.com/nasa/NASA-3D-Resources, folder `Images and Textures`. Its README says they are free and without copyright.
+- Pluto and Ceres from https://assets.science.nasa.gov, with the credit named below.
+- Six from Solar System Scope, CC BY 4.0, with credit as above.
+
+`canvases/tools/make_maps.py` makes the canvas's copies from them. `canvases/README.md` says where ground is missing and was filled.
+
+| File | Source | Size | SHA-256 |
+| --- | --- | ---: | --- |
+| `ariel.jpg` | NASA 3D Resources, Uranus - Ariel | 254,331 bytes | `fc0f8a59b5c29e44e4a3409e452f0427f5b53b8c9b41c89dc35d28babaae5cee` |
+| `callisto.jpg` | NASA 3D Resources, Jupiter - Callisto | 783,405 bytes | `b9f4fa5db94debabd12814853fd132db3449889646a490b6f95a897b2c47b121` |
+| `ceres.jpg` | NASA/JPL-Caltech/UCLA/MPS/DLR/IDA, `PIA20354.jpg` | 2,454,337 bytes | `220d5a9b56136e49cabdefdfbf42ad5d27abdd965f208a5f4de7d37da02ef84b` |
+| `charon.jpg` | NASA 3D Resources, Pluto - Charon | 265,536 bytes | `c1fb3c19d448c82b9cc29c769d0875250cb2731cab0bb7c8d67243cd2272570b` |
+| `deimos.jpg` | NASA 3D Resources, Mars - Deimos | 480,429 bytes | `204e89cc7dc128e9fa6ae5f14cc23dc7917a4a8ccab9feff1a9544d22b354dce` |
+| `dione.jpg` | NASA 3D Resources, Saturn - Dione | 574,654 bytes | `c55d228900524557b6aff323f4b9391fc9816433e213a24ccf348c9b4291f89e` |
+| `earth_night.jpg` | Solar System Scope, `8k_earth_nightmap.jpg` | 3,144,468 bytes | `9894e83a585a22c1c425e7ca4f987a9ba625bf08ecee45d3c9dcacae3c2ad5f7` |
+| `enceladus.jpg` | NASA 3D Resources, Saturn - Enceladus | 472,211 bytes | `4e16d38b98b788468e4f005b56d04282ccfe2f086eebfb1c0e5d20d8fd65ebef` |
+| `europa.jpg` | NASA 3D Resources, Jupiter - Europa | 610,862 bytes | `50d01ca5c01352d1c507bb17fefd1c46ba11260305656250062c6cdac89c8ebf` |
+| `ganymede.jpg` | NASA 3D Resources, Jupiter - Ganymede | 710,923 bytes | `1aa9d5a6f20e72230c13ce3d78592fc056e22f1e1ee39ea7acfa7e08d09fe173` |
+| `io.jpg` | NASA 3D Resources, Jupiter - Io | 702,001 bytes | `fdd79a58331864ec1f93035b3ebb92767b01715d2ce75d5b73cf8537b6af3382` |
+| `mercury.jpg` | Solar System Scope, `8k_mercury.jpg` | 15,035,740 bytes | `5c8bd885ae3571c6ba2cd34b3446b9c6d767e314bf0ee8c1d5c147cadd388fc3` |
+| `miranda.jpg` | NASA 3D Resources, Uranus - Miranda | 321,268 bytes | `844b2deb88b8dbc93142bf5b85036ce7dd45db131e6251b4e6a95e179ae44c81` |
+| `neptune.jpg` | Solar System Scope, `2k_neptune.jpg` | 241,580 bytes | `cb42ea82709741d28b0af44d8b283cbc6dbd0c521a7f0e1e1e010ade00977df6` |
+| `oberon.jpg` | NASA 3D Resources, Uranus - Oberon | 51,214 bytes | `ed29842e1b1fb96ee9626a62d4ee7bbf53756997ef33b1edda2dbead43383460` |
+| `phobos.jpg` | NASA 3D Resources, Mars - Phobos | 601,584 bytes | `8ec807b353eb28f44b5aa24b8a887935ee5563f5b63bde2430a9988220f71463` |
+| `pluto.jpg` | NASA/JHUAPL/SwRI, `PIA11707.jpg` | 1,423,389 bytes | `e36f3daa1b3b0e911418ff830ddccf8b63e10a082c6ccc96eb7d8170991962d6` |
+| `rhea.jpg` | NASA 3D Resources, Saturn - Rhea | 458,149 bytes | `487f642639a3a4b2e8e21c2aaf9dc5cd010e5e4a91d2e6b6ff61aff97bc157ac` |
+| `sun.jpg` | Solar System Scope, `8k_sun.jpg` | 3,696,361 bytes | `f22b1cfb306ddce72a7e3b628668a0175b745038ce6268557cb2f7f1bdf98b9d` |
+| `tethys.jpg` | NASA 3D Resources, Saturn - Tethys | 597,139 bytes | `84f70e3fe6fa48661df4d973f78a540771e629ebbc68e032539d2e28e1d8eea1` |
+| `titan.jpg` | NASA 3D Resources, Saturn - Titan | 49,233 bytes | `a213516e3ccbe46bfbdb576963859c82c75799612ccab775ec3cf24b451feca0` |
+| `titania.jpg` | NASA 3D Resources, Uranus - Titania | 284,122 bytes | `087425752c8f5090965f5a4fac7d50a4c450563edd50b807bbc1d45ebeedd312` |
+| `triton.jpg` | NASA 3D Resources, Neptune - Triton | 242,012 bytes | `6a5015beaf860426d9505f054565c9ad28ba3822054d5b750c74b4d8e61eb4f3` |
+| `umbriel.jpg` | NASA 3D Resources, Uranus - Umbriel | 216,661 bytes | `f1378bc2880bb0d4ddad50815083987aab38c9aae630cbd65465c6773495e511` |
+| `uranus.jpg` | Solar System Scope, `2k_uranus.jpg` | 77,751 bytes | `d15239d46f82d3ea13d2b260b5b29b2a382f42f2916dae0694d0387b1204a09d` |
+| `venus.jpg` | Solar System Scope, `4k_venus_atmosphere.jpg` | 1,546,146 bytes | `a14aeba3c6ad7a56f989bb32008dec548077aeded420495b34df98f2dc14ba91` |
+
 ## stars
 
 `third_party/stars` holds two files downloaded 2026-12-24. `canvases/tools/make_sky.gd` makes `canvases/space_time/sky` from them.

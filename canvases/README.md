@@ -23,11 +23,11 @@ Git does not keep Godot's import settings. In a fresh clone, import once, set `c
 ```powershell
 uv run --offline --no-project python canvases/tests/test_host.py GODOT D:/titania/mka-desktop/build/test-song
 godot --headless --path canvases -s res://tests/test_space_time.gd
-godot --path canvases --resolution 640x360 -s res://tests/measure_notes.gd
+godot --path canvases --resolution 640x360 -s res://tests/measure_sound.gd -- D:/titania/mka-desktop/build/beasties/song 3 160
 godot --path canvases --disable-vsync --resolution 512x288 -s res://tests/measure_flashes.gd -- D:/titania/mka-desktop/build/xanadu 0 160
 ```
 
-The first line checks the commands and the clock of `host.tscn`, without a window; `GODOT` is the path of Godot itself, not of its console version. The second rides five maps and fails on a jump, a sudden turn, a dip under the sheet, a planet too close or planets out of order; `made`, `song` or `film` after `--` rides only those. The third counts how much of the picture each note changes. After `--` it takes a song folder, the note to start from and how many to step over. `mix FOLDER FROM TO` rides one stretch of a long map; run the stretches of a whole mix side by side. The last draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
+The first line checks the commands and the clock of `host.tscn`, without a window; `GODOT` is the path of Godot itself, not of its console version. The second flies through five maps and fails on a jump, a sudden turn, a dip under the sheet or under the rings of Saturn, a world or a rock too close, or worlds out of order; `made`, `song` or `film` after `--` rides only those. The third counts how much of the picture a hit in the sound changes. After `--` it takes a song folder, the hit to start from and how many to step over. `mix FOLDER FROM TO` rides one stretch of a long map; run the stretches of a whole mix side by side. The last draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
 
 ## Parts
 
@@ -36,16 +36,16 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `song_map.gd` | Reads a map. Every canvas gets the same one. |
 | `main.gd` | A stand that plays a song and shows a canvas. It is not the player. |
 | `host.gd` | Shows a canvas inside the player's window and follows the player's clock |
-| `space_time/ride.gd` | The default score: speed, the wells we whip round, the jumps between them, the great wells and the string, worked out from any map |
-| `space_time/tricks.gd` | What each maneuver does to the view, from takeoff to landing. There is no rider or vehicle in the picture. |
+| `space_time/flight.gd` | The flight, worked out from any map: the wells, the way through them, when we leave one and land in the next on the beat, the speed, and the rolls and loops in the air |
 | `space_time/solar.gd` | The solar system: its measurements, and where in the song each planet is passed |
-| `space_time/planet.gdshader`, `ring.gdshader`, `comet.gdshader`, `belts.gdshader` | How the planets, their rings, the comets and the Van Allen belts are drawn. `sky.gdshader` draws the Sun and the Milky Way, `stars.gdshader` the stars. |
-| `space_time/surface.gdshader`, `saturn_rings.gdshader`, `surfaces/` | Jupiter, Saturn, the Earth, the Moon and Mars as they look, from pictures. The other worlds are drawn in lines. |
-| `space_time/land.gd`, `sheet.gdshader` | The shape of the sheet. Both hold the same sums; change them together. `string.gdshader` repeats those of the Sun's well. |
+| `space_time/world.gdshader`, `air.gdshader`, `surfaces/` | The worlds as they look, from pictures, with relief, the light of the Sun and air where there is some |
+| `space_time/ring.gdshader`, `saturn_rings.gdshader`, `belts.gdshader`, `comet.gdshader`, `rock.gdshader`, `dust.gdshader` | Rings, the Van Allen belts, comets, rocks, and the dust that shows our speed. `sky.gdshader` draws the Sun and the Milky Way, `stars.gdshader` the stars. |
+| `space_time/lights.gdshaderinc`, `noise.gdshaderinc` | The squares of light, for the sheet and for the rings of Saturn; noise for rocks and ground |
+| `space_time/land.gd`, `sheet.gdshader` | The shape of the sheet. Both hold the same sums; change them together. |
 | `space_time/space_time.gd` | Builds the place once, then draws any moment |
 | `tools/make_test_song.py` | Makes the test song and its exact map |
-| `tools/make_coast.py` | Makes `space_time/coast.png`, the coasts of the Earth, from Natural Earth |
-| `tools/make_surfaces.py` | Makes the pictures in `space_time/surfaces` from the originals in `third_party/planets` |
+| `tools/make_surfaces.py`, `tools/make_maps.py` | Make the pictures in `space_time/surfaces` from the originals in `third_party/planets` |
+| `tools/add_sound.py` | Adds the sound of `song.wav` to `map.json`: how loud each of 16 bands is, 60 times a second. The squares of light show it. |
 | `tools/make_sky.gd` | Makes `space_time/sky` from the star list and the Milky Way in `third_party/stars` |
 | `tools/licenses.gd` | Writes the licences of Godot and its parts for the installer |
 | `tools/map_from_film.py` | Makes a song folder from the events recorded for the Xanadu film in `D:\rush-mix-viz`. It only reads that folder, and copies no lyrics. |
@@ -63,47 +63,55 @@ The ride goes from Eris in to the Sun, once in every song, past Neptune, Uranus,
 
 | What | True | Changed so that it can be seen |
 | --- | --- | --- |
-| Distance from the Sun | The order; the spacing follows the logarithm | Stretched between so that a planet fits a great well, and moved up to 8 s to where a section begins |
-| Size | The order | About the square root |
-| Shape of a well | A round floor inside, 1/r outside, as the potential of a ball has | Led to nothing at 7 radii, so that the wells do not add up to one great hollow |
-| The Sun's well | It lies under everything and grows steeper on the way in: about 3% at the start, 20 to 30% at the end, with a pit under the Sun | The true one would hide every planet, so its slope is chosen |
-| Depth of a well | From the speed needed to escape the body | The logarithm, so that small bodies make a dip at all |
-| Where bodies stand | The order of the planets | A small body or a moon is put into the well we are about to circle, and its size is made to fit. Wells of our own have no body in them. |
-| Orbits | Direction, and faster nearer the Sun, for planets, asteroids and the outer belt alike | Speed on the sheet |
-| Moons | Order, and their periods against each other | The innermost goes round in 45 s |
+| Distance from the Sun | The order in which we first meet the planets; the spacing follows the logarithm | Stretched between, and moved so that each planet is met on a beat |
+| Size | Roughly the order | A world is no larger than leaves our way clear, so some large ones are smaller here than their order says |
+| Shape of a well | A round floor inside, 1/r outside, as the potential of a ball has | Led to nothing at 4.5 radii, so that the wells do not add up to one great hollow |
+| The Sun's well | It lies under everything and grows steeper on the way in | The true one would hide every planet, so its slope is chosen: 3 units down for every 100 in, and more towards the end |
+| Depth of a well | | Every well is as deep as it is wide, so that its wall throws us. How wide it is follows from the music. |
+| Where bodies stand | The order in which we first meet them | Each stands in a well we circle, and its size is made to fit. Wells of our own have no body in them. |
+| Orbits | | Worlds stand still in their wells while we are among them |
+| Moons | Each near its own planet in the song | Each stands in a well of its own |
 | Turning | Periods against each other, tilt, direction | An Earth day is 70 s |
 | Rings | Their distances in radii of the planet, and the gaps in Saturn's | Brightness |
 | Stars, Milky Way | Place, order of brightness and color of the 9,096 stars the naked eye sees | A little brighter. We always look the way the Sun stands from the Earth on 24 December, towards the middle of the Milky Way. |
-| Belts | Where the asteroids and the outer belt lie. Loose rocks are drawn only there. | How many |
-| Comets | They are faster than what goes round, their tails point away from the Sun, and one that overtakes us close by pulls us along | Real ones have tails only inside about 6 au. These carry the music, so they have them everywhere. How near they come, and how much they pull. |
+| Belts | Where the asteroids and the outer belt lie. Rocks are thickest there. | How many, and a few everywhere |
+| Comets | They are faster than we are, and their tails point away from the Sun | Real ones have tails only inside about 6 au. How near they come. |
 | Van Allen belts | Two shells along the lines of the Earth's field, reaching 2.0 and 4.8 radii, tilted 9.4 degrees; protons drift west and electrons east | How fast, and that they can be seen at all |
 
-**The sky holds only what is there** (Ian, 2026-12-24): the charted stars, the Milky Way, the Sun with its corona, and the planets. No colored haze. The light of the music stays on the sheet and on bodies that pass over it.
+**The sky holds only what is there** (Ian, 2026-12-24): the charted stars, the Milky Way, the Sun with its corona, and the planets. No colored haze. The light of the music stays on the sheet and on the rings of Saturn.
+
+### What is not photographed
+
+Nothing on a world is painted, but these pictures are not all of that world:
+
+- **Filled in.** No spacecraft has seen all of these. The share that was photographed: Io 99%, Pluto 78%, Miranda 36%, Umbriel 34%, Oberon 32%, Ariel 31%, Titania 29%, Triton 22%. The rest is other ground of the same world, turned round.
+- **Borrowed.** There is no map of Eris, Makemake or Haumea; they wear those of Rhea, Callisto and Tethys, in their own tint. Vesta wears that of Phobos.
+- **Light.** The Sun lights every world, but part of the light comes from our side, so that we do not pass a black disc: 35% of the way for the Earth, 75% for the others.
 
 The planets do not stand where they are today: each is passed as the ride crosses its orbit. The numbers are from JPL Solar System Dynamics (ssd.jpl.nasa.gov).
 
 ## A map with a route
 
-A map may hold `route`, for a journey through a whole mix; `ride.gd` describes it at the top. Then the song has a place for every stop: wells circled one way or the other, moons with wells of their own, the rings of Saturn as a rail, rocks to step on, a stretch thrown clear, and a swing round the Sun and out past every planet. `mix/make_map.py` writes one for the Beastie Boys mix.
+A map may hold `route`, for a journey through a whole mix; `flight.gd` describes it at the top. Then the song has a place for every stop: moons with wells of their own, the rings of Saturn to fly over, a stretch thrown clear, and a swing round the Sun and out past every planet. `mix/make_map.py` writes one for the Beastie Boys mix.
+
+## The flight
+
+- It is a ship on a joyride, not pictured. Gravity does the work: we fall into a well, swing round and are thrown off its far wall, and the pull there sets how high we go.
+- It uses the solar system like an empty pool. We come back to a world up to three times, across it another way each time, and then go on.
+- The landing is on the first beat of a measure, and the arc and the speed are worked out backwards from it: 134 of 136 in the mix. The other two are the one that opens Pass The Mic and the plunge to the Sun, whose lowest point is on the beat instead.
+- In the air the ship rolls, corkscrews, loops and tumbles. The turning starts and stops softly and is done before we land.
 
 ## How Space-time answers a song
 
 | In the map | In the picture |
 | --- | --- |
-| Section | A color of its own, seen ahead before it is reached. A held speed. |
-| Note | A comet crosses over the sheet ahead: left to right and low to high by pitch, colored by instrument, and gone before it reaches us. The lines under it shine. |
-| A stronger section, or a landing between them | A large comet overtakes us close by and its pull takes us along: up to 1.5 times as fast, spent in several seconds. They are at least 30 s apart. |
-| Kick | Large panels of the sheet light up in a ring that runs outward from under us |
-| Snare | Panels strewn all over light up and are gone |
-| Crash | A wide front crosses the sheet and leaves panels glowing |
-| Note, on the sheet | One level all round the walls of the wells lights up: low notes at the bottom, high ones at the rim |
-| Drums | Also lines across the way, passed on the beat |
-| Fill | The smallest panels, here and there, each hit in a color of its own; and short lines stepping one way across |
-| Measures | They time the ride: down into a well, round it, off its rim, a maneuver in the air, and down beside the next well on a first beat. One round takes 14 to 19 s, a jump up to 5.4 s. We circle one way for a whole section and the other way in the next. Now and then we ride along the edge of a well instead of on its wall. |
-| Big moment | A ring of light closes in for 1.15 s, and a jump lands on it if one can. The last of the strongest gets a double turn with a flip. |
-| How loud a part is | Which maneuvers come: McTwists, tweaks, flips, corks and barrel rolls in the loud parts; long airs, handplants and half turns in the calm ones. None comes twice running. |
-| A calm stretch without words, in the middle | Tricks inside a great well: round on its wall, out over the rim and back in, about the planet that lies nearest: Jupiter in the test song, Jupiter and then Earth in Xanadu. A long song may have two. |
-| A busy stretch without words, in the second half, a solo above all | A grind along a cosmic string that shakes with each note |
-| Voice | The planets brighten, and panels that stay the same all through swell |
-| Kick, snare, low notes, high notes, voice | Every small body, moon and stud on the sheet listens to one of these and lights up for it alone. So do pieces of the rings of Saturn. |
-| How far through the song | How close the Sun is |
+| Sound | Squares of light on the sheet, in 16 lanes: bass in the middle, high notes at the edges, left and right as in the recording. They come towards us out of the distance, faint at first and brighter as they come, and light up fully a little before us at the moment they are heard. Right under us they are gone, so that they do not flash by. |
+| Section | A color of its own |
+| Kick | The view widens by about a degree for a moment |
+| Measures | They time the flight: into a well, round it, off its wall, and down in the next one on a first beat |
+| A landing | A ripple runs outward over the sheet |
+| How loud a part is | How fast the ship turns in the air |
+| A stronger section | A comet overtakes us during a flight |
+| How far through the song | How close the Sun is, and how fast we are |
+
+A map without `sound` gets rows made from its drums and notes.

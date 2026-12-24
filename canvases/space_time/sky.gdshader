@@ -7,16 +7,8 @@ uniform float time = 0.0;
 uniform sampler2D milky_way : source_color, filter_linear, repeat_enable;
 uniform mat3 to_equator;           // From the directions here to those of the map.
 
-float hash(vec3 p) {
-	uvec3 v = uvec3(ivec3(floor(p * 10.0 + 0.5)) + 4096) * uvec3(1664525u, 22695477u, 1103515245u) + 1013904223u;
-	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z;
-	return float(v.x >> 8u) / 16777216.0;
-}
-float noise(vec3 p) {
-	vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-			mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
+#include "noise.gdshaderinc"
+uniform sampler2D sun_map : source_color, filter_linear, repeat_enable;
 void sky() {
 	vec3 d = EYEDIR;
 	// The Milky Way, from a map in which right ascension grows to the left. stars.gdshader draws the stars.
@@ -34,19 +26,20 @@ void sky() {
 		if (disc > 0.0) {
 			vec3 n = vec3(q, sqrt(max(0.0, 1.0 - r * r)));
 			n = vec3(n.x, n.y * 0.992 - n.z * 0.125, n.z * 0.992 + n.y * 0.125);
-			float turn = atan(n.x, n.z) + time * 0.01, lat = asin(clamp(n.y, -1.0, 1.0)), show = smoothstep(0.02, 0.05, sun_size);
-			float mesh = max(smoothstep(0.06, 0.02, abs(fract(turn * 3.8197) - 0.5)), smoothstep(0.06, 0.02, abs(fract(lat * 3.8197) - 0.5)));
-			float grain = noise(vec3(turn * 9.0, lat * 9.0, time * 0.08)) * 0.6 + noise(vec3(turn * 21.0, lat * 21.0, time * 0.15)) * 0.4;
-			float spots = smoothstep(0.80, 0.86, noise(vec3(turn * 9.0, lat * 12.0, 4.0))) * smoothstep(0.62, 0.45, abs(lat));
-			vec3 face = mix(vec3(1.0, 0.45, 0.10), vec3(1.0, 0.86, 0.52), 0.35 + 0.65 * sqrt(max(0.0, 1.0 - r * r)));
-			face *= mix(1.0, 0.62 + 0.5 * grain + mesh * 0.35, show) * (1.0 - 0.45 * spots * show);
+			float turn = atan(n.x, n.z) + time * 0.004, lat = asin(clamp(n.y, -1.0, 1.0)), show = smoothstep(0.02, 0.05, sun_size);
+			vec3 map = textureLod(sun_map, vec2(turn / TAU, 0.5 - lat / PI), 0.0).rgb;
+			float fine = smoothstep(0.05, 0.4, sun_size);
+			float grain = noise(vec3(turn * 60.0, lat * 60.0, time * 0.4)) * 0.6 + noise(vec3(turn * 170.0, lat * 170.0, time * 0.9)) * 0.4;
+			float mu = sqrt(max(0.0, 1.0 - r * r));                       // It is darker and redder towards its edge.
+			vec3 face = mix(vec3(1.9, 1.25, 0.55), pow(map, vec3(0.9)) * vec3(2.6, 2.3, 2.0) * (1.0 + (grain - 0.5) * 0.6 * fine), show);
+			face *= mix(vec3(0.55, 0.36, 0.22), vec3(1.0), mu);
 			c = mix(c, mix(c, face * 1.15, sun_level), disc);
 		}
 		float faint = 0.55 * exp(-(r - 1.0) * mix(1.1, 2.8, smoothstep(0.006, 0.08, sun_size)));      // The corona, and no more than that.
 		faint *= smoothstep(0.0, 0.45, dot(d, s));
 		if (r > 1.0 - px && faint > 0.0015) {        // Too faint to be seen further out.
 			vec2 way = q / max(r, 1e-4);
-			float rays = 0.55 + 0.9 * noise(vec3(way * 3.5, time * 0.05)) * noise(vec3(way * 9.0, time * 0.08 + r * 0.05));
+			float rays = 0.55 + 0.9 * noise(vec3(way * 3.5, time * 0.05) + 9.0) * noise(vec3(way * 9.0, time * 0.08 + r * 0.05) + 9.0);
 			float halo = (faint - 0.0015) * rays;
 			c += vec3(1.0, 0.62, 0.26) * halo * (1.0 - disc) * sun_level;
 		}

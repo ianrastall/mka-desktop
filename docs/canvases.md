@@ -7,7 +7,7 @@ Ian chose Space-time to be built first, on 2026-12-23. It runs in Godot: see `ca
 | | Canvas | The way through it | Different because |
 | --- | --- | --- | --- |
 | 1 | Tube City | Forward, inside | Exists already |
-| 2 | Space-time | Over a surface, and off it | There is weight, and there are tricks |
+| 2 | Space-time | Over a surface, and off it | There is weight, and there is flight |
 | 3 | Clouds | Through, then above | It has an inside and an outside |
 | 4 | Helix | Down | The only one that falls |
 | 5 | Lattice | Straight on, with no floor | Rooms light up, not surfaces |
@@ -20,7 +20,7 @@ Ian chose Space-time to be built first, on 2026-12-23. It runs in Godot: see `ca
 
 | | Guitar and other notes | Drums | Section change | Big moment | Voice | Quiet |
 | --- | --- | --- | --- | --- | --- | --- |
-| Space-time | A patch of the sheet lights ahead | Lines across the sheet, passed on the beat | Color of the sheet, speed | A trick that takes off a measure early and lands on it | The planets brighten | A long glide |
+| Space-time | Squares of light come towards us, a lane for each pitch | The same, bass in the middle | Color of the sheet | Rolls and loops in the air, and a landing on the beat | The same squares | Long, slow turns |
 | Clouds | Lightning inside a cloud ahead | Smaller clouds light, left and right | Height: below, inside, above | Out of the top into open sky, or one slow roll | Light falls through, then the sun | Low, between dark clouds |
 | Helix | Steps light further down | Single steps light on both strands | From the stair to the middle | Light climbs the whole spiral to us | The pole in the middle | Walking down |
 | Lattice | One room lights | A row below for the kick, two columns for the snare | Color, speed | Light closes in from every side | A block of rooms far ahead | Dim scaffold |
@@ -39,7 +39,7 @@ They use one map with beats, drums, notes, voice, sections and big moments. No c
 - Outside big moments, no more than about a quarter of the picture changes brightness at once. This was measured on frames 1/15 s apart.
 - The quiet part is dark, and the loud part bursts.
 
-The skateboard and the nose of the jet are there because the idea is a point of view. There is no rider, pilot or story.
+The nose of the jet is there because the idea is a point of view. There is no rider, pilot or story.
 
 ## Not settled
 
