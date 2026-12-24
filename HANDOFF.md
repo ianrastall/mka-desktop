@@ -6,11 +6,12 @@
 
 Space-time runs in Godot 4.8, in `canvases/`, whose `README.md` says how to run and test it. It plays a whole made-up song of 160 s. `Space-time.mp4` in this folder is that song filmed, and Git ignores it.
 
-- It has not met a real song. That needs a map made by MKA Studio.
+- It also rides the whole of Xanadu (10:40), from the events recorded for the second Rush film. `canvases/tools/map_from_film.py` makes that song folder in `build/xanadu`; the sound and the map stay out of Git. `Space-time Xanadu.mp4` in this folder is the ride filmed. Maps made by MKA Studio are still to come.
+- The Xanadu map holds 2,308 notes, 1,512 drum hits and 45 big moments, and 94% of the 708 clear events that a separate listener found from 1:52 on.
 - It runs in a window of its own. Showing it inside the player is not tested (open question 1 in the vision).
-- Of 101 notes measured, 97 change the picture. The other four are guitar notes, at least two of them during a spin, when the view is turned away.
-- Outside big moments and tricks, 0.15% of frames change the brightness of more than a quarter of the picture at once. The most is 31%, at 140.6 s.
-- The loud parts are no brighter on average than the verses. They differ by speed, color and the size of the notes. Ian's rule is that a song bursts into light, so this may need more.
+- Of 330 Xanadu notes measured, 314 change the picture. Most of the rest fall in a trick, when the view is turned away.
+- In Xanadu, outside big moments and tricks, 0.4% of frames change the brightness of more than a quarter of the picture. The three strongest were looked at: they are notes landing and lines passing, not flashes.
+- In Xanadu the solo and the choruses are the brightest parts and the opening the darkest. The quiet parts in the wells are still about as light as the verses.
 
 ### Performance
 
@@ -20,6 +21,15 @@ GeForce GTX 1660 Ti, the Godot 4.8 editor program, the whole test song run throu
 | --- | --- | --- | --- | --- |
 | 1920 × 1080 | 2.96 ms | 3.33 ms | 2.49 ms | 0.27 ms |
 | 3840 × 2119 | 8.42 ms | 9.52 ms | 7.80 ms | 0.28 ms |
+
+Xanadu run through in 20 s, same day:
+
+| Size | Frame, middle | 99% under | Longest | Script |
+| --- | --- | --- | --- | --- |
+| 1920 × 1080 | 3.03 ms | 3.70 ms | 4.25 ms | 0.40 ms |
+| 3840 × 2119 | 8.80 ms | 10.40 ms | 11.78 ms | 0.38 ms |
+
+Getting Xanadu ready takes about 1.3 s.
 
 ## Kept
 

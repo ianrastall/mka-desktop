@@ -34,12 +34,21 @@ func measure_before(t: float) -> float:
 
 func choose_bowl() -> void:
 	# A calmer stretch in the middle of the song, without words, is ridden round the inside of a great well.
+	# A long song may have two, well apart.
+	for i in 2:
+		choose_one_bowl()
+	bowls.sort_custom(func(a, b): return a.from < b.from)
+
+
+func choose_one_bowl() -> void:
 	var best := {}
 	for i in range(1, map.sections.size() - 1):
 		var s := map.sections[i]
 		var long: float = s.end - s.start
 		var place: float = (s.start + s.end) / 2 / map.length
 		if s.voice or long < 8 or place < 0.3 or place > 0.85 or s.level > 0.75:
+			continue
+		if bowls.any(func(w): return s.start < w.to + 60 and s.end > w.from - 60):
 			continue
 		var worth: float = minf(long, 24) * (1.2 - s.level)
 		if best.is_empty() or worth > best.worth:
@@ -54,11 +63,11 @@ func choose_rail() -> void:
 	for i in range(1, map.sections.size() - 1):
 		var s := map.sections[i]
 		var long: float = s.end - s.start
-		if s.voice or long < 6 or s.start < map.length * 0.4 or (bowls and bowls[0].section == i):
+		if s.voice or long < 6 or s.start < map.length * 0.4 or bowls.any(func(w): return w.section == i):
 			continue
 		var many := 0.0
 		for k in range(SongMap.first(map.notes, s.start), SongMap.first(map.notes, s.end)):
-			many += map.notes[k].strength
+			many += map.notes[k].strength * (2.5 if map.notes[k].instrument == "lead" else 1.0)   # A solo above all.
 		var worth: float = many / long * s.level
 		if worth > 0.8 and (best.is_empty() or worth > best.worth):
 			best = {worth = worth, from = s.start, to = minf(s.end, s.start + 40)}
@@ -74,7 +83,7 @@ func choose_tricks() -> void:
 			greatest = b
 	var used := 0
 	var free := 0.0
-	for b in map.big:
+	for b in worth_a_trick(greatest):
 		var land: float = b.time
 		var great: bool = b == greatest
 		var onto_rail := rails.any(func(r): return absf(r.from - land) < 1)
@@ -107,6 +116,22 @@ func choose_tricks() -> void:
 		if not tricks.any(func(k): return k.from < r.to + 1.1 and k.to > r.to):
 			tricks.append({from = r.to, to = r.to + 1.1, kind = "hop", height = 2.5})
 	tricks.sort_custom(func(a, b): return a.from < b.from)
+
+
+## The big moments that get a trick: the strongest first, and never two close together, so that
+## a row of great chords is ridden and not tumbled through.
+func worth_a_trick(greatest: Dictionary) -> Array[Dictionary]:
+	const APART := 6.0
+	var enters := func(b): return bowls.any(func(w): return absf(w.from - b.time) < 1) or rails.any(func(r): return absf(r.from - b.time) < 1)
+	var order := map.big.filter(func(b): return b.strength >= 0.5 or b == greatest)
+	var rank := func(b): return b.strength + (2.0 if b == greatest else 0.0) + (1.0 if enters.call(b) else 0.0)
+	order.sort_custom(func(a, b): return a.time < b.time if is_equal_approx(rank.call(a), rank.call(b)) else rank.call(a) > rank.call(b))
+	var chosen: Array[Dictionary] = []
+	for b in order:
+		if not chosen.any(func(c): return absf(c.time - b.time) < APART):
+			chosen.append(b)
+	chosen.sort_custom(func(a, b): return a.time < b.time)
+	return chosen
 
 
 ## A speed is held through a section. It is reached as the section begins.

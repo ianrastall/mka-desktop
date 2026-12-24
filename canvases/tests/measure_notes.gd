@@ -1,5 +1,6 @@
 extends SceneTree
 ## godot --path canvases --resolution 640x360 -s res://tests/measure_notes.gd
+## After --, a song folder, which note to start from and how many to skip: -- FOLDER 3 5
 ## Shows moments just after a note with that note and without it, and counts what it changed.
 
 
@@ -16,12 +17,14 @@ func picture() -> PackedByteArray:
 
 
 func run() -> void:
-	var map := SongMap.read(ProjectSettings.globalize_path("res://../build/test-song/map.json"))
+	var args := OS.get_cmdline_user_args()
+	var folder: String = args[0] if args.size() else ProjectSettings.globalize_path("res://../build/test-song")
+	var map := SongMap.read(folder.path_join("map.json"))
 	var canvas: Node3D = preload("res://space_time/space_time.gd").new()
 	root.add_child(canvas)
 	canvas.prepare(map)
 	var parts := {}
-	for i in range(3, map.notes.size(), 5):
+	for i in range(int(args[1]) if args.size() > 1 else 3, map.notes.size(), int(args[2]) if args.size() > 2 else 5):
 		var n := map.notes[i]
 		canvas.without = -1
 		canvas.show_at(n.time + 0.06)

@@ -12,11 +12,12 @@ func _init() -> void:
 	material.shader = preload("res://space_time/wire.gdshader")
 	add_child(deck(0.0))
 	add_child(deck(-0.05))
-	var bright := StandardMaterial3D.new()
-	bright.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bright.albedo_color = Color(0.95, 0.72, 0.4)
-	var dark := bright.duplicate()
-	dark.albedo_color = Color(0.22, 0.16, 0.09)
+	var bright := ShaderMaterial.new()
+	bright.shader = material.shader
+	bright.set_shader_parameter("plain", Vector4(0.89, 0.48, 0.13, 1))
+	var dark := ShaderMaterial.new()
+	dark.shader = material.shader
+	dark.set_shader_parameter("plain", Vector4(0.04, 0.022, 0.009, 1))
 	for end: float in [-0.85, 0.85]:
 		var axle := MeshInstance3D.new()
 		var box := BoxMesh.new()

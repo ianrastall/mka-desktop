@@ -4,6 +4,8 @@ extends SceneTree
 
 const Canvas := preload("res://space_time/space_time.gd")
 var failed := 0
+var rides := 0
+var finished := 0       # A script error ends a ride early without a failure of its own.
 
 
 func _initialize() -> void:
@@ -16,10 +18,14 @@ func run() -> void:
 		print("The test song is not made yet; only the made-up maps are tested.")
 	else:
 		ride_through("test song", song, true)
+	var film := SongMap.read(ProjectSettings.globalize_path("res://../build/xanadu/map.json"))
+	if not film.error:
+		ride_through("Xanadu", film, true)
 	ride_through("only a length", SongMap.from({length = 20}), false)
 	ride_through("crowded", SongMap.from(crowded()), false)
 	ride_through("sevens", SongMap.from(sevens()), false)
 	expect(SongMap.from({}).error != "", "a map without a length is refused")
+	expect(rides > 0 and finished == rides, "every ride reaches its end")
 	print("FAILED: %d" % failed if failed else "All passed")
 	quit(1 if failed else 0)
 
@@ -54,6 +60,7 @@ func expect(what: bool, name: String) -> void:
 
 
 func ride_through(name: String, map: SongMap, detail: bool) -> void:
+	rides += 1
 	var canvas := Canvas.new()
 	root.add_child(canvas)
 	var began := Time.get_ticks_msec()
@@ -95,6 +102,7 @@ func ride_through(name: String, map: SongMap, detail: bool) -> void:
 		canvas.show_at(130.0)
 		canvas.show_at(50.0)
 		expect(once.is_equal_approx(canvas.camera.transform), "a moment looks the same however it is reached")
+	finished += 1
 	expect(fine, "every position is a number")
 	expect(turn[0] < 9, "no sudden turn")
 	expect(jerk[0] < 0.25, "no sudden change of speed")

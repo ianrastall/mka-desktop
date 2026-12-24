@@ -19,9 +19,10 @@ Space pauses, the left and right arrows move five seconds, F fills the screen an
 ```powershell
 godot --headless --path canvases -s res://tests/test_space_time.gd
 godot --path canvases --resolution 640x360 -s res://tests/measure_notes.gd
+godot --path canvases --disable-vsync --resolution 512x288 -s res://tests/measure_flashes.gd -- D:/titania/mka-desktop/build/xanadu 0 160
 ```
 
-The first rides four maps and fails on a jump, a sudden turn or a dip under the sheet. The second counts how much of the picture each note changes.
+The first rides four maps and fails on a jump, a sudden turn or a dip under the sheet. The second counts how much of the picture each note changes. After `--` it takes a song folder, the note to start from and how many to step over. The third draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
 
 ## Parts
 
@@ -33,6 +34,7 @@ The first rides four maps and fails on a jump, a sudden turn or a dip under the 
 | `space_time/land.gd`, `sheet.gdshader` | The shape of the sheet. Both hold the same sums; change them together. |
 | `space_time/space_time.gd` | Builds the place once, then draws any moment |
 | `tools/make_test_song.py` | Makes the test song and its exact map |
+| `tools/map_from_film.py` | Makes a song folder from the events recorded for the Xanadu film in `D:\rush-mix-viz`. It only reads that folder, and copies no lyrics. |
 
 ## What a canvas promises
 
@@ -49,7 +51,7 @@ The first rides four maps and fails on a jump, a sudden turn or a dip under the 
 | Note | A block of light rises ahead, left to right by pitch, and its squares of the sheet light |
 | Kick, snare, crash | Lines across the way, passed on the beat |
 | Fill | Short lines stepping one way across |
-| Big moment | A ring of light closes in for 1.15 s, and a trick lands on it: flip, spin, backflip, roll. The last of the strongest gets a double spin, high up. |
-| A calm stretch without words, in the middle | Circles inside a great well, round a black hole |
-| A busy stretch without words, in the second half | A grind along a cosmic string that shakes with each note |
+| Big moment | A ring of light closes in for 1.15 s, and a trick lands on it: flip, spin, backflip, roll. Tricks are at least 6 s apart, the strongest moments first. The last of the strongest gets a double spin, high up. |
+| A calm stretch without words, in the middle | Circles inside a great well, round a black hole. A long song may have two. |
+| A busy stretch without words, in the second half, a solo above all | A grind along a cosmic string that shakes with each note |
 | Voice | The worlds in the wells brighten |

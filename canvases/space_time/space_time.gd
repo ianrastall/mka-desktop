@@ -107,6 +107,7 @@ func shape_land() -> void:
 
 func place_notes() -> void:
 	var run := 0
+	var looked := 0.0
 	for i in map.drums.size():
 		var fill: bool = map.drums[i].kind == "fill"
 		var goes_on: bool = fill and i > 0 and map.drums[i - 1].kind == "fill" and map.drums[i].time - map.drums[i - 1].time < 0.6
@@ -115,10 +116,34 @@ func place_notes() -> void:
 	for i in map.notes.size():
 		var n := map.notes[i]
 		var h := fposmod(sin(i * 127.1) * 43758.5, 1.0)
-		var t := ride.time_at(ride.distance(n.time) + maxf(16, ride.pace(ride.held(n.time, func(s): return s.level))) * (1.0 + 0.9 * h))
+		var here := ride.distance(n.time)
+		var level: float = ride.held(n.time, func(s): return s.level)
+		var far := here + maxf(16, ride.pace(level)) * (1.0 + 0.9 * h)
+		for k in ride.tricks:          # Not behind a ramp still to be climbed, but on top of it.
+			var lip := ride.distance(k.from)
+			if k.kind != "hop" and k.kind != "drop" and lip > here + 14 and lip < far + 3:
+				far = lip - 0.5
+		var t := ride.time_at(far)
 		var wide := 13.0 if ride.in_bowl(t) else 40.0
 		var p: Vector2 = ride.place(t) + right_of(ride.heading_at(t)) * (n.pitch - 0.5) * wide
-		note_place.append(Vector3(floorf(p.x / CELL), floorf(p.y / CELL), 2 if n.instrument != "synth" and n.strength > 0.65 else 1))
+		if i == 0 or absf(p.y - looked) > 25:
+			looked = p.y
+			land.near = PackedVector4Array(land.wells.filter(func(o): return Vector2(o.x - p.x, o.y - p.y).length() < 150))
+		if not ride.in_bowl(t):        # Not down in a well, but on the nearest higher ground.
+			var best := -INF
+			var from := p
+			for step: float in [0.0, 3.2, -3.2, 6.4, -6.4, 9.6, -9.6]:
+				var spot: Vector2 = from + right_of(ride.heading_at(t)) * step
+				var y := land.height(spot)
+				if y > best + 0.8:
+					best = y
+					p = spot
+				if best > -1.8:
+					break
+		var size := 2 if n.instrument != "synth" and n.strength > 0.65 else 1
+		if level > 0.6 and (n.instrument == "lead" or size == 1):
+			size += 1                  # Further ahead at speed, so larger; a solo's notes largest of all.
+		note_place.append(Vector3(floorf(p.x / CELL), floorf(p.y / CELL), size))
 		var c: Color
 		match n.instrument:
 			"synth": c = Color(0.35, 0.55, 1.0).lerp(Color(0.3, 1.0, 0.85), n.pitch)
@@ -439,26 +464,32 @@ func show_zones(t: float) -> void:
 		colors.append(Vector4(z.color.x, z.color.y, z.color.z, z.brightness))
 	sheet_look.set_shader_parameter("zone_from", from)
 	sheet_look.set_shader_parameter("zone_colors", colors)
-	for b in ride.bowls:
+	for b in ride.bowls:          # The well being ridden, or the next one.
+		if t > b.to + 8 and b != ride.bowls[-1]:
+			continue
 		var z := zones[b.section]
 		sheet_look.set_shader_parameter("bowl_color", Vector4(z.color.x, z.color.y, z.color.z, maxf(0.75, z.brightness)))
+		break
 
 
 func show_notes(t: float, bright: float, dim: float) -> void:
 	var places := PackedVector4Array()
 	var colors := PackedVector3Array()
 	var plucks := PackedVector4Array()
+	var eye_at := ride.place(t)
 	var railed := strings.any(func(s): return t > s.from - 0.1 and t < s.to + 1)
 	var i := SongMap.first(map.notes, t + 0.0001) - 1
 	while i >= 0 and t - map.notes[i].time < 2.4 and places.size() < LIGHTS:
 		var n := map.notes[i]
 		var age: float = t - n.time
 		var k: float = minf(1, age / 0.03) * exp(-age / (0.32 + minf(n.length, 1.5) * 0.35)) * n.strength * lerpf(bright, dim, 0.6)
+		var at := note_place[i]
+		var place := Vector2(at.x + 0.5, at.y + 0.5) * CELL
+		var room := at.z * 2.2           # Gone before it reaches us, so that it never fills the picture.
+		k *= smoothstep(room + 2.0, room + 10.0, place.distance_to(eye_at))
 		if k > 0.02 and i != without:
-			var at := note_place[i]
-			var place := Vector2(at.x + 0.5, at.y + 0.5) * CELL
 			var wide := (at.z * 2 - 1) * CELL * 0.98
-			var tall := (8.0 if at.z > 1 else 5.0) * k
+			var tall: float = [5.0, 5.0, 8.0, 11.0][int(at.z)] * k
 			columns.set_instance_transform(places.size(), Transform3D(Basis.from_scale(Vector3(wide, tall, wide)), Vector3(place.x, land.height(place) + tall / 2, place.y)))
 			columns.set_instance_color(places.size(), Color(note_color[i].x, note_color[i].y, note_color[i].z, minf(1, k * 1.5)))
 			places.append(Vector4(at.x, at.y, at.z, k * 1.9))
