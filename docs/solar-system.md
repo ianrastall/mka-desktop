@@ -1,6 +1,6 @@
 # The solar system, for the next video and the player
 
-**Music, decided by Ian on 2026-12-24:** the Beastie Boys mix, which Ian has already made and is willing to redo. It takes the place of the Metallica Mix, which is shelved. Ian will give the tracklist.
+**Music, decided by Ian on 2026-12-24:** the Beastie Boys mix, which Ian has already made and is willing to redo. It takes the place of the Metallica Mix, which is shelved. The songs and the route are under "The journey".
 
 **Built:** steps 1 and 2 of the order of work, in the canvas. Neither is in the installed player yet.
 
@@ -13,11 +13,49 @@ Done since:
 - The real sky: the 9,096 stars of the Yale catalogue and NASA's Milky Way. Orion, the Big Dipper, the Southern Cross and Cassiopeia were looked at and are right.
 - The Van Allen belts stand round the Earth. They are particles held by its magnet and press nothing down.
 
+## The journey
+
+*Proposed on 2026-12-24*, except the songs and their order, which are Ian's. The mix is 41:31 long. Loudness and tempo were measured from it; a tempo in brackets is uncertain and has to be set by ear.
+
+| Start | Song | Tempo | Where we are | Why there |
+| --- | --- | ---: | --- | --- |
+| 0:00 | Three MCs and One DJ | (147) | Eris, Haumea, Makemake and the dark | Three small worlds. The first half minute is nearly silent. |
+| 2:32 | Heart Attack Man | (93) | Pluto and Charon | Pluto has a plain in the shape of a heart. Two bowls with a ridge between them. |
+| 4:47 | Finger Lickin' Good | 105.5 | Neptune and Triton | The first large well |
+| 8:25 | The Sound of Science | (129) | Uranus | The planet that lies on its side, for the song that changes shape |
+| 11:42 | No Sleep Till Brooklyn | 110.3 | Saturn | The long grind on the rings, and the jump over the gap |
+| 15:15 | Intergalactic | 114.8 | Jupiter | The loudest song at the largest planet. It ends in a slingshot, which works there because Jupiter moves. |
+| 18:47 | The Blue Nun | | Thrown clear | Half a quiet minute without wheels on the sheet |
+| 19:19 | Pass The Mic | 90.7 | The asteroid belt, Ceres and Vesta | Handed on from rock to rock |
+| 23:10 | Flute Loop | 104.4 | Mars | |
+| 25:01 | Shake Your Rump | 108.3 | The Earth and the Moon | Two bowls again, now with the Van Allen belts |
+| 28:10 | Professor Booty | 89.5 | Venus | The steadiest song, for the thickest air |
+| 32:06 | Sabrosa | (166 or 83) | Mercury | It grows quieter as the Sun fills the sky |
+| 35:26 | Shambala | (117) | The fall towards the Sun | It sinks to -29 dB at its end |
+| 38:22 | Bodhisattva Vow | 99.1 | Round the Sun and out | The song comes in 13 dB louder at once. The last 15 seconds fade among the stars. |
+
+**The finale**, after Ian's question about the slingshot round the Sun. The deepest point and the hardest push fall on 38:22. Then the whole last song carries us back out past every planet.
+
+A swing round the Sun by itself gives no speed, since everything here is measured from the Sun. A push at the bottom does: four solar radii from the center, after a fall from far away, we pass at 309 km/s, and a push of 10 km/s there leaves 79 km/s once we are out again. On a skateboard that push is a pump.
+
+The original songs are at hand, already brought to the speeds of the mix. "No Sleep Till Brooklyn" is several dB quieter than the songs on either side, which could be mended if the mix is made again.
+
+## The tricks
+
+From the first message of the research; the full report is still to come.
+
+- The landing is fixed by the beat. Takeoff place, speed and height are worked out backwards from it, so every jump is a true arc.
+- We leave the ground where it curves away faster than we can fall: over the rim of a well, or over the ridge between two bodies.
+- The board turns as a free rigid body, with the tilt of a 360 flip.
+- Speed comes from pumping through the bottom of a well.
+- *Changed:* the sum for the ring grind leaves out the added weight of leaning into the curve. With it the slide is 18.5 m, not 21.8.
+- *Changed:* one constant speed all round a planet's wall belongs to the report's flattened wells. Ours are 1/r, so nearer in is faster.
+
 ## Still missing
 
 | What | Waits for |
 | --- | --- |
-| A physical reason for every takeoff, turn and landing. Tricks now leave from flat ground. | The research on skate tricks |
+| A physical reason for every takeoff, turn and landing. Tricks now leave from flat ground. | The full research on skate tricks |
 | Real surfaces for Mercury, Venus, Uranus, Neptune, Pluto, Ceres and the large moons | Step 4 |
 | The rings of Saturn as a rail; Pluto and Charon, the Earth and the Moon as double bowls | Step 3 |
 | Real comets by name on their own paths, Jupiter's Trojans, the gaps in the asteroid belt | |
@@ -84,6 +122,6 @@ The sheet stays a grid of light, because that is what carries the music. The bod
 2. The true shape of the wells and the Sun's funnel. Ridden on Xanadu, compared with the approved ride.
 3. The rings as a rail, and the double bowls.
 4. The remaining bodies.
-5. The journey through the mix, once the songs and their order are settled.
+5. The journey through the mix, as below.
 
 *Proposed for step 5:* the planets stand where they really were on one date for each song, such as the day its album came out.
