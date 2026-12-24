@@ -7,7 +7,6 @@ extends Node3D
 
 const Ride := preload("res://space_time/ride.gd")
 const Land := preload("res://space_time/land.gd")
-const Board := preload("res://space_time/board.gd")
 const Solar := preload("res://space_time/solar.gd")
 const Tricks := preload("res://space_time/tricks.gd")
 
@@ -44,7 +43,6 @@ var rocks: Array[Node3D] = []
 var spent := 0.0             # Milliseconds of script for the last moment shown.
 
 var camera := Camera3D.new()
-var board := Board.new()
 var sheet := MeshInstance3D.new()
 var sheet_look := ShaderMaterial.new()
 var sky_look := ShaderMaterial.new()
@@ -58,6 +56,7 @@ var string_look: Array[ShaderMaterial] = []
 var strings: Array[Dictionary] = []     # from, to, y, node
 var zones: Array[Dictionary] = []       # from (z), color, brightness, start
 var note_place := PackedVector3Array()  # x, z, size
+var note_high := PackedFloat32Array()   # How high it flies if we are in the air then, or NAN: over the sheet.
 var note_color := PackedVector3Array()
 var fill_step := PackedInt32Array()
 
@@ -71,9 +70,9 @@ func prepare(song: SongMap) -> void:
 	color_sections()
 	shape_land()
 	lift_rings()
-	place_notes()
 	build()
 	aim_tricks()
+	place_notes()
 
 
 # ---------------------------------------------------------------- once for each song
@@ -108,27 +107,21 @@ func shape_land() -> void:
 	var clear := func(p: Vector2, r: float) -> bool:
 		return (ride.map.route.is_empty() or free.call(p, r)) and land.bowls.all(func(b): return Vector2(b.x, b.y).distance_to(p) > b.w * 3.0 + r * 2) and solar.bodies.all(func(b): return b.place.distance_to(p) > b.width * 2.0 + b.size * maxf(1.0, b.rings) + r * 2)
 	var last := ride.way[-1]
-	var side := 1.0
-	var d := 20.0
-	while d < last:           # Small bodies beside the way, close enough to lean into.
-		var t := ride.time_at(d)
-		var crowd := Solar.crowd(solar.au_at(t))
-		var p := ride.place(t)
-		var railed := ride.rails.any(func(r): return t > r.from - 2 and t < r.to + 2)
-		side = -side if dice.randf() < 0.6 else side
-		var r := dice.randf_range(4.0, 6.0)
-		var at := p + Vector2(side * dice.randf_range(7.0, 12.0) * (1.6 if railed else 1.0), 0)
-		if clear.call(at, r) and not ride.in_bowl(t):
-			land.add(Vector4(at.x, at.y, dice.randf_range(4, 7), r), t, solar.orbiting(at, t))
-		d += dice.randf_range(28, 48) * lerpf(1.0, 0.85, crowd) * sparse(t)
-	d = 0.0
+	for w in ride.loops:      # The wells we go round. Where no planet lies, a small body does.
+		if not w.has("body"):
+			land.add(Vector4(w.x, w.z, w.depth, w.radius), (w.from + w.to) / 2, Vector2.ZERO)
+	var d := 0.0
 	while d < last:           # Others further out.
 		var t := ride.time_at(d)
-		var p: Vector2 = ride.place(t) + Vector2(dice.randf_range(30, 125) * (1 if dice.randf() < 0.5 else -1), 0)
-		var r := dice.randf_range(4, 8)
-		if clear.call(p, r) and not ride.in_bowl(t):
-			land.add(Vector4(p.x, p.y, dice.randf_range(4, 8), r), t, solar.orbiting(p, t))
-		d += dice.randf_range(28, 46) * sparse(t)
+		var p: Vector2 = ride.place(t) + right_of(ride.heading_at(t)) * dice.randf_range(45, 130) * (1 if dice.randf() < 0.5 else -1)
+		var r := dice.randf_range(5, 9)
+		var apart := true
+		var goes: Vector2 = solar.orbiting(p, t)
+		for i in range(-48, 49):   # It goes on round the Sun meanwhile.
+			apart = apart and ride.place(t + i * 0.25).distance_to(p + goes * i * 0.25) > 24 + r * 2
+		if apart and clear.call(p, r) and not ride.in_bowl(t):
+			land.add(Vector4(p.x, p.y, dice.randf_range(5, 10), r), t, goes)
+		d += dice.randf_range(55, 90) * sparse(t)
 
 
 ## Fewer small things where we fly by them.
@@ -147,7 +140,7 @@ func set_bowls(p: Vector2, t: float) -> void:
 
 func place_notes() -> void:
 	var run := 0
-	var looked := 0.0
+	var trick := 0
 	for i in map.drums.size():
 		var fill: bool = map.drums[i].kind == "fill"
 		var goes_on: bool = fill and i > 0 and map.drums[i - 1].kind == "fill" and map.drums[i].time - map.drums[i - 1].time < 0.6
@@ -156,30 +149,30 @@ func place_notes() -> void:
 	for i in map.notes.size():
 		var n := map.notes[i]
 		var h := fposmod(sin(i * 127.1) * 43758.5, 1.0)
-		var here := ride.distance(n.time)
 		var level: float = ride.held(n.time, func(s): return s.level)
 		var pace := maxf(22, ride.pace(level))
 		if ride.map.route:
 			pace = clampf(ride.speed_at(n.time), 22, 90 if n.time > ride.sun_time else 36)
-		var far := here + pace * (1.0 + 0.9 * h)
-		var t := ride.time_at(far)
-		var wide := 13.0 if ride.in_bowl(t) else clampf((far - here) * 0.95, 16, 46)      # Inside the picture.
-		var p: Vector2 = ride.place(t) + right_of(ride.heading_at(t)) * (n.pitch - 0.5) * wide
-		if i == 0 or absf(p.y - looked) > 25:
-			looked = p.y
-			set_bowls(p, n.time)
-			land.near = PackedVector4Array((solar.wells_near(p, n.time) + land.wells_near(p, n.time)).filter(func(o): return Vector2(o.x - p.x, o.y - p.y).length() < 150))
-		if not ride.in_bowl(t):        # Not down in a well, but on the nearest higher ground.
-			var best := -INF
-			var from := p
-			for step: float in [0.0, 3.2, -3.2, 6.4, -6.4, 9.6, -9.6]:
-				var spot: Vector2 = from + right_of(ride.heading_at(t)) * step
-				var y := land.relief(spot)
-				if y > best + 0.8:
-					best = y
-					p = spot
-				if best > -1.8:
-					break
+		var far := pace * (1.0 + 0.9 * h)
+		var bends := absf(ride.heading_at(n.time + 0.25) - ride.heading_at(n.time - 0.05)) / 0.3
+		far = minf(far, maxf(18, 1.5 * ride.speed_at(n.time) / maxf(bends, 0.05)))      # Round a well, on this side of its wall.
+		var ahead := ride.heading_at(n.time + 0.4)       # Where we look then.
+		var p: Vector2 = ride.place(n.time + 0.2) + Vector2(sin(ahead), cos(ahead)) * far + right_of(ahead) * (n.pitch - 0.5) * clampf(far * 0.95, 16, 46)
+		var high := NAN
+		var seen: float = n.time + 0.15
+		while trick < ride.tricks.size() and ride.tricks[trick].to <= seen:
+			trick += 1
+		if trick < ride.tricks.size() and ride.tricks[trick].from < seen and ride.tricks[trick].height > 0:
+			# In a trick it flies through what we face just then, be it sheet or sky.
+			var k := ride.tricks[trick]
+			var u: float = (seen - k.from) / (k.to - k.from)
+			var head := ride.heading_at(seen)
+			var turns := turn_in(k, seen)
+			var view := Basis(Vector3.UP, turns.x) * Basis.looking_at(Vector3(sin(head), -0.3, cos(head))) * Basis(Vector3.RIGHT, turns.y) * Basis(Vector3.BACK, turns.z)
+			var to := view * Vector3((n.pitch - 0.5) * 1.1, (h - 0.5) * 0.4, -1) * minf(far, 45)
+			p = ride.place(seen) + Vector2(to.x, to.z)
+			high = lerpf(k.y0, k.y1, u) + k.height * 4 * u * (1 - u) + EYES + to.y
+		note_high.append(high)
 		var size := 2 if n.instrument != "synth" and n.strength > 0.65 else 1
 		if level > 0.6 and (n.instrument == "lead" or size == 1):
 			size += 1                  # Further ahead at speed, so larger; a solo's notes largest of all.
@@ -241,31 +234,15 @@ func lift_rings() -> void:
 		b.host = body
 
 
-## Every jump is a true arc from where it starts to where it lands. The landing is on the music; we leave
-## the sheet where, in the time there is, it falls away from under us the most and presses the wheels least.
+## Every jump is a true arc from where it starts to where it lands. The landing is on the music.
 func aim_tricks() -> void:
 	zero = Vector2.ZERO
 	for k in ride.tricks:
-		var long: float = k.to - k.from
-		if k.kind in ["flip", "spin", "back", "tuck", "great"] and k.height > 0 and not on_stone(k.from):
-			var best := INF
-			var from: float = k.from
-			for i in 9:
-				var t: float = k.from + i * minf(0.05, (long - 1.35) / 8) if long > 1.35 else k.from
-				settle(t)
-				var y := [ground(t - 0.12), ground(t), ground(t + 0.12)]
-				var press: float = Ride.PULL + (y[0] - 2 * y[1] + y[2]) / 0.0144
-				if press < best - 0.01:
-					best = press
-					from = t
-			k.from = from
-			long = k.to - k.from
-			k.height = Ride.PULL * long * long / 8
 		settle(k.from)
 		k.y0 = ground(k.from)
 		settle(k.to)
 		k.y1 = ground(k.to)
-		if k.kind != "float" and k.height > 0:          # Higher when a ridge lies between.
+		if k.height > 0:          # Higher when a ridge lies between.
 			var worst := 0.0
 			for i in range(2, 15):
 				var u := i / 16.0
@@ -273,10 +250,6 @@ func aim_tricks() -> void:
 				var gap: float = land.height(spot(lerpf(k.from, k.to, u))) + 0.4 - lerpf(k.y0, k.y1, u)
 				worst = maxf(worst, gap / (4 * u * (1 - u)))
 			k.height = maxf(k.height, worst)
-
-
-func on_stone(t: float) -> bool:
-	return ride.stones.any(func(s): return absf(s.time - t) < 0.2)
 
 
 ## Makes the sheet as it is at a moment, round the place where we are.
@@ -357,7 +330,6 @@ func build() -> void:
 	camera.far = 1700
 	add_child(camera)
 	camera.make_current()
-	camera.add_child(board)
 
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 11
@@ -626,7 +598,7 @@ func ring_at(b: Dictionary, t: float) -> Vector3:
 	return Solar.on_rings(b.host, out, lerpf(Solar.RAIL.x, Solar.RAIL.y, smoothstep(b.gap - 0.55, b.gap, t)))
 
 
-## The height the board rides at: the sheet, smoothed a little, or the string, a ring, or a rock.
+## The height we ride at: the sheet, smoothed a little, or the string, a ring, or a rock.
 func ground(t: float) -> float:
 	var p := spot(t)
 	var h := ride.heading_at(t)
@@ -665,13 +637,33 @@ func way_up(t: float) -> Vector2:
 
 ## The same, with the push of a jump and of a landing spread over the time that legs take.
 func height_at(t: float) -> Vector2:
-	const LEGS := 0.11
-	if not ride.tricks.any(func(k): return k.height > 0 and (absf(t - k.from) < LEGS or absf(t - k.to) < LEGS)):
+	var legs := 0.0                # Longer after a higher jump.
+	for k in ride.tricks:
+		if k.from > t + 0.7:
+			break
+		if k.height > 0:           # They come in by degrees, before the jump is within their reach.
+			var most := clampf(0.16 + k.height * 0.003, 0.18, 0.36)
+			legs = maxf(legs, most * (1 - smoothstep(0.8, 1.8, minf(absf(t - k.from), absf(t - k.to)) / most)))
+	if legs == 0:
 		return way_up(t)
 	var sum := Vector2.ZERO
 	for i in range(-3, 4):
-		sum += way_up(t + i * LEGS / 4) * (4 - absi(i)) / 16.0
+		sum += way_up(t + i * legs / 4) * (4 - absi(i)) / 16.0
 	return sum
+
+
+## How far a trick has turned the whole view: round, over and sideways.
+func turn_in(k: Dictionary, t: float) -> Vector3:
+	var u: float = clampf((t - k.from) / (k.to - k.from), 0, 1)
+	var e := Tricks.turned(u) * TAU
+	match k.kind:
+		"flip": return Vector3(0, -e, 0)           # Head over heels, forward.
+		"spin": return Vector3(e, 0, 0)
+		"back": return Vector3(0, e, 0)
+		"tuck": return Vector3(0, 0, e)
+		"great": return Vector3(e * 2, 0, 0)
+		"float": return Vector3(smoothstep(0.08, 0.92, u) * TAU, 0, 0)
+	return Vector3.ZERO
 
 
 func show_at(t: float) -> void:
@@ -704,7 +696,6 @@ func show_at(t: float) -> void:
 	var spin := 0.0
 	var pitch := 0.0
 	var roll := 0.0
-	var deck := Basis.IDENTITY
 	var slide := rail
 	var bend := 0.0
 	var floating := 0.0
@@ -718,22 +709,16 @@ func show_at(t: float) -> void:
 				air = maxf(air, smoothstep(-0.35, 0.35, t - k.from) * (1 - smoothstep(-0.35, 0.35, t - k.to)))
 				bend = maxf(bend, 0.5 * smoothstep(-0.5, -0.08, t - k.from) * (1 - smoothstep(-0.08, 0.05, t - k.from)))     # Down, to jump.
 			if u > 0 and u < 1:
-				var e := Tricks.turned(u) * TAU
-				match k.kind:
-					"flip": pitch -= e           # Head over heels, forward.
-					"spin": spin += e
-					"back": pitch += e
-					"tuck": roll += e
-					"great": spin += e * 2
-					"float":
-						spin += smoothstep(0.08, 0.92, u) * TAU
-						floating = smoothstep(0.0, 0.12, u) * (1 - smoothstep(0.88, 1.0, u))
-				if k.height > 0:
-					deck = Tricks.board(k.kind, u)
+				var turns := turn_in(k, t)
+				spin += turns.x
+				pitch += turns.y
+				roll += turns.z
+				if k.kind == "float":
+					floating = smoothstep(0.0, 0.12, u) * (1 - smoothstep(0.88, 1.0, u))
 			if t >= k.to and k.height > 0:
 				landed = k
 				var s: float = (t - k.to) * 7
-				bend = maxf(bend, s * exp(1 - s) * minf(1, k.height / 14))
+				bend = maxf(bend, s * s * exp(2 - 2 * s) * minf(1, k.height / 14))
 	for s in strings:
 		slide += smoothstep(s.from - 0.8, s.from - 0.1, t) * (1 - smoothstep(s.to + 0.1, s.to + 0.9, t))
 	var bowl := 0.0
@@ -741,7 +726,8 @@ func show_at(t: float) -> void:
 	for b in ride.bowls:
 		var k := smoothstep(b.from - 0.5, b.from + 2, t) * (1 - smoothstep(b.to - 1.5, b.to + 1, t))
 		bowl = maxf(bowl, k)
-		turned += k * signf(b.turns) * (0.62 if b.get("rings", false) else 0.8)
+		turned += k * signf(b.turns) * (0.62 if b.get("rings", false) else 0.25)
+	turned += clampf(ride.heading_at(t + 0.42) - ride.heading_at(t), -1.1, 1.1) * (1 - rail)      # Into the turn, before we are there.
 	var round_sun := smoothstep(ride.sun_time - 4.5, ride.sun_time - 1.2, t) * (1 - smoothstep(ride.sun_time + 1.2, ride.sun_time + 3.5, t))
 	if round_sun > 0:                 # Down before the lowest point, and up through it: the push that throws us out.
 		turned -= round_sun * 0.75
@@ -762,7 +748,7 @@ func show_at(t: float) -> void:
 		lean = lerpf(lean, -(n.x * side.x + n.z * side.y) / n.y + 0.34 * signf(ring.turns), rail * (1 - 0.6 * air))
 	var forward := Vector3(dir.x, 0, dir.y)
 	var right := Vector3(side.x, 0, side.y)
-	var up := (Vector3.UP - right * lean * lerpf(0.75, 1.0, maxf(bowl, round_sun))).normalized()
+	var up := (Vector3.UP - right * lean).normalized()
 	var stands := height_at(t)
 	var high := stands.y
 	var eye := Vector3(p.x, stands.x, p.y) + up * (EYES - bend * 0.9)
@@ -773,13 +759,6 @@ func show_at(t: float) -> void:
 	stand = stand * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)
 	camera.transform = Transform3D(stand, eye)
 	camera.fov = lerpf(58, 72, level) + 9 * maxf(round_sun, away * 0.7)
-
-	# The board under it.
-	var off := smoothstep(0.0, 6.0, high)
-	var ahead := Basis(Vector3.UP, -turned)
-	board.position = ahead * Vector3(0, -1.72 + bend * 0.5 - off * 0.35, -2.25 - off * 0.5)
-	board.basis = ahead * Basis(Vector3.RIGHT, 0.12 + off * 0.35) * Basis(Vector3.UP, slide * PI / 2) * deck
-	board.material.set_shader_parameter("level", bright)
 
 	# The sheet and its lights.
 	sheet.position = Vector3(snappedf(p.x, CELL), land.fall(p), snappedf(p.y, CELL))
@@ -938,10 +917,12 @@ func show_notes(t: float, bright: float, dim: float) -> void:
 		var h := ride.heading_at(n.time)
 		var goes := (right_of(h) * (1.0 if fposmod(sin(i * 41.3) * 9173.1, 1.0) < 0.5 else -1.0) * 0.8 + Vector2(sin(h), cos(h)) * 0.6)
 		var place := Vector2(note_place[i].x, note_place[i].y) - zero + goes * NOTE_SPEED * (age - 0.2)
-		k *= smoothstep(8.0, 18.0, place.distance_to(eye_at))
+		k *= smoothstep(6.0, 14.0, Vector2(place.distance_to(eye_at), 0.0 if is_nan(note_high[i]) else note_high[i] - camera.position.y).length())
 		if k > 0.02 and i != without:
 			var c := note_color[i]
-			put_comet(places.size(), Vector3(place.x, land.height(place) + 2.5 + n.pitch * clampf(place.distance_to(eye_at) * 0.3, 2.0, 13.0), place.y), goes, (7.0 + 5.0 * size) * minf(1, 0.4 + age * 6), Color(c.x, c.y, c.z, minf(1, k * 2.4)))
+			var over_sheet: float = land.height(place) + 2.5
+			var high: float = over_sheet + n.pitch * clampf(place.distance_to(eye_at) * 0.3, 2.0, 13.0) if is_nan(note_high[i]) else maxf(over_sheet, note_high[i])
+			put_comet(places.size(), Vector3(place.x, high, place.y), goes, (7.0 + 5.0 * size) * minf(1, 0.4 + age * 6), Color(c.x, c.y, c.z, minf(1, k * 2.4)))
 			places.append(Vector4(place.x, place.y, 5.0 + 2.5 * size, k * 1.3))
 			colors.append(note_color[i])
 			if railed and n.instrument != "synth" and plucks.size() < PLUCKS:
@@ -1006,6 +987,9 @@ func show_drums(t: float, bright: float, level: float) -> void:
 				p -= right_of(h) * (15.0 - fill_step[i] * 2.0)
 				var hue := Color.from_hsv(fposmod(0.55 + fill_step[i] * 0.045, 1.0), 0.75, 1.0)
 				c = Vector4(hue.r, hue.g, hue.b, 3.4)
+		# Round a well they are rungs of a track, too short to cross in its middle.
+		var bends := absf(ride.heading_at(d.time + 0.1) - ride.heading_at(d.time - 0.1)) / 0.2
+		c.w = minf(c.w, maxf(5.0, 0.5 * ride.speed_at(d.time) / maxf(bends, 0.05)))
 		places.append(Vector4(p.x, p.y, sin(h), cos(h)))
 		colors.append(Vector4(c.x * k, c.y * k, c.z * k, c.w))
 		i += 1

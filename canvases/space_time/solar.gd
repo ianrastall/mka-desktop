@@ -95,7 +95,6 @@ func take_route() -> void:
 		sun += Vector2(0, 150)
 	var out := {}
 	knots = [Vector2.ZERO]
-	var side := 1.0
 	for r in ride.map.route:
 		if r.has("sun"):
 			out = r.get("out", {})
@@ -117,10 +116,7 @@ func take_route() -> void:
 			if ride.bowls[n].rings:
 				body.size = ride.bowls[n].radius / RAIL.x
 		else:
-			side = -side
-			body.time = r.at
-			body.place = ride.place(r.at) + Vector2(side * maxf(body.size + 6.0, body.size * body.rings + 3.0), 0)
-			body.drift = 29.78 / sqrt(BODIES[i][1]) * DRIFT / body.place.distance_to(sun)
+			settle_in(body, nearest_loop(r.at, []))
 		add_moons(body)
 		bodies.append(body)
 	knots.append(Vector2(share(PERIHELION) if goes_round else 1.0, 1.0))
@@ -281,28 +277,14 @@ func place_bodies() -> void:
 				body.place = Vector2(body.bowl.x, body.bowl.z)
 				found[i] = body
 				continue
-			var wanted := time_of(between(share(BODIES[i][1])))
-			var times := [on_the_music(wanted), wanted]
-			for k in range(1, 40):
-				times.append(wanted + k * 0.4)
-				times.append(wanted - k * 0.4)
-			for t: float in times:
-				if is_free(i, body, t, found):
-					body.time = t
-					found[i] = body
-					break
-	var side := 1.0
+			var loop := nearest_loop(time_of(between(share(BODIES[i][1]))), found.keys().map(func(k): return [k < i, found[k].time]))
+			if loop:
+				settle_in(body, loop)
+				found[i] = body
 	for i in BODIES.size():
 		if not found.has(i):
 			continue
 		var body: Dictionary = found[i]
-		if not body.bowl:
-			side = -side
-			var near: float = maxf(body.size + 6.0, body.size * body.rings + 3.0)
-			if ride.rails.any(func(r): return body.time > r.from - 3 and body.time < r.to + 3):
-				near += 5.0
-			body.place = ride.place(body.time) + Vector2(side * near, 0)
-			body.drift = 29.78 / sqrt(BODIES[i][1]) * DRIFT / body.place.distance_to(sun)
 		add_moons(body)
 		bodies.append(body)
 
@@ -315,25 +297,33 @@ func body_of(i: int) -> Dictionary:
 	for w in ride.bowls:
 		if w.get("planet", -1) == i:
 			body.bowl = w
-			body.size = w.radius * (0.30 if body.rings > 2.1 else 0.40)
+			body.size = w.near * (0.32 if body.rings > 2.1 else 0.55)
 	return body
 
 
-## Whether a body can be passed at a time: in its order, with room on the sheet, and not in a great well.
-func is_free(i: int, body: Dictionary, t: float, found: Dictionary) -> bool:
-	if t < 1.5 or t > ride.map.length - 1.5 or ride.in_bowl(t):
-		return false
-	var p := ride.place(t)
-	for w in ride.bowls:
-		if p.distance_to(Vector2(w.x, w.z)) < w.radius * 2.6 + body.width * 1.5:
-			return false
-	for k: int in found:
-		var other: Dictionary = found[k]
-		if (k < i) != (other.time < t):
-			return false
-		if not other.bowl and p.distance_to(ride.place(other.time)) < (body.width + other.width) * 2.2 + 8.0:
-			return false
-	return true
+## The well we whip round nearest to a time, among those that no other body has and that keep the order:
+## others holds for each body placed already whether it comes before this one, and when.
+func nearest_loop(t: float, others: Array) -> Dictionary:
+	var best := {}
+	var least := 9.0
+	for w in ride.loops:
+		var middle: float = (w.from + w.to) / 2
+		if w.has("body") or absf(middle - t) > least or others.any(func(o): return o[0] != (o[1] < middle)):
+			continue
+		least = absf(middle - t)
+		best = w
+	return best
+
+
+## The body whose well that is.
+func settle_in(body: Dictionary, w: Dictionary) -> void:
+	w.body = body.name
+	body.time = (w.from + w.to) / 2
+	body.place = Vector2(w.x, w.z)
+	body.width = w.radius
+	body.depth = w.depth
+	body.size = clampf(body.size, w.near * 0.28, w.near * (0.28 if body.rings > 2.1 else 0.45))
+	body.drift = 29.78 / sqrt(body.au) * DRIFT / body.place.distance_to(sun)
 
 
 func between(s: float) -> float:
@@ -341,17 +331,6 @@ func between(s: float) -> float:
 		if s <= knots[i + 1].x:
 			return remap(s, knots[i].x, knots[i + 1].x, knots[i].y, knots[i + 1].y)
 	return 1.0
-
-
-## A planet is passed as a part of the song begins, if one begins nearby.
-func on_the_music(t: float) -> float:
-	var best := ride.measure_before(t)
-	var near := minf(8.0, ride.map.length * 0.03)
-	for s in ride.map.sections:
-		if absf(s.start - t) < near and s.start > 3:
-			near = absf(s.start - t)
-			best = s.start
-	return best
 
 
 func add_moons(body: Dictionary) -> void:
@@ -363,7 +342,7 @@ func add_moons(body: Dictionary) -> void:
 		moon.width = 2.0 + moon.size * 0.9
 		# In a great well the moons go round outside the ride, and otherwise nearly as far out as they are.
 		if body.bowl:
-			moon.reach = body.bowl.radius * (1.7 + 0.45 * i)
+			moon.reach = maxf(body.bowl.radius * 1.7, body.bowl.far + 14.0) + body.bowl.radius * 0.45 * i
 		else:
 			moon.reach = body.size * maxf(1.5 + 0.55 * i, maxf(body.rings + 0.35, 1.0 + 0.5 * pow(m[1] / body.km, 0.45))) + moon.size
 		# It sets out from where it keeps clear of us.
@@ -384,10 +363,11 @@ func add_moons(body: Dictionary) -> void:
 			if w.get("moon", "") == m[0]:
 				var off: Vector2 = Vector2(w.x, w.z) - body.place
 				moon.bowl = w
-				moon.size = w.radius * 0.40
+				moon.size = w.near * 0.5
 				moon.reach = off.length()
 				moon.phase = atan2(-off.y, off.x)
-		body.moons.append(moon)
+		if body.bowl or most > 5.0:        # Not one that would be in the way.
+			body.moons.append(moon)
 
 
 ## Round the Sun, the way they all go: seen from out here, to the right.
@@ -422,6 +402,7 @@ func wells_of(body: Dictionary, t: float) -> Array[Vector4]:
 	var p := place_at(body, t)
 	if not body.bowl:
 		out.append(Vector4(p.x, p.y, body.depth, body.width))
+		return out                 # Dents from its moons would lie across our way round it.
 	for m in body.moons:
 		if m.has("bowl"):
 			continue

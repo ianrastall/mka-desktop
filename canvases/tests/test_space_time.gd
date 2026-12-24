@@ -90,7 +90,7 @@ func ride_through(name: String, map: SongMap, detail: bool, from := 0.0, to := I
 		canvas.show_at(t)
 		spent.append(canvas.spent)
 		var now: Transform3D = canvas.camera.transform
-		fine = fine and now.is_finite() and canvas.board.transform.is_finite()
+		fine = fine and now.is_finite()
 		var clear: float = now.origin.y - canvas.land.height(Vector2(now.origin.x, now.origin.z))
 		if clear < least[0]:
 			least = [clear, t]
@@ -124,7 +124,7 @@ func ride_through(name: String, map: SongMap, detail: bool, from := 0.0, to := I
 		print("  ", ", ".join(canvas.solar.bodies.map(func(b): return "%s %.1f" % [b.name, b.time])))
 		for k in canvas.ride.tricks.filter(func(k): return k.from >= from and k.to < to):
 			print("  %-5s %6.2f to %6.2f s, %4.1f high" % [k.kind, k.from, k.to, k.height])
-		print("  bowls ", canvas.ride.bowls.map(func(b): return "%.0f to %.0f s, %d turns, radius %.0f" % [b.from, b.to, b.turns, b.radius]), ", strings ", canvas.ride.rails.map(func(r): return "%.0f to %.0f s" % [r.from, r.to]))
+		print("  bowls ", canvas.ride.bowls.map(func(b): return "%.0f to %.0f s, %.0f turns, radius %.0f" % [b.from, b.to, b.turns, b.radius]), ", strings ", canvas.ride.rails.map(func(r): return "%.0f to %.0f s" % [r.from, r.to]))
 		canvas.show_at(50.0)
 		var once: Transform3D = canvas.camera.transform
 		canvas.show_at(130.0)

@@ -26,8 +26,9 @@ The journey through the Beastie Boys mix is built, from Eris to the Sun and out 
 
 - The installed player does not have it yet.
 - The ride tests pass over all 41:31, and on the test song, Xanadu and the made-up maps.
-- Notes are comets now. Of 79 measured in the mix, 21 change less than 0.1% of the picture: some fall in tricks, others are small and far off. In the test song 10 of 84.
-- In the whole mix, outside big moments and tricks, 63 of 149,452 frames change the brightness of more than a quarter of the picture. The strongest, 39%, is at 37:55, in the fall to the Sun.
+- Ian watched the first journey on 2026-12-24 and found no interesting energy in it. The ride was made again: no board, and all the way we whip round a well, jump off its rim, turn over in the air and land by the next one. Ian has not seen this version yet.
+- Notes are comets, and in a trick they fly through what we face at that moment. Of 77 measured in the mix, 25 change less than 0.1% of the picture: some fall in tricks, others are small and far off. In the test song 15 of 84. Both were counted just before the sweeps in the fall to the Sun were widened.
+- In the whole mix, outside big moments and tricks, 288 of 149,452 frames change the brightness of more than a quarter of the picture, against 63 in the ride before it. Four of the strongest places were looked at: the view sweeps past the Sun or the edge of a well, and nothing flashes. The strongest, 61%, is a bump at 17:34, where we cross the well of Io.
 
 Space-time runs in Godot 4.8, in `canvases/`, whose `README.md` says how to run and test it. It plays a whole made-up song of 160 s. `Space-time.mp4` in this folder is that song filmed, and Git ignores it.
 
@@ -45,10 +46,10 @@ GeForce GTX 1660 Ti, 3840 x 2160, the Godot 4.8 editor program, a whole song run
 
 | Song | Frame, middle | 99% under | Longest | Graphics | Script |
 | --- | --- | --- | --- | --- | --- |
-| Beastie Boys mix, 41:31, in 20 s | 7.59 ms | 9.96 ms | 11.24 ms | 7.25 ms | 0.85 ms |
-| Xanadu, in 20 s | 7.65 ms | 10.59 ms | 15.30 ms | 7.37 ms | 0.61 ms |
+| Beastie Boys mix, 41:31, in 20 s | 7.41 ms | 8.85 ms | 10.06 ms | 6.87 ms | 0.95 ms |
+| Xanadu, in 20 s | 7.41 ms | 9.26 ms | 10.50 ms | 6.89 ms | 0.60 ms |
 
-These are with the route, the comets and the real sky. The card slows as it warms, so compare versions turn about, in the same minutes: measured so, the version with the Sun's well took 9.09 and 9.26 ms in Xanadu, against 10.42 and 10.61 ms for the one before it. The gain is from drawing the Sun's spots only where the Sun is. A frame has 16.67 ms at 60 Hz, so the longest in Xanadu is close to it: what comes next must not cost more there.
+These are with the ride from well to well. The card slows as it warms, so compare versions turn about, in the same minutes: measured so, the version with the Sun's well took 9.09 and 9.26 ms in Xanadu, against 10.42 and 10.61 ms for the one before it. The gain is from drawing the Sun's spots only where the Sun is. A frame has 16.67 ms at 60 Hz.
 
 Getting the whole mix ready takes 3 to 4 s, Xanadu about 0.5 s without a window.
 

@@ -2,6 +2,10 @@ extends RefCounted
 ## The default score for Space-time: from a song's map, where the ride goes, how fast, and which
 ## trick answers which moment. Everything is known before the song starts, so any moment can be shown.
 ##
+## The ride goes from well to well. It drops into one, whips all the way round it, is thrown out over the
+## rim, makes its trick in the air and lands in the next one on a measure. One part of a song goes round
+## them all the same way, so that it never sways.
+##
 ## A map may bring a route of its own, for a journey through a whole mix. Each stop has "at" and one of these:
 ##   body             the planet passed at that time, or with "to", circled in its well until then
 ##     moon           the well is that of its moon
@@ -20,6 +24,8 @@ const WHIP := 2.6            # Half the time it takes to swing round the Sun,
 const ROUND := 75.0          # how fast that goes,
 const BOOST := 0.75         # How much faster a comet leaves us,
 const SPENT := 1.5           # and how long that lasts.
+const BEND := 0.22           # The share of a turn taken to bend in, and out again.
+const SWOOP := 0.3           # How much faster we are down in a well than on its rim.
 const ASIDE := 0.17          # and how far, in radians, the way out lies from the way in.
 
 var map: SongMap
@@ -36,6 +42,8 @@ var floats: Array[Dictionary] = []     # from, to
 var sun_time := INF                    # When we are nearest to the Sun, if we go round it.
 var fall_time := INF                   # When the fall towards it begins.
 var boosts: Array[Dictionary] = []     # time, side: a comet overtakes us there, and its pull takes us along.
+var loops: Array[Dictionary] = []      # from, to, x, z, radius, depth: the wells we whip round between two jumps.
+var carves: Array[Dictionary] = []     # from, to, turn: every stretch in which the way bends. In the air it is straight.
 var starts := PackedFloat64Array()     # Where the sections begin.
 
 
@@ -49,7 +57,7 @@ func _init(song: SongMap) -> void:
 	else:
 		choose_bowl()
 		choose_rail()
-	choose_tricks()
+	choose_moves()
 	choose_boosts()
 	lay_road()
 
@@ -71,12 +79,6 @@ func follow_route() -> void:
 
 func section_at(t: float) -> int:
 	return maxi(0, starts.bsearch(t, false) - 1)
-
-
-## The measure that begins at or before a time, so that things start on the music.
-func measure_before(t: float) -> float:
-	var i := map.measures.bsearch(t + 0.05) - 1
-	return map.measures[i] if i >= 0 else t
 
 
 func choose_bowl() -> void:
@@ -122,107 +124,157 @@ func choose_rail() -> void:
 		rails.append(best)
 
 
-func choose_tricks() -> void:
-	const TURNS := ["flip", "spin", "back", "tuck"]
+## Cuts the song into stretches that are open, or inside a great well, and fills each with jumps.
+func choose_moves() -> void:
 	var greatest := {}             # Only one trick in a song is the great one: the last of the strongest.
 	for b in map.big:
 		if greatest.is_empty() or b.strength >= greatest.strength:
 			greatest = b
-	var used := 0
-	var free := 0.0
-	for b in worth_a_trick(greatest):
-		var land: float = b.time
-		var great: bool = b == greatest
-		var onto_rail := rails.any(func(r): return absf(r.from - land) < 1)
-		var into_bowl := bowls.any(func(w): return absf(w.from - land) < 1)
-		var inside := bowls.any(func(w): return land > w.from + 1 and land < w.to + (4.5 if w.get("rings", false) else 2.5)) or rails.any(func(r): return land > r.from + 1 and land < r.to + 2)
-		inside = inside or stones.any(func(s): return land > s.time - 3.2 and land < s.time + 5.0) or floats.any(func(f): return land > f.from - 3 and land < f.to + 4)
-		if inside or land > sun_time - 9:
-			continue
-		var off := measure_before(land - (2.6 if great else 1.4))
-		off = maxf(off, land - (3.1 if great else 2.4))
-		if off < free or off < 1:
-			great = false
-			off = maxf(free, land - 1.6)
-			if land - off < 1.5 or off < 1:
-				continue
-		var kind: String = TURNS[used % TURNS.size()]
-		if great:
-			kind = "great"
-		elif onto_rail:
-			kind = "hop"
-		elif into_bowl:
-			kind = "drop"
-		else:
-			used += 1
-		var long := land - off
-		tricks.append({from = off, to = land, kind = kind, height = PULL * long * long / 8})
-		free = land + 1.5
-	for r in rails:            # Off the string at its end, or a hop on when no big moment gives one.
-		if not tricks.any(func(k): return absf(k.to - r.from) < 1):
-			tricks.append({from = r.from - 1.2, to = r.from, kind = "hop", height = PULL * 1.2 * 1.2 / 8})
-		if not tricks.any(func(k): return k.from < r.to + 1.1 and k.to > r.to):
-			tricks.append({from = r.to, to = r.to + 1.1, kind = "hop", height = PULL * 1.1 * 1.1 / 8})
-	for s in stones:
-		if s.first:
-			tricks.append({from = s.time - 1.6, to = s.time - 0.11, kind = "hop", height = PULL * 1.49 * 1.49 / 8})
-		if s.last:
-			tricks.append({from = s.time + 0.11, to = s.time + 1.7, kind = "back", height = PULL * 1.59 * 1.59 / 8})
-	for i in stones.size():
-		if not stones[i].last:
-			var off: float = stones[i].time + 0.11
-			var land: float = stones[i + 1].time - 0.11
-			tricks.append({from = off, to = land, kind = "tuck" if land - off > 2 else ["step", "hop", "step", "shove"][i % 4], height = PULL * (land - off) * (land - off) / 8})
+	var taken: Array[Dictionary] = []      # Stretches that are ridden in some other way: from, to, jump (long, into it)
+	for r in rails:
+		taken.append({from = r.from, to = r.to + 1.1, jump = 1.2})
+		tricks.append({from = r.to, to = r.to + 1.1, kind = "hop"})
 	for f in floats:
-		tricks.append({from = f.from, to = f.to, kind = "float", height = 52.0})
+		taken.append({from = f.from, to = f.to, jump = 0.0})
+		tricks.append({from = f.from, to = f.to, kind = "float"})
+	var row := 0.0
+	for i in stones.size():
+		var s := stones[i]
+		if s.first:
+			row = s.time
+		if s.last:
+			taken.append({from = row - 0.11, to = s.time + 1.7, jump = 1.49})
+			tricks.append({from = s.time + 0.11, to = s.time + 1.7, kind = "back"})
+		else:
+			var off: float = s.time + 0.11
+			var land: float = stones[i + 1].time - 0.11
+			tricks.append({from = off, to = land, kind = "tuck" if land - off > 2 else ["hop", "spin", "hop", "tuck"][i % 4]})
+	for b in bowls:
+		if b.get("rings", false):
+			taken.append({from = b.from, to = b.to + 1.3, jump = 1.6})
+			hop_along(b)
+		else:
+			taken.append({from = b.from, to = b.to, jump = 0.0, bowl = b})
+	if sun_time < INF:
+		taken.append({from = sun_time - 11.0, to = INF, jump = 0.0})
+	taken.sort_custom(func(a, b): return a.from < b.from)
+	var heading := 0.0
+	var at := 1.0
+	for w in taken + [{from = map.length + 2.0, to = INF, jump = 0.0}]:
+		if w.from - at > 0.5:
+			var into: bool = w.has("bowl")
+			heading = fill(at, w.from, w.jump, into, {}, heading, 0.0 if not is_finite(w.to) else INF, greatest)
+		if w.has("bowl"):
+			heading = fill(w.from, w.to, 0.0, true, w.bowl, heading, heading, greatest)
+		at = w.to
 	for r in map.route:
 		if r.has("roll"):
 			tricks.append({from = r.at, to = r.to, kind = r.roll, height = 0.0})
-	if map.route:
-		for b in bowls:        # Down into each well, or over the ridge from the one before.
-			if not tricks.any(func(k): return k.to > b.from - 3.5 and k.from < b.from + 1):
-				tricks.append({from = b.from - 1.6, to = b.from, kind = "hop", height = PULL * 1.6 * 1.6 / 8})
-			if b.rings:
-				tricks.append({from = b.gap - 0.55, to = b.gap, kind = "gap", height = PULL * 0.55 * 0.55 / 8 + 1.2})
-				tricks.append({from = b.to, to = b.to + 1.3, kind = "hop", height = PULL * 1.3 * 1.3 / 8})
-	tricks.sort_custom(func(a, b): return a.from < b.from)
-
-
-## The big moments that get a trick: the strongest first, and never two close together, so that
-## a row of great chords is ridden and not tumbled through.
-func worth_a_trick(greatest: Dictionary) -> Array[Dictionary]:
-	const APART := 6.0
-	var enters := func(b): return bowls.any(func(w): return absf(w.from - b.time) < 1) or rails.any(func(r): return absf(r.from - b.time) < 1)
-	var order := map.big.filter(func(b): return b.strength >= 0.5 or b == greatest)
-	var rank := func(b): return b.strength + (2.0 if b == greatest else 0.0) + (1.0 if enters.call(b) else 0.0)
-	order.sort_custom(func(a, b): return a.time < b.time if is_equal_approx(rank.call(a), rank.call(b)) else rank.call(a) > rank.call(b))
-	var chosen: Array[Dictionary] = []
-	for b in order:
-		if not chosen.any(func(c): return absf(c.time - b.time) < APART):
-			chosen.append(b)
-	chosen.sort_custom(func(a, b): return a.time < b.time)
-	return chosen
-
-
-## A comet that overtakes us close by pulls us after it. It comes where the music lifts: at the start of a
-## stronger section, or as a trick lands.
-func choose_boosts() -> void:
-	var free := func(t: float) -> bool:
-		return (t > 3 and t < minf(sun_time - 12, map.length - 6)
-				and not bowls.any(func(w): return t > w.from - 6 and t < w.to + 1.5)
-				and not rails.any(func(r): return t > r.from - 3 and t < r.to + 1.5)
-				and not floats.any(func(f): return t > f.from - 5 and t < f.to + 2)
-				and not stones.any(func(s): return absf(t - s.time) < 6)
-				and not tricks.any(func(k): return t > k.from - 0.6 and t < k.to - 0.05))
-	var found: Array[Dictionary] = []
-	for i in range(1, map.sections.size()):
-		var rise: float = map.sections[i].level - map.sections[i - 1].level
-		if rise > 0.03:
-			found.append({time = map.sections[i].start, worth = 1.0 + rise})
 	for k in tricks:
-		if k.height > 0:
-			found.append({time = k.to, worth = minf(0.9, k.height / 40)})
-	found = found.filter(func(b): return free.call(b.time))
+		if not k.has("height"):
+			k.height = 52.0 if k.kind == "float" else PULL * pow(k.to - k.from, 2) / 8
+	tricks.sort_custom(func(a, b): return a.from < b.from)
+	carves.sort_custom(func(a, b): return a.from < b.from)
+	loops.sort_custom(func(a, b): return a.from < b.from)
+
+
+## Fills a stretch with turn and jump, turn and jump. Every landing is on a measure, if there is one near.
+## jump is how long the last jump must be, or 0 to choose; lands says that the stretch ends with a landing.
+## Gives back the heading in which it leaves.
+func fill(from: float, to: float, jump: float, lands: bool, bowl: Dictionary, heading: float, leave: float, greatest: Dictionary) -> float:
+	const KINDS := ["spin", "tuck", "back", "flip", "spin", "tuck", "flip", "back"]
+	var marks: Array[float] = [from]
+	while marks[-1] < to:
+		var last := marks[-1]
+		var level: float = map.sections[section_at(last + 0.5)].level if map.sections else 0.5
+		var next := next_landing(last, lerpf(6.4, 4.0, level) if bowl.is_empty() else lerpf(4.8, 3.4, level))
+		if last > fall_time - 3:   # Great wide sweeps in the fall to the Sun, as it is fast.
+			next = next_landing(last, 7.0, 5.5)
+		if to - next < 3.3:
+			next = to if to - last < 7.6 else next_landing(last, (to - last) / 2)
+			if to - next < 2.6:
+				next = to
+		marks.append(next)
+	var inside: Array[Dictionary] = []
+	for i in marks.size() - 1:
+		var a := marks[i]
+		var b := marks[i + 1]
+		var ends := i == marks.size() - 2
+		var air := clampf((b - a) * 0.37, 1.3, 2.1)
+		var great := greatest and absf(greatest.time - b) < 0.3
+		if great:
+			air = minf(2.6, (b - a) * 0.5)
+		if ends and jump:
+			air = jump
+		elif ends and not lands:
+			air = 0.0
+		var turn := {from = a, to = b - air, turn = 0.0}
+		if air > 0:
+			tricks.append({from = b - air, to = b, kind = "great" if great else ("hop" if air < 1.0 else KINDS[tricks.size() % KINDS.size()]), open = bowl.is_empty()})
+		if turn.to - turn.from < 0.4:
+			continue
+		carves.append(turn)
+		if bowl:
+			inside.append(turn)
+			continue
+		var section := section_at(a + 0.5)
+		var way_round := 1.0 if section % 2 else -1.0
+		var h := fposmod(sin((a + 3.1) * 127.1) * 43758.5, 1.0)
+		var next_heading := (h - 0.5) * 1.3
+		if ends and is_finite(leave):
+			next_heading = leave
+		if turn.to - turn.from > 1.7:
+			turn.turn = way_round * TAU + next_heading - heading
+			loops.append(turn)
+		else:                      # No time to go all the way round.
+			turn.turn = next_heading - heading
+		heading = next_heading
+	if bowl:
+		bowl.turning = inside
+	return heading
+
+
+## The best place to land about so many seconds on: a measure, sooner one in which something begins.
+func next_landing(last: float, wanted: float, soonest := 3.0) -> float:
+	var best := last + wanted
+	var least := INF
+	for i in range(maxi(0, map.measures.bsearch(last + soonest)), map.measures.size()):
+		var t: float = map.measures[i]
+		if t > last + wanted + 2.6:
+			break
+		var off := absf(t - last - wanted)
+		var j := starts.bsearch(t - 0.3)
+		if j < starts.size() and starts[j] < t + 0.3:
+			off -= 1.5
+		for b in map.big.slice(SongMap.first(map.big, t - 0.2), SongMap.first(map.big, t + 0.2)):
+			off -= b.strength
+		if off < least:
+			least = off
+			best = t
+	return best
+
+
+## Along the rings of a planet, with a hop at every other measure and one over the gap.
+func hop_along(b: Dictionary) -> void:
+	tricks.append({from = b.gap - 0.55, to = b.gap, kind = "gap", height = PULL * 0.55 * 0.55 / 8 + 1.2})
+	tricks.append({from = b.to, to = b.to + 1.3, kind = "back"})
+	var i := 0
+	for m in map.measures:
+		if m > b.from + 3 and m < b.to - 2 and absf(m - 0.6 - b.gap) > 1.8:
+			i += 1
+			if i % 2 == 0:
+				tricks.append({from = m - 1.25, to = m, kind = ["spin", "tuck"][i / 2 % 2]})
+
+
+## A comet that overtakes us close by pulls us after it. It comes as we are thrown out of a well, where the
+## music lifts first of all, and leads us through the jump.
+func choose_boosts() -> void:
+	var found: Array[Dictionary] = []
+	for k in tricks:
+		if k.get("open", false) and k.kind != "hop":
+			var i := section_at(k.to + 0.3)
+			var rise: float = map.sections[i].level - map.sections[i - 1].level if i > 0 and absf(starts[i] - k.to) < 0.4 else 0.0
+			found.append({time = k.from, worth = 1.0 + rise if rise > 0.03 else minf(0.9, k.height / 40)})
 	found.sort_custom(func(a, b): return a.time < b.time if is_equal_approx(a.worth, b.worth) else a.worth > b.worth)
 	for b in found:
 		if not boosts.any(func(o): return absf(o.time - b.time) < 14):
@@ -234,7 +286,7 @@ func choose_boosts() -> void:
 
 ## A speed is held through a section. It is reached as the section begins.
 func pace(level: float) -> float:
-	return lerpf(9.0, 27.0, level)
+	return lerpf(23.0, 39.0, level)
 
 
 func held(t: float, value: Callable) -> float:
@@ -261,49 +313,127 @@ func lay_road() -> void:
 		for i in range(int((b.time - 0.2 + BEFORE) / STEP), mini(count, int((b.time + 9 + BEFORE) / STEP))):
 			var t: float = i * STEP - BEFORE - b.time
 			speeds[i] *= 1 + BOOST * smoothstep(-0.1, 0.55, t) * exp(-maxf(0, t - 0.55) / SPENT)
-	for w in bowls:
-		# Whole turns, so the road goes on in the same direction afterwards.
-		var from := int((w.from + BEFORE) / STEP)
-		var to := int((w.to + BEFORE) / STEP)
+	for w in carves:
+		for i in range(int((w.from + BEFORE) / STEP), mini(count, int((w.to + BEFORE) / STEP))):
+			speeds[i] *= 1 + SWOOP * pow(sin((i * STEP - BEFORE - w.from) / (w.to - w.from) * PI), 2)
+	for n in bowls.size():
+		var w := bowls[n]
+		if not w.get("rings", false):
+			for c in w.turning:
+				c.bowl = n
+			if w.turning:
+				w.turning[-1].leaves = true
+			continue
+		# Whole turns along the rings, so that the road goes on in the same direction afterwards.
 		var length := 0.0
-		for i in range(from, to):
+		for i in range(int((w.from + BEFORE) / STEP), int((w.to + BEFORE) / STEP)):
 			length += speeds[i] * STEP
-		w.turns = clampi(roundi(length / (TAU * w.get("wide", 21.0))), 1, 4 if map.route.is_empty() else 12) * w.get("turn", 1)
-		w.radius = clampf(length / (TAU * absi(w.turns)), 8, 40)
-		w.length = length
-		w.done = 0.0
+		w.turns = maxi(1, roundi(length / (TAU * w.wide))) * w.turn
+		w.turning = [{from = w.from, to = w.to, turn = w.turns * TAU, even = true}]
+		carves.append_array(w.turning)
+	carves.sort_custom(func(a, b): return a.from < b.from)
 	var heading := 0.0
+	var bent := 0.0                    # By the turns that are over.
+	var swing := 0.0                   # How fast it bends in a great well.
+	var k := 0
 	for i in count:
 		var t := i * STEP - BEFORE
 		if i:
 			way[i] = way[i - 1] + speeds[i] * STEP
 			px[i] = px[i - 1] + sin(heading) * speeds[i] * STEP
 			pz[i] = pz[i - 1] + cos(heading) * speeds[i] * STEP
-		heading = 0.0
-		for w in bowls:
-			if i and t > w.from and t < w.to:
-				w.done += speeds[i] * STEP
-			var u: float = clampf(w.done / w.length, 0, 1) if t < w.to else 1.0      # By distance, so that the circle stays round when the speed changes.
-			const E := 0.12       # The share of the time taken to bend in, and out again.
-			var part := u * u / (2 * E) if u < E else (u - E / 2 if u < 1 - E else 1 - E - (1 - u) * (1 - u) / (2 * E))
-			heading += part / (1 - E) * TAU * w.turns
+		while k < carves.size() and t >= carves[k].to:
+			bent += carves[k].turn
+			k += 1
+			swing = 0.0
+		heading = bent
+		if k < carves.size() and t > carves[k].from and carves[k].has("bowl"):
+			var c := carves[k]
+			var w := bowls[c.bowl]
+			var here := Vector2(px[i], pz[i])
+			var way_round := float(w.get("turn", 1))
+			if not w.has("x"):         # We drop in beside its middle.
+				w.leave = bent
+				w.wide = maxf(20.0, w.get("wide", 24.0) * 1.1)
+				var in_: Vector2 = here + Vector2(cos(bent), -sin(bent)) * way_round * w.wide * 1.25
+				w.x = in_.x
+				w.z = in_.y
+				w.turns = 0.0
+			if c.has("leaves"):
+				if not c.has("bowl_turn"):     # The last bend brings us back to the heading in which we came.
+					c.bowl_turn = fposmod((w.leave - bent) * way_round - PI / 3, TAU) + PI / 3
+					c.turn = c.bowl_turn * way_round
+					w.turns = roundf((bent + c.turn - w.leave) / TAU)
+			else:
+				swing = steer(c, w, here, bent, speeds[i], t, swing)
+				bent += swing * STEP
+				heading = bent
+		if k < carves.size() and t > carves[k].from and (not carves[k].has("bowl") or carves[k].has("leaves")):
+			var u: float = (t - carves[k].from) / (carves[k].to - carves[k].from)
+			var e := 0.06 if carves[k].has("even") else BEND
+			var part := u * u / (2 * e) if u < e else (u - e / 2 if u < 1 - e else 1 - e - (1 - u) * (1 - u) / (2 * e))
+			heading += part / (1 - e) * carves[k].turn
 		if t > sun_time - WHIP:       # Round the Sun against the way of the planets, and out where they will be by then.
 			var u := clampf((t - sun_time + WHIP) / (2 * WHIP), 0, 1)
 			heading -= (PI - ASIDE) * u * u * u * (u * (u * 6 - 15) + 10)
 		head[i] = heading
+	for w in loops:
+		find_middle(w, [w], 0.2, 0.8)
+		w.depth = minf(40, w.radius * 1.35)
 	for w in bowls:
-		var from := int((lerpf(w.from, w.to, 0.15) + BEFORE) / STEP)
-		var to := int((lerpf(w.from, w.to, 0.85) + BEFORE) / STEP)
-		var least := Vector2(INF, INF)
-		var most := -least
-		for i in range(from, to):
-			least = least.min(Vector2(px[i], pz[i]))
-			most = most.max(Vector2(px[i], pz[i]))
-		var middle := (least + most) / 2
-		w.x = middle.x
-		w.z = middle.y
-		w.radius = (most.x - least.x + most.y - least.y) / 4
-		w.depth = w.radius * 1.5           # As steep as a bank of 38 degrees where we circle.
+		if w.get("rings", false):
+			find_middle(w, w.turning, 0.1, 0.9)
+		else:
+			measure(w)
+		w.depth = minf(48, w.radius * 1.5)           # As steep as a bank of 38 degrees where we circle.
+
+
+## How fast the way bends on the wall of a great well, so that we keep going round its middle: along the wall,
+## steeper down the further out the last jump has thrown us. It is straight as we take off and land.
+func steer(c: Dictionary, w: Dictionary, here: Vector2, heading: float, speed: float, t: float, swing: float) -> float:
+	var out := here - Vector2(w.x, w.z)
+	var r := maxf(out.length(), 1.0)
+	var way_round := float(w.get("turn", 1))
+	var along := atan2(out.x, out.y) + way_round * PI / 2
+	var wanted: float = along + way_round * clampf((r - w.wide) / w.wide, -0.5, 1.0) * 0.95
+	var bend := clampf(way_round * speed / r + angle_difference(heading, wanted) * 3.5, -2.7, 2.7)
+	return lerpf(swing, bend * smoothstep(0.0, 0.3, t - c.from) * smoothstep(0.0, 0.3, c.to - t), 0.12)
+
+
+func measure(w: Dictionary) -> void:
+	w.near = INF
+	w.far = 0.0
+	for i in range(int((w.from + BEFORE) / STEP), int((w.to - 1.5 + BEFORE) / STEP)):
+		var d := Vector2(px[i], pz[i]).distance_to(Vector2(w.x, w.z))
+		w.near = minf(w.near, d)
+		w.far = maxf(w.far, d)
+	w.radius = clampf(w.near * 1.25, 12, 60)
+
+
+## The middle of what we go round, and how wide its floor is: a little wider than where we come nearest.
+func find_middle(w: Dictionary, parts: Array, from: float, to: float) -> void:
+	var sum := Vector2.ZERO
+	var weight := 0.0
+	var ways: Array[Vector2] = []
+	for c in parts:
+		for i in range(int((lerpf(c.from, c.to, from) + BEFORE) / STEP), int((lerpf(c.from, c.to, to) + BEFORE) / STEP)):
+			ways.append(Vector2(px[i], pz[i]))
+			var bends := absf(head[i + 1] - head[i])
+			sum += ways[-1] * bends
+			weight += bends
+	var middle := sum / weight
+	var near := INF
+	var mean := 0.0
+	var far := 0.0
+	for p in ways:
+		near = minf(near, p.distance_to(middle))
+		far = maxf(far, p.distance_to(middle))
+		mean += p.distance_to(middle) / ways.size()
+	w.x = middle.x
+	w.z = middle.y
+	w.near = near
+	w.far = far
+	w.radius = clampf(mean if w.has("turning") else lerpf(near, mean, 0.5) * 1.15, 6, 60)
 
 
 ## A long fall gathers speed, and so does being thrown.

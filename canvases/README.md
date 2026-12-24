@@ -36,8 +36,8 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `song_map.gd` | Reads a map. Every canvas gets the same one. |
 | `main.gd` | A stand that plays a song and shows a canvas. It is not the player. |
 | `host.gd` | Shows a canvas inside the player's window and follows the player's clock |
-| `space_time/ride.gd` | The default score: speed, tricks, the bowl and the string, worked out from any map |
-| `space_time/tricks.gd` | How the board turns in each trick, as a free rigid body |
+| `space_time/ride.gd` | The default score: speed, the wells we whip round, the jumps between them, the great wells and the string, worked out from any map |
+| `space_time/tricks.gd` | How a rider turns in the air: slowly at both ends of a jump, and 3.3 times as fast in between. There is no vehicle in the picture. |
 | `space_time/solar.gd` | The solar system: its measurements, and where in the song each planet is passed |
 | `space_time/planet.gdshader`, `ring.gdshader`, `comet.gdshader`, `belts.gdshader` | How the planets, their rings, the comets and the Van Allen belts are drawn. `sky.gdshader` draws the Sun and the Milky Way, `stars.gdshader` the stars. |
 | `space_time/surface.gdshader`, `saturn_rings.gdshader`, `surfaces/` | Jupiter, Saturn, the Earth, the Moon and Mars as they look, from pictures. The other worlds are drawn in lines. |
@@ -68,6 +68,7 @@ The ride goes from Eris in to the Sun, once in every song, past Neptune, Uranus,
 | Shape of a well | A round floor inside, 1/r outside, as the potential of a ball has | Led to nothing at 7 radii, so that the wells do not add up to one great hollow |
 | The Sun's well | It lies under everything and grows steeper on the way in: about 3% at the start, 20 to 30% at the end, with a pit under the Sun | The true one would hide every planet, so its slope is chosen |
 | Depth of a well | From the speed needed to escape the body | The logarithm, so that small bodies make a dip at all |
+| Where bodies stand | The order of the planets | A small body or a moon is put into the well we are about to circle, and its size is made to fit. Wells of our own have no body in them. |
 | Orbits | Direction, and faster nearer the Sun, for planets, asteroids and the outer belt alike | Speed on the sheet |
 | Moons | Order, and their periods against each other | The innermost goes round in 14 s |
 | Turning | Periods against each other, tilt, direction | An Earth day is 24 s |
@@ -94,8 +95,9 @@ A map may hold `route`, for a journey through a whole mix; `ride.gd` describes i
 | A stronger section, or a landing between them | A large comet overtakes us close by and its pull takes us along: up to 1.75 times as fast, spent in a few seconds. They are at least 14 s apart. |
 | Kick, snare, crash | Lines across the way, passed on the beat |
 | Fill | Short lines stepping one way across |
-| Big moment | A ring of light closes in for 1.15 s, and a trick lands on it: a tumble forward with the board flipping, a spin, a backflip, a roll. The view makes a whole turn in each. Tricks are at least 6 s apart, the strongest moments first. The last of the strongest gets a double spin, high up. |
-| A calm stretch without words, in the middle | Circles inside a great well, round the planet that lies nearest: Jupiter in the test song, Jupiter and then Earth in Xanadu. A long song may have two. |
+| Measures | They time the ride: down into a well, once round it, off its rim, a whole turn in the air, and down beside the next well on a first beat. One round takes 6.4 s in the quietest parts and 4 s in the loudest. We circle one way for a whole section and the other way in the next. |
+| Big moment | A ring of light closes in for 1.15 s, and a jump lands on it if one can. In each jump the view makes a whole turn: a tumble forward, a spin, a backflip or a roll. The last of the strongest gets a double spin, high up. |
+| A calm stretch without words, in the middle | Tricks inside a great well: round on its wall, out over the rim and back in, about the planet that lies nearest: Jupiter in the test song, Jupiter and then Earth in Xanadu. A long song may have two. |
 | A busy stretch without words, in the second half, a solo above all | A grind along a cosmic string that shakes with each note |
 | Voice | The planets and moons brighten |
 | How far through the song | How close the Sun is |
