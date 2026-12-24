@@ -1,5 +1,6 @@
 # MKA Desktop
 
+- Read `docs/vision.md` first. It holds the decisions, the rules for the picture and the open questions of the second version.
 - Follow `D:\titania\AGENTS.md`, `D:\titania\design-specs\stack.md` and `D:\titania\design-specs\style.md`. Record any exception in `docs/titania-exceptions.md`.
 - C++23. Keep Qt out of `core`, `core_c`, `cli` and the core tests. View models link Qt Core and Gui only. Widgets consume view models. Services own the child processes and downloads the user starts or sees; a core may run a helper program it ships with (`stack.md` §1).
 - Keep `core_c/include/mka_player_c.h` compatible with existing C clients of ABI 1. The GUI uses `core/include/mkaplayer/core.h` with typed values and borrowed views.

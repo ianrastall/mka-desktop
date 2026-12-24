@@ -1,0 +1,168 @@
+# MKA Desktop, second version
+
+Status: first draft, 2026-12-23. Ian's decisions are marked **Decided**. Everything marked *Proposed* still needs a yes.
+
+This is the second version of the MKA Desktop idea, not another version of the Rush Mix video. The video work (`D:\rush-mix-viz`, 21 and 22 December 2026) is where the idea was worked out in full. This document carries over what it taught.
+
+## What it is
+
+**Decided**
+
+- A music player whose picture is driven by custom MKAs. Those files carry timed lyrics (LRC) and cue data, and the player reads both.
+- Two repositories. This one is the player and its visualizer. The second holds the data, the method and the software that makes such files, including the way in for a person's own LLM.
+- Someone who watches the Rush Mix and wants to do the same with their music should be able to.
+- It stays a Titania application: a C++ shell over a Rust core, joined by a C interface, in MVVM layers. See [Structure](#structure).
+- One wireframe shape is not enough. There will be more than one canvas for an LLM to paint on, using Godot.
+- The first version's code is cleared. Its history stays in Git.
+
+## Why the first version fell short
+
+It listened while it played and reacted. The video did the opposite: it knew the whole song first. Three things in the video cannot be done by reacting:
+
+- A light has to start before its note. In the video a big moment sets off a ring 1.15 s early, and notes light in the chamber ahead, 2 to 5 km down the tube.
+- Speed is a level that depends on what comes later. A rise only counts if it lasts at least 34 s, and a fall only if the song stays low for at least 16 s.
+- Drums, guitar and voice have to be separated before they can be told apart. Version 0.3.0's live detector could not identify instruments reliably.
+
+So the analysis happens once, ahead of time, and travels with the music.
+
+It also misread Tube City. The point was that the network can be *lit in sections*, so that it can feel like a wormhole and not only like a science fiction driving game. Version 0.5.0 took that to mean one endless warp tunnel and removed the network. Tube City's geometry and lighting are the asset. They are to be built on, not replaced.
+
+## Structure
+
+**Decided:** C++ shell, Rust core, C interface, MVVM. In the terms of `design-specs/stack.md`:
+
+| Layer | Language | Work in this app |
+| --- | --- | --- |
+| `core` | Rust | Playback state, MKA reading, cue file and lyrics parsing, the clock, and "what is happening now and next" for a canvas |
+| `core/include/mkaplayer/core.h` | C | The interface the view models call, in process |
+| `core_c` | C | The versioned interface for other programs |
+| `viewmodels` | C++, Qt Core and Gui | State and commands: album, track, lyrics, chosen canvas |
+| `app` | C++, Qt Widgets | Windows, panels and the area the canvas draws in |
+| Canvases | Godot | Drawing only. No playback, no file reading and no analysis |
+
+Cue files come from strangers, so parsing them in Rust also suits the standard's reason for choosing it.
+
+## The map and the score
+
+*Proposed.* The video's data falls into two kinds, and keeping them apart is what makes several canvases possible.
+
+| | Map | Score |
+| --- | --- | --- |
+| Says | What is in the music | What the picture does about it |
+| Holds | Beats, measures, sections, drum hits, notes, voice, intensity | Speed levels, looks, tints, camera height, turns, big moments |
+| Depends on the canvas | No | Yes |
+| Made by | Analysis, then corrected | Rules, an LLM, or a person |
+| Needed | Yes | No. The canvas has default rules |
+
+The default rules are realistic. Eleven of the fourteen songs in the mix were made by one program from their maps. The main thing written by hand for each was its colors, wall patterns and tints (`songs\looks.py`). Ian has not yet given a verdict on those eleven.
+
+### What the map holds
+
+These are the kinds of cue the video used, with the counts for Tom Sawyer to show the scale.
+
+| Cue | Fields | Tom Sawyer |
+| --- | --- | ---: |
+| Eighth notes | Time, as played, so tempo can drift | 1,604 |
+| Measures | First eighth note; any length, so 7/8 works | 179 |
+| Sections | Start, end, intensity 0 to 1, voice or not, which sections are alike | 16 |
+| Drum hits | Time, strength, kind: kick, snare, fill, crash | 1,147 |
+| Chords and riff notes | Time, strength, pitch | 885 |
+| Other notes | Time, length, pitch, loudness | 1,686 |
+| Big moments | Time, strength | 24 |
+
+The video did not store guitar and synth as separate instruments: they share one separated track. Ian wants peaks marked for guitar, synth and voice, so the map needs an instrument field that the video's data does not have.
+
+### Where it is stored
+
+*Proposed.* Keep the MKA an ordinary MKA, so it still plays anywhere, and put the new data inside as attachments: the LRC, the map, and optionally a score. The new file type is the cue file itself. It can also sit beside the music or be shared alone.
+
+- The cue file records which audio it was made from. Cues fit one recording only: the mix uses songs at 1.04 to 1.09 times album speed, and album cues would drift off within seconds.
+- Sharing cue files without the music lets people pass their work on without passing on the recording. Lyrics have the same rights problem, so a shared cue file leaves them out.
+- A cue file is data only, never code. It names a canvas; the canvas is installed separately. Opening someone's music must not run their program.
+
+## Rules from the video
+
+Ian's verdicts over the two days, with later ones replacing earlier ones. They apply to every canvas unless marked Tube City.
+
+### Cues
+
+1. Cues are instruments being played. Birds, wind and water on a recording are not cues.
+2. Every drum fill, synth sweep and guitar entry needs an answer in the picture. Quiet synth and percussion count as much as loud guitar.
+3. The guitar matters most in a rock song. Each note in a loud part is an event, not only its entry. Rhythm is the structure and synths are flourishes. While the guitar plays, everything else steps back.
+4. Settle when the song settles. Judge by the contrast between cues and calm, not by the number of cues.
+5. No flashing on regular beats. Lights are held back where over a quarter of the picture would flash.
+6. When a part returns, compare it bar by bar with its first appearance before scoring it.
+7. Check coverage by measurement. List the events in the full mix, then count how many have a light. Do this before showing Ian anything.
+
+### Speed and movement
+
+1. Speed is a held level. It steps up when something kicks in and stays there. It falls only when the song truly mellows for a while. No fits and starts, and no zoom that springs back.
+2. The speed step lands with the big part, not after it.
+3. Intensity must read as speed. Lights come toward us and never race away.
+4. Never sway back and forth. Slide one way and keep going. Spin only when the song calls for it, and gradually.
+5. A lyric that names a movement makes the ride move that way ("round and round").
+6. No stretch may go static. A long song needs new speed, height and movement in its last third.
+
+### Light and color
+
+1. Light contained areas well ahead, and let them fade before they reach us. Whole strips lighting up from the camera to the horizon read as a wash.
+2. When the music really shifts, the overall tint changes.
+3. Each song has its own look. Never the same run repeated.
+4. Begin dark and let the song burst into light, in stages if the music does.
+
+### Tube City
+
+1. It must feel massive: 1,600 m across.
+2. A round chamber is one measure, and that measure's notes hit inside it. Ian loves this.
+3. Kick is a bar across the road, snare a riveted hoop, crash a white ring. Fills are plates stepping one way around the tube, so a roll is a spiral, and each plate lights in its own color when its beat hits.
+4. Trusses stand outside the riding surface and never block a lane.
+5. An opened tube is a circle, not a star or petals.
+6. The network is there to be lit in sections. No forks, ramps or jumps as drama: they read as a game.
+
+### What stays out of the picture
+
+1. No story, setting, characters or built-in reason. "If it's viz, it's viz. Not a world."
+2. No game display. No title or lyrics drawn by the canvas. The player may show lyrics in its own panel.
+3. Frequency bars along the bottom, at 60% opacity, are wanted.
+
+### Way of working
+
+1. Build on what was approved. Starting over from nothing lost days of careful design.
+2. Work section by section and keep every script.
+
+## The second repository
+
+*Proposed scope.* The name is not decided.
+
+1. **Lyrics.** Plain text without times, to SRT, to LRC. `D:\GitHub\MediaLab\LyricsLab` already aligns official lyrics to a transcript, flags doubtful lines and writes both formats. It is C# and WPF, so its method carries over and its interface does not.
+2. **Cues.** Separate the instruments, find beats, measures, drums, notes and sections, then let a person correct them. This exists as Python in `D:\rush-mix-viz\songs`.
+3. **Scoring.** A written brief, the rules above and the checks, given to a person's own LLM so it can write a score.
+4. **Packing.** Put lyrics, map and score into an MKA, and check the result.
+
+Lessons for lyrics:
+
+- Time them from the separated voice. Timing from the full mix put the first line 17 s early and missed a whole chorus.
+- Automatic alignment fails on held and repeated words. Compare two methods, and trust the loudness of the separated voice over both.
+- Repeated choruses should land the same distance apart. That is the check.
+- LyricsLab's fallback spreads lines evenly across the sung passages. That is a starting point for hand correction, not timing.
+
+## Open questions
+
+1. **Godot inside the player.** How it plugs in is not settled. *Proposed:* run the canvas inside the player's window, following the clock in the Rust core. This needs a small test of embedding, timing and speed before anything is built on it, and it is an exception to the Titania standard (`titania-exceptions.md`).
+2. **Real time.** The video rendered each frame offline with eight moments of motion blur. The same look has not been measured live.
+3. **The first canvases.** Tube City is one. What are the next two? They should differ in kind, not only in color.
+4. **Files without cues.** *Proposed:* play them normally with a simple picture, and offer to make cues with the second program.
+
+5. **The old C interface.** `AGENTS.md` asks for `core_c` to stay compatible with clients of ABI 1. Does any program still use it? If not, the second version can start with a clean one.
+
+## Where things are
+
+| What | Where |
+| --- | --- |
+| Rules in Ian's words, in order | `D:\llm\claude\home\projects\D--rush-mix-viz\memory\rush-mix-iii.md` |
+| Map and score for eleven songs | `D:\rush-mix-viz\songs` |
+| Territories and Xanadu, scored individually | `D:\rush-mix-viz\film\parts\whole` and `D:\rush-mix-viz\xanadu\ride` |
+| Map data for those eleven songs | `F:\rush-playlist-work\songs` |
+| First version of the player | Commit `ba4fff2` in this repository |
+
+`D:\rush-mix-viz` is not under version control.
