@@ -1,0 +1,526 @@
+extends Node3D
+## The Space-time canvas: the point of view of someone huge, skating on the sheet of space-time.
+##
+## prepare() is given a song's map once. show_at() then draws any moment of the song. The picture
+## depends on the map and the time alone, never on the frame before.
+
+const Ride := preload("res://space_time/ride.gd")
+const Land := preload("res://space_time/land.gd")
+const Board := preload("res://space_time/board.gd")
+
+const CELL := 1.6
+const EYES := 2.5            # Height of the eyes above the sheet.
+const EARLY := 1.15          # The light of a big moment starts this long before it.
+const LIGHTS := 40
+const BARS := 32
+const ZONES := 5
+const PLUCKS := 12
+
+var map: SongMap
+var ride: Ride
+var land := Land.new()
+var without := -1            # A note to leave out, to measure what it adds to the picture.
+var spent := 0.0             # Milliseconds of script for the last moment shown.
+
+var camera := Camera3D.new()
+var board := Board.new()
+var sheet := MeshInstance3D.new()
+var sheet_look := ShaderMaterial.new()
+var sky_look := ShaderMaterial.new()
+var globe_look := ShaderMaterial.new()
+var ring_look := ShaderMaterial.new()
+var galaxy_look := ShaderMaterial.new()
+var columns := MultiMesh.new()
+var string_look: Array[ShaderMaterial] = []
+var strings: Array[Dictionary] = []     # from, to, y, node
+var zones: Array[Dictionary] = []       # from (z), color, brightness, start
+var note_place := PackedVector3Array()  # cell x, cell z, half width
+var note_color := PackedVector3Array()
+var fill_step := PackedInt32Array()
+
+
+func prepare(song: SongMap) -> void:
+	map = song
+	ride = Ride.new(map)
+	color_sections()
+	shape_land()
+	place_notes()
+	build()
+
+
+# ---------------------------------------------------------------- once for each song
+
+func color_sections() -> void:
+	# Each kind of section has a color of its own, so a part that returns is recognised.
+	var kinds := []
+	for s in map.sections:
+		if not kinds.has(s.alike):
+			kinds.append(s.alike)
+	for i in map.sections.size():
+		var s := map.sections[i]
+		var hue: float = lerpf(0.61, 0.50, s.level / 0.5) if s.level < 0.5 else lerpf(0.52, 0.80, (s.level - 0.5) / 0.5)
+		hue += (kinds.find(s.alike) % 3) * 0.035
+		if s.level > 0.98:
+			hue = 0.88
+		var c := Color.from_hsv(fposmod(hue, 1.0), 0.93, 1.0)
+		zones.append({from = floorf(ride.place(s.start).y / CELL) * CELL if i else -INF, start = s.start, color = Vector3(c.r, c.g, c.b), brightness = lerpf(0.5, 1.12, s.level)})
+
+
+func right_of(heading: float) -> Vector2:
+	return Vector2(-cos(heading), sin(heading))
+
+
+func shape_land() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = int(map.length * 1000)
+	for b in ride.bowls:
+		land.bowls.append(Vector4(b.x, b.z, b.depth, b.radius))
+	for k in ride.tricks:
+		if k.kind == "hop" or k.kind == "drop" or ride.in_bowl(k.from):
+			continue
+		var lip := ride.place(k.from + 0.02)
+		land.ramps.append(Vector4(lip.x, lip.y, 8.0 if k.kind == "great" else 5.5, 13.0))
+	var clear := func(p: Vector2, r: float) -> bool:
+		return land.bowls.all(func(b): return Vector2(b.x, b.y).distance_to(p) > b.w * 3.0 + r * 2)
+	var last := ride.way[-1]
+	var side := 1.0
+	var d := 20.0
+	while d < last:           # Wells beside the way, close enough to lean into.
+		var t := ride.time_at(d)
+		var p := ride.place(t)
+		var railed := ride.rails.any(func(r): return t > r.from - 2 and t < r.to + 2)
+		side = -side if dice.randf() < 0.6 else side
+		var r := dice.randf_range(4.5, 7.0)
+		var at := p + Vector2(side * dice.randf_range(8.0, 13.0) * (1.6 if railed else 1.0), 0)
+		if clear.call(at, r) and not ride.in_bowl(t):
+			land.wells.append(Vector4(at.x, at.y, dice.randf_range(7, 14), r))
+		d += dice.randf_range(26, 40)
+	d = 0.0
+	while d < last:           # Others further out.
+		var t := ride.time_at(d)
+		var p: Vector2 = ride.place(t) + Vector2(dice.randf_range(30, 125) * (1 if dice.randf() < 0.5 else -1), 0)
+		var r := dice.randf_range(4, 13)
+		if clear.call(p, r) and not ride.in_bowl(t):
+			land.wells.append(Vector4(p.x, p.y, dice.randf_range(6, 12) + r, r))
+		d += dice.randf_range(16, 26)
+
+
+func place_notes() -> void:
+	var run := 0
+	for i in map.drums.size():
+		var fill: bool = map.drums[i].kind == "fill"
+		var goes_on: bool = fill and i > 0 and map.drums[i - 1].kind == "fill" and map.drums[i].time - map.drums[i - 1].time < 0.6
+		run = run + 1 if goes_on else 0
+		fill_step.append(run)
+	for i in map.notes.size():
+		var n := map.notes[i]
+		var h := fposmod(sin(i * 127.1) * 43758.5, 1.0)
+		var t := ride.time_at(ride.distance(n.time) + maxf(16, ride.pace(ride.held(n.time, func(s): return s.level))) * (1.0 + 0.9 * h))
+		var wide := 13.0 if ride.in_bowl(t) else 40.0
+		var p: Vector2 = ride.place(t) + right_of(ride.heading_at(t)) * (n.pitch - 0.5) * wide
+		note_place.append(Vector3(floorf(p.x / CELL), floorf(p.y / CELL), 2 if n.instrument != "synth" and n.strength > 0.65 else 1))
+		var c: Color
+		match n.instrument:
+			"synth": c = Color(0.35, 0.55, 1.0).lerp(Color(0.3, 1.0, 0.85), n.pitch)
+			"lead": c = Color(1.0, 0.45, 0.1).lerp(Color(1.0, 0.95, 0.65), n.pitch)
+			_: c = Color(1.0, 0.32, 0.08).lerp(Color(1.0, 0.8, 0.25), n.pitch)
+		note_color.append(Vector3(c.r, c.g, c.b))
+
+
+func shader(path: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://space_time/%s.gdshader" % path)
+	return m
+
+
+func many(mesh: Mesh, material: Material, places: Array[Transform3D], colors: Array[Color]) -> void:
+	var m := MultiMesh.new()
+	m.transform_format = MultiMesh.TRANSFORM_3D
+	m.use_colors = true
+	m.mesh = mesh
+	m.instance_count = places.size()
+	for i in places.size():
+		m.set_instance_transform(i, places[i])
+		m.set_instance_color(i, colors[i])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = m
+	node.material_override = material
+	add_child(node)
+
+
+func build() -> void:
+	sheet_look = shader("sheet")
+	sky_look = shader("sky")
+	globe_look = shader("globe")
+	ring_look = shader("globe")
+	ring_look.set_shader_parameter("flat_ring", true)
+	galaxy_look = shader("galaxy")
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * CELL * 330
+	plane.subdivide_width = 329
+	plane.subdivide_depth = 329
+	sheet.mesh = plane
+	sheet.custom_aabb = AABB(Vector3(-270, -80, -270), Vector3(540, 160, 540))
+	sheet.material_override = sheet_look
+	sheet.sorting_offset = -1000          # Drawn before the lights that hang over it.
+	add_child(sheet)
+	sheet_look.set_shader_parameter("cell", CELL)
+	sheet_look.set_shader_parameter("ramps", pad(land.ramps, 4))
+
+	var sky := Sky.new()
+	sky.sky_material = sky_look
+	var world := Environment.new()
+	world.background_mode = Environment.BG_SKY
+	world.sky = sky
+	world.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	world.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	world.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	world.glow_enabled = true
+	world.glow_intensity = 0.7
+	world.glow_strength = 1.0
+	world.glow_bloom = 0.06
+	world.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	world.glow_hdr_threshold = 0.75
+	var holder := WorldEnvironment.new()
+	holder.environment = world
+	add_child(holder)
+
+	camera.near = 0.1
+	camera.far = 600
+	add_child(camera)
+	camera.make_current()
+	camera.add_child(board)
+
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 11
+	var globes: Array[Transform3D] = []
+	var globe_colors: Array[Color] = []
+	var rings: Array[Transform3D] = []
+	var ring_colors: Array[Color] = []
+	for w in land.wells:
+		var size := dice.randf_range(0.28, 0.42) * w.w
+		var o := Vector3(w.x, land.bottom(w) + size * 0.75, w.y)
+		var c := Color.from_hsv(dice.randf_range(0.03, 0.14) if dice.randf() < 0.7 else dice.randf_range(0.45, 0.6), 0.65, 1.0, dice.randf())
+		var tilt := Basis(Vector3(dice.randf_range(-1, 1), 0, dice.randf_range(-1, 1)).normalized(), dice.randf_range(0.1, 0.6))
+		globes.append(Transform3D(tilt.scaled(Vector3.ONE * size), o))
+		globe_colors.append(c)
+		if dice.randf() < 0.3:
+			rings.append(Transform3D(tilt.scaled(Vector3.ONE * size * 2.2), o))
+			ring_colors.append(Color(c.r, c.g, c.b, 0.2))
+	for b in ride.bowls:       # At the bottom of the bowl, a black hole.
+		land.near.clear()
+		var o := Vector3(b.x, land.height(Vector2(b.x, b.z)) + 3.5, b.z)
+		rings.append(Transform3D(Basis(Vector3.RIGHT, 0.16).scaled(Vector3.ONE * b.radius * 0.5), o))
+		ring_colors.append(Color(1.0, 0.5, 0.16, 0.9))
+		rings.append(Transform3D(Basis(Vector3.RIGHT, 0.16).scaled(Vector3.ONE * b.radius * 0.33), o))
+		ring_colors.append(Color(1.0, 0.8, 0.5, 1.0))
+		var hole := MeshInstance3D.new()
+		hole.mesh = SphereMesh.new()
+		hole.scale = Vector3.ONE * b.radius * 0.2
+		var black := StandardMaterial3D.new()
+		black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		black.albedo_color = Color.BLACK
+		hole.material_override = black
+		hole.position = o
+		add_child(hole)
+	var ball := SphereMesh.new()
+	ball.radius = 1
+	ball.height = 2
+	ball.radial_segments = 32
+	ball.rings = 16
+	many(ball, globe_look, globes, globe_colors)
+	many(annulus(), ring_look, rings, ring_colors)
+
+	columns.transform_format = MultiMesh.TRANSFORM_3D
+	columns.use_colors = true
+	columns.mesh = BoxMesh.new()
+	columns.instance_count = LIGHTS
+	columns.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+	var blocks := MultiMeshInstance3D.new()
+	blocks.multimesh = columns
+	blocks.material_override = shader("column")
+	add_child(blocks)
+
+	var galaxies: Array[Transform3D] = []
+	var galaxy_colors: Array[Color] = []
+	var d := 10.0
+	while d < ride.way[-1]:
+		var t := ride.time_at(d)
+		var p: Vector2 = ride.place(t) + right_of(ride.heading_at(t)) * dice.randf_range(6, 75) * (1 if dice.randf() < 0.5 else -1)
+		var size := dice.randf_range(1.5, 5.0)
+		var y := land.bottom(Vector4(p.x, p.y, 0, 0)) + dice.randf_range(1.2, 9.0)
+		var basis_ := Basis(Vector3(dice.randf_range(-1, 1), 0.2, dice.randf_range(-1, 1)).normalized(), dice.randf_range(0.2, 1.1))
+		galaxies.append(Transform3D(basis_.scaled(Vector3.ONE * size), Vector3(p.x, y, p.y)))
+		galaxy_colors.append(Color.from_hsv(dice.randf_range(0.52, 0.88), 0.55, 1.0, dice.randf()))
+		d += dice.randf_range(7, 15)
+	var flat := PlaneMesh.new()
+	flat.size = Vector2(2, 2)
+	many(flat, galaxy_look, galaxies, galaxy_colors)
+
+	for r in ride.rails:
+		var a := ride.place(r.from - 0.4)
+		var b := ride.place(r.to + 1.5)
+		land.near.clear()
+		var top := -INF
+		var z := a.y
+		while z < b.y:
+			land.ease_in(Vector2(a.x, z))
+			top = maxf(top, land.height(Vector2(a.x, z)))
+			z += 3.0
+		var holder_ := Node3D.new()
+		holder_.position = Vector3(a.x, top + 1.6, (a.y + b.y) / 2)
+		for thick in [0.07, 0.42]:
+			var rod := CylinderMesh.new()
+			rod.top_radius = thick
+			rod.bottom_radius = thick
+			rod.height = b.y - a.y
+			rod.radial_segments = 12
+			rod.rings = int((b.y - a.y) / 0.7)
+			var node := MeshInstance3D.new()
+			node.mesh = rod
+			node.rotation.x = PI / 2
+			var look := shader("string")
+			look.set_shader_parameter("sheath", 1.0 if thick > 0.2 else 0.0)
+			string_look.append(look)
+			node.material_override = look
+			holder_.add_child(node)
+		add_child(holder_)
+		strings.append({from = r.from, to = r.to, y = top + 1.6, node = holder_})
+
+
+static func annulus() -> ArrayMesh:
+	const N := 96
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in N + 1:
+		var a := i * TAU / N
+		for k in 2:
+			tool.set_uv(Vector2(float(i) / N, k))
+			tool.add_vertex(Vector3(cos(a), 0, sin(a)) * (0.62 if k == 0 else 1.0))
+	for i in N:
+		for k in [0, 1, 2, 1, 3, 2]:
+			tool.add_index(i * 2 + k)
+	return tool.commit()
+
+
+static func pad(list: Array, size: int) -> PackedVector4Array:
+	var out := PackedVector4Array(list.slice(0, size))
+	out.resize(size)
+	return out
+
+
+# ---------------------------------------------------------------- every frame
+
+func ground(t: float) -> float:
+	## The height the board rides at: the sheet, smoothed a little, or the string.
+	var p := ride.place(t)
+	var h := ride.heading_at(t)
+	var dir := Vector2(sin(h), cos(h))
+	var even := 0.0
+	for k in [-5.0, -2.5, 0.0, 2.5, 5.0]:
+		even += land.height(p + dir * k) / 5
+	var here := land.height(p)
+	var y := even + 0.35 * log(1 + exp((here - 0.15 - even) / 0.35))
+	for s in strings:
+		y = lerpf(y, s.y, smoothstep(s.from - 0.9, s.from - 0.05, t) * (1 - smoothstep(s.to + 0.05, s.to + 1.0, t)))
+	return y
+
+
+func show_at(t: float) -> void:
+	var began := Time.get_ticks_usec()
+	var level := ride.held(t, func(s): return s.level)
+	var dim := smoothstep(-0.5, 3.0, t) * (1 - smoothstep(map.length - 4, map.length - 0.3, t))
+	var bright := lerpf(0.42, 1.08, level) * dim
+	var voice := map.singing(t)
+	var p := ride.place(t)
+	var h := ride.heading_at(t)
+	var dir := Vector2(sin(h), cos(h))
+	var side := right_of(h)
+	land.ease_in(p)
+
+	# The ride.
+	var air := 0.0
+	var high := 0.0
+	var spin := 0.0
+	var pitch := 0.0
+	var roll := 0.0
+	var flip := 0.0
+	var slide := 0.0
+	var bend := 0.0
+	var landed := {}
+	for k in ride.tricks:
+		if t > k.from - 1 and t < k.to + 6:
+			var u := clampf((t - k.from) / (k.to - k.from), 0, 1)
+			air = maxf(air, smoothstep(-0.35, 0.35, t - k.from) * (1 - smoothstep(-0.35, 0.35, t - k.to)))
+			high += k.height * pow(4 * u * (1 - u), 1.5)
+			var e := smoothstep(0.05, 0.95, u) if u < 1 else 0.0
+			match k.kind:
+				"flip": flip += e * TAU * 2
+				"spin": spin += e * TAU
+				"back": pitch += e * TAU
+				"tuck":
+					roll += e * TAU
+				"great":
+					spin += e * TAU * 2
+					flip += smoothstep(0.15, 0.55, u) * TAU * 2 if u < 1 else 0.0
+			if t >= k.to:
+				landed = k
+				var s: float = (t - k.to) * 7
+				bend = maxf(bend, s * exp(1 - s) * minf(1, k.height / 14))
+	for s in strings:
+		slide += smoothstep(s.from - 0.8, s.from - 0.1, t) * (1 - smoothstep(s.to + 0.1, s.to + 0.9, t))
+	var bowl := 0.0
+	for b in ride.bowls:
+		bowl = maxf(bowl, smoothstep(b.from - 0.5, b.from + 2, t) * (1 - smoothstep(b.to - 1.5, b.to + 1, t)))
+	var steep := 0.0
+	var lean := 0.0
+	for k in [3.0, 6.0]:
+		steep += (land.height(p + dir * k * 1.5) - land.height(p - dir * k)) / (k * 2.5) / 2
+		lean += (land.height(p + side * k * 0.6) - land.height(p - side * k * 0.6)) / (k * 1.2) / 2
+	steep *= (1 - air) * (1 - slide)
+	lean *= (1 - air) * (1 - slide)
+	var forward := Vector3(dir.x, 0, dir.y)
+	var right := Vector3(side.x, 0, side.y)
+	var up := (Vector3.UP - right * lean * lerpf(0.75, 1.0, bowl)).normalized()
+	var eye := Vector3(p.x, ground(t) + high, p.y) + up * (EYES - bend * 0.9)
+	var down := lerpf(0.17, 0.10, level) + minf(high * 0.024, 0.55) + slide * 0.08
+	var aside := bowl * 0.8               # Turned towards the black hole while circling it.
+	var look := (forward * cos(aside) - right * sin(aside) + Vector3.UP * (steep - down)).normalized()
+	var stand := Basis.looking_at(look, up)
+	stand = Basis(up, spin) * stand
+	stand = stand * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)
+	camera.transform = Transform3D(stand, eye)
+	camera.fov = lerpf(58, 72, level)
+
+	# The board under it.
+	var off := smoothstep(0.0, 6.0, high)
+	var ahead := Basis(Vector3.UP, -aside)
+	board.position = ahead * Vector3(0, -1.72 + bend * 0.5 - off * 0.35, -2.25 - off * 0.5)
+	board.basis = ahead * Basis(Vector3.RIGHT, 0.12 + off * 0.35) * Basis(Vector3.UP, slide * PI / 2) * Basis(Vector3.BACK, flip)
+	board.material.set_shader_parameter("level", bright)
+
+	# The sheet and its lights.
+	sheet.position = Vector3(snappedf(p.x, CELL), 0, snappedf(p.y, CELL))
+	sheet_look.set_shader_parameter("wells", pad(Array(land.near), Land.MOST))
+	sheet_look.set_shader_parameter("well_count", land.near.size())
+	sheet_look.set_shader_parameter("bowls", pad(land.bowls, 2))
+	sheet_look.set_shader_parameter("bowl_count", mini(2, land.bowls.size()))
+	var ramps := land.ramps.filter(func(r): return absf(r.y - p.y) < 260)
+	sheet_look.set_shader_parameter("ramps", pad(ramps, 4))
+	sheet_look.set_shader_parameter("ramp_count", mini(4, ramps.size()))
+	sheet_look.set_shader_parameter("level", bright)
+	show_zones(t)
+	show_notes(t, bright, dim)
+	show_drums(t, bright, level)
+	show_big(t, landed)
+
+	var tint := Vector3.ZERO
+	for i in 3:
+		tint[i] = ride.held(t, func(s): return zones[map.sections.find(s)].color[i])
+	sky_look.set_shader_parameter("tint", tint)
+	sky_look.set_shader_parameter("level", bright)
+	for m in [globe_look, ring_look, galaxy_look]:
+		m.set_shader_parameter("level", bright)
+		m.set_shader_parameter("turning", t * 0.05)
+	globe_look.set_shader_parameter("voice", voice)
+	ring_look.set_shader_parameter("voice", voice)
+	spent = (Time.get_ticks_usec() - began) / 1000.0
+
+
+func show_zones(t: float) -> void:
+	var now := 0
+	while now + 1 < zones.size() and zones[now + 1].start <= t:
+		now += 1
+	var from := PackedFloat32Array()
+	var colors := PackedVector4Array()
+	for i in ZONES:
+		var z := zones[clampi(now - 1 + i, 0, zones.size() - 1)]
+		from.append(z.from if is_finite(z.from) else -1e6)
+		colors.append(Vector4(z.color.x, z.color.y, z.color.z, z.brightness))
+	sheet_look.set_shader_parameter("zone_from", from)
+	sheet_look.set_shader_parameter("zone_colors", colors)
+	for b in ride.bowls:
+		var z := zones[b.section]
+		sheet_look.set_shader_parameter("bowl_color", Vector4(z.color.x, z.color.y, z.color.z, maxf(0.75, z.brightness)))
+
+
+func show_notes(t: float, bright: float, dim: float) -> void:
+	var places := PackedVector4Array()
+	var colors := PackedVector3Array()
+	var plucks := PackedVector4Array()
+	var railed := strings.any(func(s): return t > s.from - 0.1 and t < s.to + 1)
+	var i := SongMap.first(map.notes, t + 0.0001) - 1
+	while i >= 0 and t - map.notes[i].time < 2.4 and places.size() < LIGHTS:
+		var n := map.notes[i]
+		var age: float = t - n.time
+		var k: float = minf(1, age / 0.03) * exp(-age / (0.32 + minf(n.length, 1.5) * 0.35)) * n.strength * lerpf(bright, dim, 0.6)
+		if k > 0.02 and i != without:
+			var at := note_place[i]
+			var place := Vector2(at.x + 0.5, at.y + 0.5) * CELL
+			var wide := (at.z * 2 - 1) * CELL * 0.98
+			var tall := (8.0 if at.z > 1 else 5.0) * k
+			columns.set_instance_transform(places.size(), Transform3D(Basis.from_scale(Vector3(wide, tall, wide)), Vector3(place.x, land.height(place) + tall / 2, place.y)))
+			columns.set_instance_color(places.size(), Color(note_color[i].x, note_color[i].y, note_color[i].z, minf(1, k * 1.5)))
+			places.append(Vector4(at.x, at.y, at.z, k * 1.9))
+			colors.append(note_color[i])
+			if railed and n.instrument != "synth" and plucks.size() < PLUCKS:
+				plucks.append(Vector4(ride.place(n.time).y + 38 - age * 20, k * 1.6, age, n.pitch))
+		i -= 1
+	columns.visible_instance_count = places.size()
+	sheet_look.set_shader_parameter("light_count", places.size())
+	places.resize(LIGHTS)
+	colors.resize(LIGHTS)
+	sheet_look.set_shader_parameter("lights", places)
+	sheet_look.set_shader_parameter("light_colors", colors)
+	for m in string_look:
+		m.set_shader_parameter("pluck_count", plucks.size())
+		m.set_shader_parameter("level", bright)
+	plucks.resize(PLUCKS)
+	for m in string_look:
+		m.set_shader_parameter("plucks", plucks)
+
+
+func show_drums(t: float, bright: float, level: float) -> void:
+	var places := PackedVector4Array()
+	var colors := PackedVector4Array()
+	var i := SongMap.first(map.drums, t - 0.5)
+	var here := ride.distance(t)
+	while i < map.drums.size() and places.size() < BARS:
+		var d := map.drums[i]
+		var ahead := ride.distance(d.time) - here
+		if ahead > 170:
+			break
+		var h := ride.heading_at(d.time)
+		var p := ride.place(d.time)
+		var k: float = bright * lerpf(0.5, 1.0, d.strength) * (1 - smoothstep(110, 170, ahead))
+		var c := Vector4(0.25, 0.62, 1.0, 21)
+		match d.kind:
+			"snare": c = Vector4(1.0, 0.30, 0.62, 21)
+			"crash": c = Vector4(1.0, 0.95, 0.85, 62)
+			"fill":
+				p -= right_of(h) * (15.0 - fill_step[i] * 2.0)
+				var hue := Color.from_hsv(fposmod(0.55 + fill_step[i] * 0.045, 1.0), 0.75, 1.0)
+				c = Vector4(hue.r, hue.g, hue.b, 3.4)
+		places.append(Vector4(p.x, p.y, sin(h), cos(h)))
+		colors.append(Vector4(c.x * k, c.y * k, c.z * k, c.w))
+		i += 1
+	sheet_look.set_shader_parameter("bar_count", places.size())
+	places.resize(BARS)
+	colors.resize(BARS)
+	sheet_look.set_shader_parameter("bars", places)
+	sheet_look.set_shader_parameter("bar_colors", colors)
+
+
+func show_big(t: float, landed: Dictionary) -> void:
+	var wave := Vector4.ZERO
+	for b in map.big:
+		var early: float = b.time - t
+		if early < EARLY and early > -0.5:
+			var p := ride.place(b.time)
+			wave = Vector4(p.x, p.y, maxf(0, early) / EARLY * 190, b.strength * (1.0 if early > 0 else 1 + early / 0.5))
+	sheet_look.set_shader_parameter("wave", wave)
+	var ripple := Vector4(0, 0, 100, 0)
+	if landed:
+		var p := ride.place(landed.to)
+		ripple = Vector4(p.x, p.y, t - landed.to, minf(1.4, landed.height / 14))
+	sheet_look.set_shader_parameter("ripple", ripple)

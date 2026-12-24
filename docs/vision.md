@@ -86,7 +86,7 @@ The video did not store guitar and synth as separate instruments: they share one
 
 Decided by Ian on 2026-12-23: at least five new wireframe maps to use as canvases, on top of Tube City. Planning them comes before making them.
 
-1. **Plan.** Drafted: eight canvases in [canvases.md](canvases.md), drawn and moving in `Canvases.html`. Two are Ian's: a massive being skating on space-time, and a jet in the clouds. Ian chooses which to build.
+1. **Plan.** Drafted: eight canvases in [canvases.md](canvases.md), drawn and moving in `Canvases.html`. Two are Ian's: a massive being skating on space-time, and a jet in the clouds. Ian chooses which to build, starting with Space-time.
 2. **Test.** Godot inside the player's window, with one simple canvas (open question 1).
 3. **Make.** One at a time. Each plays the same map as Tube City without changes to the map, and is judged on a whole song.
 
@@ -162,7 +162,7 @@ Lessons for lyrics:
 
 1. **Godot inside the player.** Godot is written in C++, and its extension interface, GDExtension, is a C interface, so it suits this structure. *Proposed:* write the canvases themselves in GDScript and shaders, which an LLM can change without a compile step. How Godot plugs in is not settled. *Proposed:* run the canvas inside the player's window, following the clock in the Rust core. This needs a small test of embedding, timing and speed before anything is built on it, and it is an exception to the Titania standard (`titania-exceptions.md`).
 2. **Real time.** The video rendered each frame offline with eight moments of motion blur. The same look has not been measured live.
-3. **The five new canvases.** Which of the eight in [canvases.md](canvases.md), and in what order?
+3. **The five new canvases.** Space-time is first and is built. Which others from [canvases.md](canvases.md), and in what order?
 4. **Files without cues.** *Proposed:* play them normally with a simple picture, and offer to make cues with the second program.
 
 5. **The old C interface.** `AGENTS.md` asks for `core_c` to stay compatible with clients of ABI 1. Does any program still use it? If not, the second version can start with a clean one.

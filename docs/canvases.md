@@ -2,7 +2,7 @@
 
 The plan for the new wireframe canvases, 2026-12-23. `Canvases.html` in the project root draws all of them, moving, to one test tune made for the purpose. Open it in a browser. The number keys pick a canvas, and `?canvas=3&t=24` opens one at a moment.
 
-Space-time and Clouds are Ian's ideas. The other six are *proposed*. At least five are to be built.
+Ian chose Space-time to be built first, on 2026-12-23. It runs in Godot: see `canvases/README.md`. Space-time and Clouds are Ian's ideas. The other six are *proposed*. At least five are to be built.
 
 | | Canvas | The way through it | Different because |
 | --- | --- | --- | --- |
@@ -43,13 +43,13 @@ The skateboard and the nose of the jet are there because the idea is a point of 
 
 ## Not settled
 
-- Which ones to build, and in what order.
+- Which ones to build after Space-time, and in what order.
 - A sketch shows shape and movement, not finish. Surfaces, haze, blur and the level of detail Tube City has come with the Godot version.
 - The test tune is 48 seconds. Whether a canvas holds up for a whole song is only known once it plays one. Each needs something new for its last third.
 - Lighting a canvas in sections, as Tube City should be, needs a named set of sections for each: cells of the sheet, clouds, turns of the stair, blocks of rooms, single strings, stretches of road, sides, rings.
 
 ## Order of work
 
-1. Ian chooses, from the moving page.
-2. Test Godot inside the player with the first one chosen. Lattice or Strings would be the easiest to draw; Clouds the heaviest.
-3. Build one at a time, each judged on a whole song.
+1. Space-time. **Built and running on a made-up song.** Ian has yet to judge it.
+2. Test Godot inside the player with it.
+3. Build the others one at a time, each judged on a whole song.
