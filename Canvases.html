@@ -529,7 +529,7 @@ const CANVASES = [
   { n: 9, name: 'Orbits', draw: orbits, what: 'Circling a giant clockwork of rings, one for each instrument. Notes ride in on the rings and light up on the beat. The voice is the light in the middle.' }];
 
 // ---------------------------------------------------------------- the test tune, made here
-let audio = null, bus = null, queued = 0, noise = null;
+let audio = null, bus = null, queued = 0, noise = null, heardFrom = [0, 0];     // With sound on, the picture follows the sound's clock.
 const SCALE = [45, 48, 50, 52, 55, 57, 60, 64], hz = m => 440 * 2 ** ((m - 69) / 12);
 function tone(at, freq, type, length, loud, cut) {
   const o = audio.createOscillator(), g = audio.createGain(), f = audio.createBiquadFilter();
@@ -572,12 +572,12 @@ function show() {
   $('play').textContent = playing ? 'Pause' : 'Play'; $('sound').textContent = loudOn ? 'Sound off' : 'Sound on';
 }
 function frame(now) {
-  const dt = Math.min(0.1, (now - before) / 1000); before = now; if (playing) T += dt;
-  if (playing && loudOn) schedule(T);
+  const dt = Math.min(0.1, (now - before) / 1000); before = now;
+  if (playing && loudOn) { T = heardFrom[0] + audio.currentTime - heardFrom[1]; schedule(T); } else if (playing) T += dt;
   fit(); render(current, T, view.width, view.height); show(); requestAnimationFrame(frame);
 }
 function mute() { if (bus) { bus.gain.cancelScheduledValues(0); bus.gain.setTargetAtTime(0, audio.currentTime, 0.02); bus = null; } }
-function open() { bus = audio.createGain(); bus.gain.value = 0.55; const c = audio.createDynamicsCompressor(); bus.connect(c).connect(audio.destination); queued = T; }
+function open() { bus = audio.createGain(); bus.gain.value = 0.55; const c = audio.createDynamicsCompressor(); bus.connect(c).connect(audio.destination); queued = T; heardFrom = [T, audio.currentTime]; }
 function jump(t) { T = Math.max(0, t); if (loudOn) { mute(); open(); } }
 function toggle() { playing = !playing; if (loudOn) { mute(); if (playing) open(); } show(); }
 $('play').onclick = toggle;
