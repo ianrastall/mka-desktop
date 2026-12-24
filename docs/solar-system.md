@@ -1,16 +1,15 @@
-# The solar system, for the Metallica Mix and the player
+# The solar system, for the next video and the player
 
-**Shelved by Ian on 2026-12-24**, together with the Metallica Mix, so that the Beastie Boys mix can be redone first.
+**Music, decided by Ian on 2026-12-24:** the Beastie Boys mix, which Ian has already made and is willing to redo. It takes the place of the Metallica Mix, which is shelved. Ian will give the tracklist.
 
-Step 1 of the order of work below is half done. The code is in the Git stash "Real planet surfaces in Space-time" and has never been drawn or tested: `surface.gdshader` and `saturn_rings.gdshader`, the switch to them in `space_time.gd`, `tools/make_surfaces.py` and the pictures it makes. `git stash apply` brings it back; Git does not keep Godot's import settings, so set them again for each picture in `surfaces`: `compress/mode=2`, `compress/high_quality=true`, `mipmaps/generate=true`, `detect_3d/compress_to=0`. Then come stills, the ride tests and the frame times. The originals are in `third_party/planets`, which Git ignores; `third_party/README.md` lists them. The canvas on `main` and the installed player are unchanged.
+**Built:** step 1 of the order of work, in the canvas. It is not in the installed player yet, and Ian has not judged it.
 
 2026-12-24. Status: a plan, drawn from Ian's research (`Solar System Gravity Map Modeling.docx`). Ian's decisions are marked **Decided**. The rest is *proposed*.
 
 **Decided**
 
-- This is first of all the preliminary work for the next video, the Metallica Mix, and also a canvas for MKA Desktop.
+- This is first of all the preliminary work for the next video, and also a canvas for MKA Desktop.
 - It is a semi-literal solar system, at the scale a game needs, with real NASA imagery on the bodies.
-- The mix is 1983 to 1991, with up to three later songs.
 
 ## What the research confirms
 

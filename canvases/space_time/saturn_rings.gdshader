@@ -1,0 +1,36 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, shadows_disabled, fog_disabled;
+// Saturn's rings as they are, from a strip of color and thickness. ring.gdshader draws those of the other planets.
+uniform sampler2D strip : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform vec3 to_sun = vec3(0.0, 0.0, 1.0);
+uniform float turned = 0.0;
+uniform float voice = 0.0;
+uniform float level = 1.0;
+varying vec3 at;             // In radii of the planet.
+varying vec3 sunwards;
+varying vec3 eye;
+varying float haze;
+varying float close;
+void vertex() {
+	at = VERTEX;
+	mat4 back = inverse(MODEL_MATRIX);
+	sunwards = normalize((back * vec4(to_sun, 0.0)).xyz);
+	eye = (back * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+	float d = distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
+	haze = exp(-pow(d / 210.0, 2.0));
+	close = smoothstep(1.0, 6.0, d);
+}
+void fragment() {
+	float r = length(at), x = (r - 1.178) / 1.152;
+	vec4 ring = texture(strip, vec2(x, 0.5)) * step(0.0, x) * step(x, 1.0);
+	vec3 light = ring.rgb * 1.9;
+	// Bright patches that show it going round.
+	light *= 0.94 + 0.06 * sin((atan(at.x, at.z) - turned) * 24.0);
+	// From the dark side only the light that comes through is seen.
+	light *= eye.y * sunwards.y > 0.0 ? 1.0 : 0.25 + 0.5 * (1.0 - ring.a);
+	// The shadow of the planet.
+	float along = dot(at, sunwards), across = length(at - sunwards * along);
+	light *= along < 0.0 ? smoothstep(0.97, 1.02, across) * 0.95 + 0.05 : 1.0;
+	ALBEDO = light * haze * (0.62 * smoothstep(0.0, 0.42, level) + 0.42 * level + voice * 0.25);
+	ALPHA = ring.a * close;
+}

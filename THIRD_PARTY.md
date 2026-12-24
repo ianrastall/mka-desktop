@@ -8,6 +8,7 @@
 | libmpv with FFmpeg | Pinned LGPL build `c3ac7f395`. See [binary provenance](third_party/README.md). |
 | Godot Engine | 4.8, MIT. Draws the canvases as a separate program. Its licence and those of its parts are in [GODOT_LICENSES.txt](third_party/godot/GODOT_LICENSES.txt). |
 | Natural Earth | Public domain. The coasts of the Earth in `canvases/space_time/coast.png`. |
+| Solar System Scope (INOVE) | CC BY 4.0, https://www.solarsystemscope.com/textures/. The surfaces of Jupiter, Saturn, the Earth, the Moon and Mars and the rings of Saturn in `canvases/space_time/surfaces`, made smaller, with the ring colors recalculated. |
 | JPL Solar System Dynamics | Published measurements of the planets and moons, typed into `canvases/space_time/solar.gd`. |
 | Microsoft Visual C++ redistributable | App-local x64 CRT from the Titania toolchain |
 | vcpkg | MIT. Build-time package resolution. |

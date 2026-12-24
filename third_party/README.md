@@ -27,7 +27,8 @@ libbluray `.jar` files that are not shipped.
 
 `third_party/planets` holds seven pictures from Solar System Scope, https://www.solarsystemscope.com/textures/, downloaded
 2026-12-24 from `/textures/download/` under the names below. License: CC BY 4.0, with credit to Solar System Scope
-(INOVE). They are based on NASA data. Nothing that is shipped uses them yet; `docs/solar-system.md` says what they are for.
+(INOVE). They are based on NASA data. `canvases/tools/make_surfaces.py` makes smaller
+copies from them for the canvas, in `canvases/space_time/surfaces`.
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |

@@ -20,6 +20,7 @@ const PLUCKS := 12
 const ORBITS := 6
 const DAY := 24.0            # Seconds in which the Earth turns once.
 const KINDS := ["crater", "jupiter", "saturn", "uranus", "neptune", "earth", "mars", "venus", "mercury", "pluto", "cracks", "io", "haze", "moon"]
+const REAL := ["jupiter", "saturn", "earth", "mars", "moon"]      # Those with a picture in surfaces.
 const RINGED := ["Jupiter", "Saturn", "Uranus", "Neptune"]
 
 var map: SongMap
@@ -165,6 +166,10 @@ func shader(path: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://space_time/%s.gdshader" % path)
 	return m
+
+
+func picture(name_: String) -> Texture2D:
+	return load("res://space_time/surfaces/" + name_)
 
 
 func many(mesh: Mesh, material: Material, places: Array[Transform3D], colors: Array[Color]) -> void:
@@ -359,12 +364,17 @@ static func ring_mesh(inner: float, outer: float) -> ArrayMesh:
 
 func make_world(body: Dictionary, moon: Dictionary) -> void:
 	var it := moon if moon else body
-	var look := shader("planet")
+	var look := shader("surface" if it.kind in REAL else "planet")
 	look.set_shader_parameter("kind", maxi(0, KINDS.find(it.kind)))
-	look.set_shader_parameter("color", it.color)
-	look.set_shader_parameter("second", it.get("second", it.color))
-	if it.kind == "earth":
-		look.set_shader_parameter("coast", load("res://space_time/coast.png"))
+	if it.kind in REAL:
+		look.set_shader_parameter("surface", picture(it.kind + ".jpg"))
+		if it.kind == "earth":
+			look.set_shader_parameter("clouds", picture("clouds.jpg"))
+		elif it.kind == "saturn":
+			look.set_shader_parameter("rings", picture("saturn_rings.png"))
+	else:
+		look.set_shader_parameter("color", it.color)
+		look.set_shader_parameter("second", it.get("second", it.color))
 	var ball := SphereMesh.new()
 	ball.radius = 1
 	ball.height = 2
@@ -380,9 +390,13 @@ func make_world(body: Dictionary, moon: Dictionary) -> void:
 	if not moon and body.rings:
 		var ring := MeshInstance3D.new()
 		ring.mesh = ring_mesh(1.15, body.rings * 1.03)
-		world.ring = shader("ring")
-		world.ring.set_shader_parameter("planet", RINGED.find(body.name) + 1)
-		world.ring.set_shader_parameter("color", body.color)
+		if body.name == "Saturn":
+			world.ring = shader("saturn_rings")
+			world.ring.set_shader_parameter("strip", picture("saturn_rings.png"))
+		else:
+			world.ring = shader("ring")
+			world.ring.set_shader_parameter("planet", RINGED.find(body.name) + 1)
+			world.ring.set_shader_parameter("color", body.color)
 		ring.material_override = world.ring
 		node.add_child(ring)
 	worlds.append(world)

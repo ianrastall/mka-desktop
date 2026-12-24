@@ -34,10 +34,10 @@ GeForce GTX 1660 Ti, 3840 x 2160, the Godot 4.8 editor program, a whole song run
 
 | Song | Frame, middle | 99% under | Longest | Graphics | Script |
 | --- | --- | --- | --- | --- | --- |
-| Xanadu, in 15 s | 10.00 ms | 14.29 ms | 16.11 ms | 9.23 ms | 0.45 ms |
-| Test song, in 10 s | 10.42 ms | 11.28 ms | 12.36 ms | 9.49 ms | 0.46 ms |
+| Xanadu, in 15 s | 9.52 ms | 13.64 ms | 15.21 ms | 9.21 ms | 0.49 ms |
+| Test song, in 10 s | 9.72 ms | 11.11 ms | 11.86 ms | 9.23 ms | 0.50 ms |
 
-Before the solar system the middle was 8.80 and 8.42 ms. A frame has 16.67 ms at 60 Hz, so the longest in Xanadu is close to it: what comes next must not cost more there.
+These are with the real surfaces of five worlds. With all of them drawn in lines the middle was 10.00 and 10.42 ms, and before the solar system 8.80 and 8.42 ms. A frame has 16.67 ms at 60 Hz, so the longest in Xanadu is close to it: what comes next must not cost more there.
 
 Getting Xanadu ready takes about 1.3 s.
 

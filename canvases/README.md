@@ -16,6 +16,8 @@ Space pauses, the left and right arrows move five seconds, F fills the screen an
 
 `host.tscn` is what the player starts: it draws in a window the player gives it and takes commands from its input. `host.gd` lists them, and `experiments/godot-window` shows it at work. An exported canvas program opens it by itself.
 
+Git does not keep Godot's import settings. In a fresh clone, import once, set `compress/mode=2`, `compress/high_quality=true`, `mipmaps/generate=true` and `detect_3d/compress_to=0` in every `.import` file in `space_time/surfaces`, and import again.
+
 ## Test
 
 ```powershell
@@ -37,10 +39,12 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `space_time/ride.gd` | The default score: speed, tricks, the bowl and the string, worked out from any map |
 | `space_time/solar.gd` | The solar system: its measurements, and where in the song each planet is passed |
 | `space_time/planet.gdshader`, `ring.gdshader`, `comet.gdshader` | How the planets, their rings and the comets are drawn. `sky.gdshader` draws the Sun. |
+| `space_time/surface.gdshader`, `saturn_rings.gdshader`, `surfaces/` | Jupiter, Saturn, the Earth, the Moon and Mars as they look, from pictures. The other worlds are drawn in lines. |
 | `space_time/land.gd`, `sheet.gdshader` | The shape of the sheet. Both hold the same sums; change them together. |
 | `space_time/space_time.gd` | Builds the place once, then draws any moment |
 | `tools/make_test_song.py` | Makes the test song and its exact map |
 | `tools/make_coast.py` | Makes `space_time/coast.png`, the coasts of the Earth, from Natural Earth |
+| `tools/make_surfaces.py` | Makes the pictures in `space_time/surfaces` from the originals in `third_party/planets` |
 | `tools/licenses.gd` | Writes the licences of Godot and its parts for the installer |
 | `tools/map_from_film.py` | Makes a song folder from the events recorded for the Xanadu film in `D:\rush-mix-viz`. It only reads that folder, and copies no lyrics. |
 
