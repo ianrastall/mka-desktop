@@ -12,6 +12,7 @@ This is the second version of the MKA Desktop idea, not another version of the R
 - Two repositories. This one is the player and its visualizer. The second, MKA Studio (`D:\titania\mka-studio`), holds the data, the method and the software that makes such files, including the way in for a person's own LLM.
 - Someone who watches the Rush Mix and wants to do the same with their music should be able to.
 - It stays a Titania application: a C++ shell over a Rust core, joined by a C interface, in MVVM layers. See [Structure](#structure).
+- **At least five new wireframe canvases, besides Tube City, are planned and then built.** This is a step of its own, set out under [Canvases](#canvases).
 - One wireframe shape is not enough. There will be more than one canvas for an LLM to paint on, using Godot.
 - The first version's code is cleared. Its history stays in Git.
 
@@ -80,6 +81,16 @@ The video did not store guitar and synth as separate instruments: they share one
 - *Proposed:* neither program supplies music. A person brings albums they already have, and lyrics are optional: the picture works from the cues alone.
 - Sharing cue files without the music lets people pass their work on without passing on the recording. Lyrics have the same rights problem, so a shared cue file leaves them out.
 - A cue file is data only, never code. It names a canvas; the canvas is installed separately. Opening someone's music must not run their program.
+
+## Canvases
+
+Decided by Ian on 2026-12-23: at least five new wireframe maps to use as canvases, on top of Tube City. Planning them comes before making them.
+
+1. **Plan.** *Proposed:* one page for each canvas, with a drawing: what the place is, how a person travels through it, what in it can answer a beat, a section change, a big moment and a voice, and what it does when nothing is happening. Ian chooses from more than five.
+2. **Test.** Godot inside the player's window, with one simple canvas (open question 1).
+3. **Make.** One at a time. Each plays the same map as Tube City without changes to the map, and is judged on a whole song.
+
+*Proposed:* the canvases differ in kind, not only in color or outline. The rules below apply to all of them, and lighting a canvas in sections matters as much as its shape.
 
 ## Rules from the video
 
@@ -151,7 +162,7 @@ Lessons for lyrics:
 
 1. **Godot inside the player.** Godot is written in C++, and its extension interface, GDExtension, is a C interface, so it suits this structure. *Proposed:* write the canvases themselves in GDScript and shaders, which an LLM can change without a compile step. How Godot plugs in is not settled. *Proposed:* run the canvas inside the player's window, following the clock in the Rust core. This needs a small test of embedding, timing and speed before anything is built on it, and it is an exception to the Titania standard (`titania-exceptions.md`).
 2. **Real time.** The video rendered each frame offline with eight moments of motion blur. The same look has not been measured live.
-3. **The first canvases.** Tube City is one. What are the next two? They should differ in kind, not only in color.
+3. **The five new canvases.** Which ones? They are planned first, as [Canvases](#canvases) says.
 4. **Files without cues.** *Proposed:* play them normally with a simple picture, and offer to make cues with the second program.
 
 5. **The old C interface.** `AGENTS.md` asks for `core_c` to stay compatible with clients of ABI 1. Does any program still use it? If not, the second version can start with a clean one.
