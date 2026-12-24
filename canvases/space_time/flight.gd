@@ -20,6 +20,7 @@ extends RefCounted
 const Land := preload("res://space_time/land.gd")
 const Drama := preload("res://space_time/drama.gd")
 
+const SCALE := 3.0           # Everything below is worked out small, and made this much larger and faster at the end.
 const STEP := 1.0 / 60.0
 const BEFORE := 4.0          # Seconds of flight before the song and after it.
 const AFTER := 20.0
@@ -55,7 +56,7 @@ var stunts: Array[Dictionary] = []     # from, to, axis (of the ship: right, up,
 var sun_time := INF
 var fall_time := INF
 var starts := PackedFloat64Array()     # Where the sections begin.
-var bodies := {}                       # Name of a body: the time at which the route wants it.
+var bodies: Array[Dictionary] = []     # name, at: the worlds the route wants, as often as it wants them.
 var outward := {}                      # The same, for the way out.
 
 
@@ -96,6 +97,7 @@ func _init(song: SongMap) -> void:
 	place_wells(false)
 	fly()
 	look()
+	enlarge()
 	choose_stunts()
 
 
@@ -143,7 +145,7 @@ func set_times() -> void:
 				to = r.to
 			fixed.append(leg(from, to, {body = r.get("moon", r.body), sense = float(r.get("turn", 1)), rings = r.has("rings"), gap = float(r.get("gap", INF)), turns = -1}))
 		elif r.has("body"):
-			bodies[r.body] = float(r.at)
+			bodies.append({name = r.body, at = float(r.at)})
 	if map.route.is_empty():
 		choose_long()
 		for w in legs:
@@ -182,13 +184,13 @@ func nearest_change(t: float, kind: float) -> float:
 
 ## The worlds that the route only names a time for lie in the wells we are in about then.
 func name_stops() -> void:
-	for name: String in bodies:
+	for b in bodies:
 		var best := {}
 		for w in legs:
-			if w.body == "" and w.from < sun_time and (best.is_empty() or absf(w.from + w.to - 2 * bodies[name]) < absf(best.from + best.to - 2 * bodies[name])):
+			if w.body == "" and w.from < sun_time and (best.is_empty() or absf(w.from + w.to - 2 * b.at) < absf(best.from + best.to - 2 * b.at)):
 				best = w
 		if best:
-			best.body = name
+			best.body = b.name
 
 
 ## Which wells we come back to.
@@ -866,6 +868,23 @@ func lift() -> void:
 		py[n] += more[n]
 
 
+## Makes all of it larger. Every angle and every moment stays as it was; how far and how fast we go grows.
+func enlarge() -> void:
+	for n in count:
+		px[n] *= SCALE
+		py[n] *= SCALE
+		pz[n] *= SCALE
+		speeds[n] *= SCALE
+	for w in legs:
+		for what in ["x", "z", "radius", "depth", "near", "stands"]:
+			if w.has(what):
+				w[what] *= SCALE
+	for f in flights:
+		for what in ["v", "g", "up", "down", "height"]:
+			if f.has(what):
+				f[what] *= SCALE
+
+
 ## Which way we look: where we go, as a head follows it, and the horizon as the seat of our balance feels it.
 func look() -> void:
 	even(py, 0.24)
@@ -912,7 +931,7 @@ func choose_stunts() -> void:
 			continue
 		var side: float = legs[i - 1].sense
 		var loop: bool = lasts > 3.4 and steepest.bsearch(f.up / f.v) > steepest.size() * 0.75
-		var s := {from = from, to = from + lasts, axis = Vector3.RIGHT if loop else Vector3(0, 0, -side), turns = 1.0, wide = 0.0 if loop else 60.0, wall = false, kind = "loop" if loop else "roll"}
+		var s := {from = from, to = from + lasts, axis = Vector3.RIGHT if loop else Vector3(0, 0, -side), turns = 1.0, wide = 0.0 if loop else 60.0 * SCALE, wall = false, kind = "loop" if loop else "roll"}
 		for m in range(3, 18):     # No wider than there is room for.
 			var t: float = lerpf(s.from, s.to, m / 20.0)
 			s.wide = clampf(height(t) - relief(at_x(t), at_z(t), i), 0.0, s.wide / 0.7) * 0.7

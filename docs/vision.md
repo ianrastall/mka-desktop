@@ -118,6 +118,7 @@ Ian's verdicts over the two days, with later ones replacing earlier ones. They a
 8. The surface plays the sound: its squares of light come towards us out of the distance and light up as they come, well ahead of us and never only as we cross them (Ian, 2026-12-24).
 9. The movement must not disorient: the view stays steady, and rolls and loops are kept for big moments (Ian, 2026-12-24).
 10. The ride follows the drama of the song. Where nothing happens in the music, nothing happens in the picture (Ian, 2026-12-24).
+11. The planets are the stars of the ride. Small bodies only fill in between them (Ian, 2026-12-24).
 
 ### Light and color
 
@@ -138,7 +139,7 @@ Ian's verdicts over the two days, with later ones replacing earlier ones. They a
 ### What stays out of the picture
 
 1. No story, setting, characters or built-in reason. "If it's viz, it's viz. Not a world." One exception, by Ian on 2026-12-24: Space-time is the solar system itself.
-2. No game display. No title or lyrics drawn by the canvas. The player may show lyrics in its own panel.
+2. The first version had no display and no words in the picture. Ian changed that on 2026-12-24 for Space-time: a display in the color of the grid lines, mostly see-through, with the basic figures, the lyrics as they are sung, and deadpan announcements. The humor stays gentle and subtle, never gross.
 3. Frequency bars along the bottom, at 60% opacity, are wanted.
 
 ### Way of working

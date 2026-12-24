@@ -40,6 +40,8 @@ A swing round the Sun by itself gives no speed, since everything here is measure
 
 The original songs are at hand, already brought to the speeds of the mix. The mix was made again from them on 2026-12-24: `Beastie-Boys-Mix.wav`. Every main song is within 0.2 dB of -16 LUFS, against 5 dB between them before, with the same times.
 
+**Changed since** (2026-12-24, sixth version): the table above says where each song belongs, and each long stay there is kept. Round them the planets now come 44 times on the way to the Sun. The first song meets Neptune, Uranus, Saturn and Jupiter in place of the small worlds; Eris, Haumea, Makemake, Charon and Vesta are gone from the way in. `VISITS` in `mix/make_map.py` holds the list.
+
 ## The flight
 
 **What Ian asked for** (2026-12-24, after watching three versions):
@@ -57,6 +59,12 @@ After the fourth version (Ian, 2026-12-24):
 - The spacetime floor is half see-through; the squares of light keep their full strength.
 - Moments of nothing are moments of nothing, like the opening of the mix, which is only the DJ walking up to the rig.
 
+After the fifth version (Ian, 2026-12-24): "this is the first time with this new project that I feel mesmerized". What was still wrong, and what was new:
+
+- Too much time with small bodies and too little with the planets.
+- Wider still, and much faster: as fast as the sums allow, leaving out booms and impossible temperatures.
+- A display with basic figures, the lyrics as they are sung, and deadpan announcements, in the color of the grid lines, mostly see-through. The joke about Uranus is never told, only refused.
+
 `canvases/README.md` says how that is done and what is true in it. The skating report, `Solar System Gravity Skateboarding Physics.docx`, is used only for this: a landing is fixed by the beat, and the arc is worked out backwards from it.
 
 **Speed comes from bodies, not from the floor** (Ian, 2026-12-24). Nothing on the sheet pushes us.
@@ -65,7 +73,7 @@ After the fourth version (Ian, 2026-12-24):
 
 All of it can be flown, from 0:00 to 41:31, on beats found in the new mix. `mix/README.md` says how the mix and its map are made.
 
-- 140 swings through 124 wells: we come back to one 16 times. About 1,020 of the 2,491 seconds are in the air.
+- 140 swings through 124 wells: we come back to one 15 times, and to the same planets far more often. About 1,020 of the 2,491 seconds are in the air.
 - Until the music starts, at 0:22, we drift in the dark. 18 later stretches of near silence are still in the same way.
 - At Saturn we fly over the rings and off their edge.
 - The lowest point at the Sun is at 38:22.6. We then pass Mercury, Venus, the Earth, Mars, Ceres, Jupiter, Saturn, Uranus, Neptune, Pluto and Eris, one about every 14 s, each moved on along its orbit since we met it.
@@ -74,10 +82,30 @@ All of it can be flown, from 0:00 to 41:31, on beats found in the new mix. `mix/
 
 | What | Waits for |
 | --- | --- |
+| A bigger part for the four giants and their moons, above all those of Jupiter and Saturn (Ian, 2026-12-24: not to be forgotten in future plans). In the ride now: Io, Europa, Ganymede, Callisto; Titan, Enceladus, Rhea, Dione, Tethys; Miranda, Ariel, Umbriel, Titania, Oberon; Triton. | The next version of the ride |
 | Real maps of Vesta and Haumea, Makemake and Eris | Vesta: a file to download. The others have none. |
 | Real comets by name on their own paths, Jupiter's Trojans, the gaps in the asteroid belt | |
 | The solar wind, the magnetic fields of the giants, the ring of gas along Io's path | |
 | Orbits that leave the plane | |
+
+## The last pass: the authenticity check
+
+**Decided** (Ian, 2026-12-24). It comes once the video is otherwise ready to present, and it matters most: professors of astrophysics who came across the video should consider it an accurate model of the solar system. The table in `canvases/README.md` says what is true now and what was changed.
+
+*Proposed.* Every figure, picture and movement gets a source, and is then either corrected or named openly as a change of scale. A model may be compressed if it says so and keeps its own rules. What would be challenged first:
+
+| Now | To settle |
+| --- | --- |
+| Distances and sizes are compressed, each in its own way, and some large worlds are smaller than their order says | One stated rule for each, kept without exception |
+| Planets stand still, away from their true directions, and we meet the same one in several places | True places for one date, or for each song's date, from JPL's figures; orbits with their tilts |
+| Wells are as deep as they are wide, and the Sun's slope is chosen | Depths by one stated formula from the true masses |
+| We fly at up to about 200 times the speed of light, and the view shows none of what that would do | Say so as the camera's speed, not a ship's |
+| The distance to the next world on the display uses one average scale for the whole ride | The true distance |
+| Load, and height above the sheet, are measures of the picture | Drop them, or replace them with true ones |
+| Worlds are lit partly from our side; spinning is sped up | The Sun's light alone, or say so; one factor for all spins |
+| Filled in or borrowed ground on some moons and dwarf planets | Real maps where they exist; otherwise leave the unseen part plain, or leave the body out |
+| Comets have tails far beyond where real ones do, and the belts are far too crowded | Named comets on their own orbits; say that the belts are thickened |
+| Facts in the announcements, such as winds, temperatures and pressures | Check each against NASA or JPL |
 
 2026-12-24. Status: a plan, drawn from Ian's research (`Solar System Gravity Map Modeling.docx`). Ian's decisions are marked **Decided**. The rest is *proposed*.
 

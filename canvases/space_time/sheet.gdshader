@@ -57,9 +57,9 @@ float lines(vec2 p, float cell, float wide) {
 void fragment() {
 	vec3 n = normalize(normal);
 	float far = length(at - us);
-	vec3 mine = mix(line_before, line_now, smoothstep(spread, spread - 900.0, far));
-	float away = exp(-far / 9000.0);
-	float grid = lines(at, 60.0, 0.9) * 0.60 * exp(-far / 1800.0) + lines(at, 480.0, 4.0) * 0.55 * exp(-far / 5000.0) * smoothstep(20.0, 300.0, far) + lines(at, 3840.0, 26.0) * 0.8 * smoothstep(150.0, 1500.0, far);
+	vec3 mine = mix(line_before, line_now, smoothstep(spread, spread - 2700.0, far));
+	float away = exp(-far / 27000.0);
+	float grid = lines(at, 120.0, 1.8) * 0.60 * exp(-far / 4000.0) + lines(at, 960.0, 9.0) * 0.55 * exp(-far / 14000.0) * smoothstep(40.0, 600.0, far) + lines(at, 7680.0, 60.0) * 0.8 * smoothstep(300.0, 3000.0, far);
 	float day = max(dot(n, normalize(to_sun)), 0.0);
 	vec3 c = vec3(0.010, 0.013, 0.020) + vec3(0.030, 0.032, 0.040) * day * day;
 	for (int i = 0; i < 3; i++) {      // What the worlds throw back of the light of the Sun.
@@ -69,8 +69,8 @@ void fragment() {
 	}
 	c *= 0.35 + 0.65 * away;
 	c += mine * grid * away * (0.45 + 0.9 * loud) * level;
-	float ring = distance(at, ripple.xy) - ripple.z * 1500.0;      // Where we landed, a wave runs out.
-	c += mine * exp(-ring * ring / 6000.0) * ripple.w * exp(-ripple.z * 1.6) * smoothstep(100.0, 900.0, far);
+	float ring = distance(at, ripple.xy) - ripple.z * 4500.0;      // Where we landed, a wave runs out.
+	c += mine * exp(-ring * ring / 40000.0) * ripple.w * exp(-ripple.z * 1.6) * smoothstep(300.0, 2700.0, far);
 	ALBEDO = c * solid + lights(at) * level;
 	ALPHA = solid;
 }

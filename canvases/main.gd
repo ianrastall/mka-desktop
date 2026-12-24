@@ -1,12 +1,14 @@
 extends Node
 ## Plays a song and shows a canvas for it. This is a stand for building canvases, not the player.
 ##
-##   godot --path canvases -- --song=FOLDER [--at=SECONDS] [--shots=T,T,T --out=FOLDER] [--measure=SECONDS] [--window=WxH] [--to=SECONDS]
+##   godot --path canvases -- --song=FOLDER [--at=SECONDS] [--shots=T,T,T --out=FOLDER] [--measure=SECONDS] [--window=WxH] [--to=SECONDS] [--hud=off]
 
 const Canvas := preload("res://space_time/space_time.gd")
+const Hud := preload("res://hud.gd")
 
 var args := {}
 var canvas: Node3D
+var hud: Control
 var player := AudioStreamPlayer.new()
 var time := 0.0
 var filming := false
@@ -34,6 +36,10 @@ func _ready() -> void:
 	canvas = Canvas.new()
 	add_child(canvas)
 	canvas.prepare(map)
+	hud = Hud.new()
+	add_child(hud)
+	hud.prepare(map, canvas)
+	hud.visible = args.get("hud", "on") != "off"
 	time = float(args.get("at", "0"))
 	for t in args.get("shots", "").split(",", false):
 		shots.append(float(t))
@@ -52,7 +58,7 @@ func _ready() -> void:
 func take_shots() -> void:
 	set_process(false)
 	for t in shots:
-		canvas.show_at(t)
+		show_at(t)
 		for i in 3:
 			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(args.out.path_join("%07.2f.png" % t))
@@ -80,7 +86,13 @@ func _process(delta: float) -> void:
 	if time >= float(args.get("to", canvas.map.length)):
 		get_tree().quit()
 		return
-	canvas.show_at(time)
+	show_at(time)
+
+
+func show_at(t: float) -> void:
+	canvas.show_at(t)
+	if hud.visible:
+		hud.show_at(t)
 
 
 func report() -> void:
@@ -103,6 +115,8 @@ func _input(event: InputEvent) -> void:
 			KEY_F, KEY_F11:
 				var full := get_window().mode == Window.MODE_FULLSCREEN
 				get_window().mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
+			KEY_H:
+				hud.visible = not hud.visible
 			KEY_SPACE:
 				player.stream_paused = not player.stream_paused
 				set_process(not player.stream_paused)

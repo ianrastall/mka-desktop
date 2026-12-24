@@ -12,7 +12,7 @@ godot --headless --path canvases --import
 godot --path canvases
 ```
 
-Space pauses, the left and right arrows move five seconds, F fills the screen and Escape closes. After `--`, `--song=FOLDER` plays another folder with a `map.json` and a `song.wav`, `--at=SECONDS` starts later, and `--measure=15` runs through the song in 15 s and prints how long frames take.
+Space pauses, the left and right arrows move five seconds, F fills the screen, H takes the display away and brings it back, and Escape closes. After `--`, `--song=FOLDER` plays another folder with a `map.json` and a `song.wav`, `--at=SECONDS` starts later, and `--measure=15` runs through the song in 15 s and prints how long frames take. `--hud=off` starts without the display.
 
 `host.tscn` is what the player starts: it draws in a window the player gives it and takes commands from its input. `host.gd` lists them, and `experiments/godot-window` shows it at work. An exported canvas program opens it by itself.
 
@@ -23,11 +23,12 @@ Git does not keep Godot's import settings. In a fresh clone, import once, set `c
 ```powershell
 uv run --offline --no-project python canvases/tests/test_host.py GODOT D:/titania/mka-desktop/build/test-song
 godot --headless --path canvases -s res://tests/test_space_time.gd
+godot --headless --path canvases -s res://tests/test_hud.gd -- D:/titania/mka-desktop/build/test-song
 godot --path canvases --resolution 640x360 -s res://tests/measure_sound.gd -- D:/titania/mka-desktop/build/beasties/song 3 160
 godot --path canvases --disable-vsync --resolution 512x288 -s res://tests/measure_flashes.gd -- D:/titania/mka-desktop/build/xanadu 0 160
 ```
 
-The first line checks the commands and the clock of `host.tscn`, without a window; `GODOT` is the path of Godot itself, not of its console version. The second flies through five maps and fails on a jump, a sudden turn, a dip under the sheet or under the rings of Saturn, a world or a rock too close, or worlds out of order; `made`, `song` or `film` after `--` rides only those. The third counts how much of the picture a hit in the sound changes. After `--` it takes a song folder, the hit to start from and how many to step over. `mix FOLDER FROM TO` rides one stretch of a long map; run the stretches of a whole mix side by side. The last draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
+The first line checks the commands and the clock of `host.tscn`, without a window; `GODOT` is the path of Godot itself, not of its console version. The second flies through five maps and fails on a jump, a sudden turn, a dip under the sheet or under the rings of Saturn, a world or a rock too close, or worlds out of order; `made`, `song` or `film` after `--` rides only those. The third checks how lyrics are read, and the figures and notices of the display through the songs it is given. The fourth counts how much of the picture a hit in the sound changes. After `--` it takes a song folder, the hit to start from and how many to step over. `mix FOLDER FROM TO` rides one stretch of a long map; run the stretches of a whole mix side by side. The last draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
 
 ## Parts
 
@@ -36,6 +37,7 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `song_map.gd` | Reads a map. Every canvas gets the same one. |
 | `main.gd` | A stand that plays a song and shows a canvas. It is not the player. |
 | `host.gd` | Shows a canvas inside the player's window and follows the player's clock |
+| `hud.gd` | The display in front of the canvas: see below |
 | `space_time/flight.gd` | The flight, worked out from any map: the wells, the way through them, when we leave one and land in the next on the beat, the speed, and the rolls and loops in the air |
 | `space_time/drama.gd` | The ups and downs of the song, from its sound: how full it is at every moment, where it kicks in, where it falls back, and where there is nothing |
 | `space_time/solar.gd` | The solar system: its measurements, and where in the song each planet is passed |
@@ -55,21 +57,22 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 
 - `prepare(map)` once for a song, then `show_at(seconds)` for any moment, in any order. What it shows depends on the map and the time alone.
 - It reads no files, plays no sound and analyses nothing.
+- `readings(seconds)`, after `show_at` for the same moment, tells the display the color of now, the speed, the distances and where the next world stands in the picture.
 
 `map.json` is a draft, not the cue file format. That is a later step in MKA Studio's plan.
 
 ## The solar system
 
-The ride goes from Eris in to the Sun, once in every song, past Neptune, Uranus, Saturn, Jupiter, Mars, Earth, Venus and Mercury in their order. A short song leaves out some of the small bodies.
+In a song without a route of its own the ride goes in from the outer planets to the Sun, past each in its order. The planets come first; a short song leaves out the small bodies. In the Beastie Boys mix the route decides: the planets are visited 44 times on the way in, back and forth across the system.
 
 | What | True | Changed so that it can be seen |
 | --- | --- | --- |
-| Distance from the Sun | The order in which we first meet the planets; the spacing follows the logarithm | Stretched between, and moved so that each planet is met on a beat |
+| Distance from the Sun | The figure on the display while we are at a planet; the spacing follows the logarithm | Stretched between, and moved so that each planet is met on a beat, several times over |
 | Size | Roughly the order | A world is no larger than leaves our way clear, so some large ones are smaller here than their order says |
 | Shape of a well | A round floor inside, 1/r outside, as the potential of a ball has | Led to nothing at 4.5 radii, so that the wells do not add up to one great hollow |
 | The Sun's well | It lies under everything and grows steeper on the way in | The true one would hide every planet, so its slope is chosen: 3 units down for every 100 in, and more towards the end |
 | Depth of a well | | Every well is as deep as it is wide, so that its wall throws us. How wide it is follows from the music. |
-| Where bodies stand | The order in which we first meet them | Each stands in a well we circle, and its size is made to fit. Wells of our own have no body in them. |
+| Where bodies stand | | Each stands in a well we circle, and its size is made to fit. Wells of our own have no body in them. |
 | Orbits | | Worlds stand still in their wells while we are among them |
 | Moons | Each near its own planet in the song | Each stands in a well of its own |
 | Turning | Periods against each other, tilt, direction | An Earth day is 70 s |
@@ -91,6 +94,15 @@ Nothing on a world is painted, but these pictures are not all of that world:
 
 The planets do not stand where they are today: each is passed as the ride crosses its orbit. The numbers are from JPL Solar System Dynamics (ssd.jpl.nasa.gov).
 
+## The display
+
+`hud.gd` lies in front of a canvas, in the stand and in the player's window. Its color is that of the grid lines now, and changes with them. It is mostly see-through, fades where nothing plays, and is not there before the music starts or after it ends.
+
+- **Figures.** Speed is how far we go from planet to planet in astronomical units, against the length of our way, in multiples of the speed of light. The distance from the Sun, the height and the load follow from the same measure. The three lines at the lower right are jokes.
+- **Marks.** A circle where we are heading, the true horizon, and brackets round the next world with its distance and the seconds to it.
+- **Words.** From `lyrics.lrc` beside `map.json`, if there is one. Words with times of their own light up as they are sung. A plain LRC works too.
+- **Notices.** `notices` in the map: a time and a text. A song without any gets some from its own silences, its full stretches and the planets we meet.
+
 ## A map with a route
 
 A map may hold `route`, for a journey through a whole mix; `flight.gd` describes it at the top. Then the song has a place for every stop: moons with wells of their own, the rings of Saturn to fly over, a stretch thrown clear, and a swing round the Sun and out past every planet. `mix/make_map.py` writes one for the Beastie Boys mix.
@@ -98,8 +110,9 @@ A map may hold `route`, for a journey through a whole mix; `flight.gd` describes
 ## The flight
 
 - It is a ship on a joyride, not pictured. Gravity does the work: we fall into a well, swing round and are thrown off its far wall, and the pull there sets how high we go.
-- It uses the solar system like an empty pool. We come back to a world up to three times, across it another way each time, and then go on.
-- The landing is on the first beat of a measure, and the arc and the speed are worked out backwards from it: 134 of 136 in the mix. The other two are the one that opens Pass The Mic and the plunge to the Sun, whose lowest point is on the beat instead.
+- It uses the solar system like an empty pool. We come back to the planets again and again, and sometimes to the same well, across it another way each time.
+- The landing is on the first beat of a measure, and the arc and the speed are worked out backwards from it: 137 of 140 in the mix. One of the others is the plunge to the Sun, whose lowest point is on the beat instead.
+- `SCALE` in `flight.gd` sets how large and fast everything is. The flight is worked out small and made that many times larger at the end, so its shape and its times stay the same.
 - In the air the ship rolls, corkscrews, loops and tumbles. The turning starts and stops softly and is done before we land.
 
 ## How Space-time answers a song

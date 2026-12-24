@@ -12,7 +12,10 @@ const OUTERMOST := 75.0      # Astronomical units, at the start of the song and 
 const INNERMOST := 0.25
 const PERIHELION := 0.0186   # How near we come to the Sun: four times its radius from its middle.
 const RAIL := 1.985          # The gap in the rings of Saturn, in radii of the planet. We fly along both its edges.
-const LOOSE := 11000.0       # How far beside our way other wells lie.
+const SCALE := Flight.SCALE
+const CELL := 4100.0 * SCALE  # Our way is cut into squares of this size, to look for what lies near it.
+const STEP := 15                     # Of the samples of our way, how many we go on at a time to keep things clear of it.
+const LOOSE := 11000.0 * SCALE       # How far beside our way other wells lie.
 const PATCH := 12.0          # The rocks are drawn in patches of so many seconds of flight.
 
 # name, distance from the Sun (au), radius (km), escape speed (km/s), rotation (days), tilt (degrees)
@@ -103,11 +106,11 @@ func _init(f: Flight) -> void:
 		sun_z = flight.legs[goes_round].z
 	else:                          # The song ends before we reach it.
 		var h: float = flight.flights[-1].heading
-		sun_x = flight.px[-1] + sin(h) * 120000.0
-		sun_z = flight.pz[-1] + cos(h) * 120000.0
+		sun_x = flight.px[-1] + sin(h) * 120000.0 * SCALE
+		sun_z = flight.pz[-1] + cos(h) * 120000.0 * SCALE
 	start = from_sun(flight.px[0], flight.pz[0])
-	for n in range(0, flight.count, 15):
-		var key := Vector2i(floori(flight.px[n] / 4100.0), floori(flight.pz[n] / 4100.0))
+	for n in range(0, flight.count, STEP):
+		var key := Vector2i(floori(flight.px[n] / CELL), floori(flight.pz[n] / CELL))
 		if not trail.has(key):
 			trail[key] = PackedInt32Array()
 		trail[key].append(n)
@@ -154,23 +157,30 @@ func name_wells() -> void:
 		some.sort_custom(func(a, b): return au_of(a) > au_of(b))
 		for i in some.size():
 			legs[wells[int((i + 0.5) * wells.size() / some.size())]].body = some[i]
-	marks = [Vector2(0, 0)]
+	marks = []
 	for w in legs:
 		if au_of(w.body) > 0:
-			marks.append(Vector2(middle.call(w), share(au_of(w.body))))
+			marks.append(Vector2(maxf(w.from, 0.01), share(au_of(w.body))))      # It stays the same while we are there.
+			marks.append(Vector2(minf(w.to, flight.map.length), share(au_of(w.body))))
 		elif w.sun:
 			marks.append(Vector2(flight.sun_time, share(PERIHELION)))
+	marks.push_front(Vector2(0, marks[0].y - 0.04 if marks else 0.0))        # From a little further out than the first.
 	marks.append(Vector2(flight.map.length + 1, 1.0 if flight.sun_time == INF else 0.0))
 	# The moons lie in the wells nearest to their planet, the inner ones nearer.
+	var visits := {}
 	for w: Dictionary in legs.duplicate():
 		if not MOONS.has(w.body) or w.out:
 			continue
 		var others := legs.filter(func(o): return au_of(o.body) > 0 and o != w)
 		var near: Array = free.call(flight.sun_time).filter(func(o): return others.all(func(p): return absf(middle.call(o) - middle.call(p)) > absf(middle.call(o) - middle.call(w))))
 		near.sort_custom(func(a, b): return absf(middle.call(a) - middle.call(w)) < absf(middle.call(b) - middle.call(w)))
-		for m: Array in MOONS[w.body]:
-			if near and not legs.any(func(o): return o.body == m[0]):
-				near.pop_front().body = m[0]
+		# Every visit shows some of them, and the next visit the others.
+		var moons: Array = MOONS[w.body]
+		var seen := int(visits.get(w.body, 0))
+		for k in mini(moons.size(), near.size()):
+			if absf(middle.call(near[k]) - middle.call(w)) < 45:
+				near[k].body = moons[(seen + k) % moons.size()][0]
+				visits[w.body] = seen + k + 1
 	for i in legs.size():
 		if legs[i].home == i:
 			add_world(legs[i], i)
@@ -197,13 +207,13 @@ func add_world(w: Dictionary, i: int) -> void:
 			if m[0] == w.body:
 				world.merge({km = m[3], spin = absf(m[2]) / 4}, true)
 	var large := clampf(log(world.km / 200.0) / log(71492.0 / 200.0), 0, 1)
-	var most := lerpf(700.0, 2300.0, large)
-	world.size = minf(w.near * lerpf(0.30, 0.56, pow(large, 0.6)), most)
+	var most := lerpf(900.0, 2600.0, large) * SCALE
+	world.size = minf(w.near * lerpf(0.34, 0.62, pow(large, 0.6)), most)
 	if w.body == "":               # A small body, of those there are thousands of.
 		var au := au_at((w.from + w.to) / 2)
 		var icy := au > 12
 		var h := fposmod(sin(i * 127.1) * 43758.5, 1.0)
-		world.size = minf(w.near * lerpf(0.13, 0.20, h), 480.0)
+		world.size = minf(w.near * lerpf(0.13, 0.20, h), 480.0 * SCALE)
 		world.rugged = lerpf(0.5, 1.0, fposmod(h * 7, 1))
 		world.shape = Vector3(1.25 + 0.3 * h, 0.85, 1.0)
 		world.spin = 0.12 + 0.2 * h
@@ -236,7 +246,7 @@ func add_world(w: Dictionary, i: int) -> void:
 			if minf(room, world.size) > most_room + 1:
 				most_room = minf(room, world.size)
 				world.y = y
-		world.size = maxf(60.0, most_room)
+		world.size = maxf(60.0 * SCALE, most_room)
 	world.axis = Basis(Vector3(-0.77, 0, 0.64).normalized(), world.tilt)
 	if w.rings:                    # The rings lie where flight.gd says.
 		world.size = w.near * 1.047 / RAIL
@@ -252,28 +262,33 @@ func add_world(w: Dictionary, i: int) -> void:
 
 # ---------------------------------------------------------------- the small ones
 
-## How far a place is from our way, looking no further than some 4000 units.
+## How far a place is from our way, looking no further than one square.
 func clear_of_us(x: float, z: float) -> float:
-	var least := 4100.0 * 4100.0
-	var c := Vector2i(floori(x / 4100.0), floori(z / 4100.0))
+	var least := CELL * CELL
+	var c := Vector2i(floori(x / CELL), floori(z / CELL))
+	var at := Vector2(x, z)
 	for i in range(-1, 2):
 		for k in range(-1, 2):
 			for n: int in trail.get(c + Vector2i(i, k), PackedInt32Array()):
-				least = minf(least, (flight.px[n] - x) * (flight.px[n] - x) + (flight.pz[n] - z) * (flight.pz[n] - z))
+				var a := Vector2(flight.px[n], flight.pz[n])
+				if n + STEP < flight.count:      # To the line, not to its points: they lie far apart when we are fast.
+					least = minf(least, at.distance_squared_to(Geometry2D.get_closest_point_to_segment(at, a, Vector2(flight.px[n + STEP], flight.pz[n + STEP]))))
+				else:
+					least = minf(least, at.distance_squared_to(a))
 	return sqrt(least)
 
 
 ## How near our way comes to a point over the sheet.
 func room_at(x: float, y: float, z: float) -> float:
-	var least := 4100.0 * 4100.0
-	var c := Vector2i(floori(x / 4100.0), floori(z / 4100.0))
+	var least := CELL * CELL
+	var at := Vector3(x, y, z)
+	var c := Vector2i(floori(x / CELL), floori(z / CELL))
 	for i in range(-1, 2):
 		for k in range(-1, 2):
 			for n: int in trail.get(c + Vector2i(i, k), PackedInt32Array()):
-				var dx: float = flight.px[n] - x
-				var dy: float = flight.py[n] - y
-				var dz: float = flight.pz[n] - z
-				least = minf(least, dx * dx + dy * dy + dz * dz)
+				var a := Vector3(flight.px[n], flight.py[n], flight.pz[n])
+				var m := mini(n + STEP, flight.count - 1)
+				least = minf(least, at.distance_squared_to(Geometry3D.get_closest_point_to_segment(at, a, Vector3(flight.px[m], flight.py[m], flight.pz[m]))))
 	return sqrt(least)
 
 
@@ -282,11 +297,11 @@ func scatter_wells() -> void:
 	while t < flight.map.length + 10:
 		var i := flight.leg_at(t)
 		var a := dice.randf_range(0, TAU)
-		var far := dice.randf_range(1500, LOOSE)
+		var far := dice.randf_range(1500 * SCALE, LOOSE)
 		var x := flight.at_x(t) + sin(a) * far
 		var z := flight.at_z(t) + cos(a) * far
-		var r := minf(dice.randf_range(300, 900), (clear_of_us(x, z) - 60) / Land.PULL)
-		if r > 220 and flight.legs[i].close.all(func(w): return Vector2(w.x - x, w.z - z).length() > w.radius * 1.2 + r * 2) \
+		var r := minf(dice.randf_range(300, 900) * SCALE, (clear_of_us(x, z) - 60 * SCALE) / Land.PULL)
+		if r > 220 * SCALE and flight.legs[i].close.all(func(w): return Vector2(w.x - x, w.z - z).length() > w.radius * 1.2 + r * 2) \
 				and loose.slice(-40).all(func(w): return Vector2(w.x - x, w.z - z).length() > (w.radius + r) * 2.2):
 			loose.append({x = x, z = z, radius = r, time = t})
 		t += 0.7
@@ -317,12 +332,12 @@ func scatter_rocks() -> void:
 			var when := t + dice.randf() * PATCH
 			var i := flight.leg_at(when)
 			var a := dice.randf_range(0, TAU)
-			var far := 60.0 + 5200.0 * pow(dice.randf(), 1.8)
+			var far := 60.0 + 5200.0 * SCALE * pow(dice.randf(), 1.8)
 			var x := flight.at_x(when) + sin(a) * far
 			var z := flight.at_z(when) + cos(a) * far
-			var size := 3.0 + 55.0 * pow(dice.randf(), 4.0)
+			var size := 5.0 + 150.0 * pow(dice.randf(), 4.0)
 			if clear_of_us(x, z) > size * 1.6 + 290 and flight.legs[i].close.all(func(w): return Vector2(w.x - x, w.z - z).length() > w.near * 0.75):
-				put.call(x, flight.relief(x, z, i) + size + dice.randf_range(4, 60) + 900 * pow(dice.randf(), 2.5), z, size)
+				put.call(x, flight.relief(x, z, i) + size + dice.randf_range(4, 60) + 900 * SCALE * pow(dice.randf(), 2.5), z, size)
 		for w in loose:                # One in each of the other wells.
 			if w.time >= t and w.time < t + PATCH:
 				var size: float = w.radius * dice.randf_range(0.14, 0.24)

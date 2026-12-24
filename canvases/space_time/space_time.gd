@@ -9,11 +9,12 @@ const Flight := preload("res://space_time/flight.gd")
 const Land := preload("res://space_time/land.gd")
 const Solar := preload("res://space_time/solar.gd")
 
-const EYES := 95.0           # Height of the eyes above the sheet.
-const GRID := 3840.0         # The picture is counted from a corner this far apart, so that a long way loses no fineness.
+const SCALE := Flight.SCALE   # How much larger than it is worked out everything is.
+const EYES := 170.0           # Height of the eyes above the sheet.
+const GRID := 7680.0         # The picture is counted from a corner this far apart, so that a long way loses no fineness.
 const WELLS := 64            # As many as sheet.gdshader takes.
-const VIEW := 24000.0        # How far the sheet is seen.
-const FAR := 90000.0         # How far a world is seen.
+const VIEW := 24000.0 * SCALE        # How far the sheet is seen.
+const FAR := 90000.0 * SCALE         # How far a world is seen.
 const ROWS := 15             # Rows of lit squares a second,
 const KEPT := 64             # how many are in sight,
 const PAST := 26             # and how many of those have been heard. lights.gdshaderinc has the same numbers.
@@ -46,6 +47,8 @@ var rows := PackedByteArray()           # The sound in rows of 17: the lanes, an
 var sound_picture: ImageTexture
 var loudness := PackedFloat32Array()
 var colors: Array[Color] = []           # Of each section
+var unit := 0.0                         # How many astronomical units one of ours is, on the whole.
+var fastest := 1.0
 
 
 func prepare(song: SongMap) -> void:
@@ -56,6 +59,7 @@ func prepare(song: SongMap) -> void:
 	lay_out_sound()
 	choose_comets()
 	build()
+	take_measure()
 
 
 # ---------------------------------------------------------------- once for each song
@@ -123,7 +127,7 @@ func build() -> void:
 	dust_look = shader("dust")
 	comet_look = shader("comet")
 	sheet.mesh = disc()
-	sheet.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+	sheet.custom_aabb = AABB(Vector3.ONE * -4e5, Vector3.ONE * 8e5)
 	sheet.material_override = sheet_look
 	sheet.sorting_offset = -1000
 	add_child(sheet)
@@ -132,7 +136,7 @@ func build() -> void:
 	stars_look = shader("stars")
 	stars.mesh = load("res://space_time/sky/stars.res")
 	stars.material_override = stars_look
-	stars.basis = Basis(Vector3.UP, -deg_to_rad(AHEAD)).scaled(Vector3.ONE * 150000)
+	stars.basis = Basis(Vector3.UP, -deg_to_rad(AHEAD)).scaled(Vector3.ONE * 150000 * SCALE)
 	stars.custom_aabb = AABB(Vector3.ONE * -2, Vector3.ONE * 4)
 	stars.sorting_offset = -2000          # Behind everything.
 	add_child(stars)
@@ -162,13 +166,24 @@ func build() -> void:
 	holder.environment = world
 	add_child(holder)
 
-	camera.near = 1.0
-	camera.far = 200000
+	camera.near = 3.0
+	camera.far = 200000 * SCALE
 	add_child(camera)
 	camera.make_current()
 
 	for it in solar.worlds:
 		make_world(it)
+	var met := {}                   # The visits before, by name.
+	for w in worlds:
+		w.after = -1e6
+		w.until = 1e6
+		if w.it.name and met.has(w.it.name):
+			var first: Dictionary = met[w.it.name]
+			if w.it.from - first.it.to < 150:
+				first.until = (first.it.to + w.it.from) / 2
+				w.after = first.until
+		if w.it.name:
+			met[w.it.name] = w
 	make_rocks()
 	make_dust()
 	comet.transform_format = MultiMesh.TRANSFORM_3D
@@ -191,7 +206,7 @@ static func disc() -> ArrayMesh:
 	var order := PackedInt32Array()
 	places.append(Vector3.ZERO)
 	for k in OUT:
-		var r := 4.0 * pow(12000.0, k / (OUT - 1.0))
+		var r := 8.0 * pow(18000.0, k / (OUT - 1.0))
 		for i in ROUND:
 			var a := (i + 0.5 * (k % 2)) * TAU / ROUND
 			places.append(Vector3(sin(a) * r, 0, cos(a) * r))
@@ -467,7 +482,7 @@ func show_at(t: float) -> void:
 	var eye: Vector3 = Vector3(us.x, flight.height(t) + EYES, us.y) + stand * stunt.beside
 	eye.y -= landed(t)
 	camera.transform = Transform3D(stand * stunt.turn, eye)
-	camera.fov = lerpf(60, 84, smoothstep(500, 2100, speed)) + 1.1 * kick * shown * lerpf(0.3, 1.3, full)
+	camera.fov = lerpf(60, 84, smoothstep(500, 2100, speed / SCALE)) + 1.1 * kick * shown * lerpf(0.3, 1.3, full)
 
 	# The sheet.
 	sheet.position = Vector3(us.x, 0, us.y)
@@ -485,7 +500,7 @@ func show_at(t: float) -> void:
 	var old := colors[maxi(0, n - 1)]
 	sheet_look.set_shader_parameter("line_now", Vector3(now.r, now.g, now.b))
 	sheet_look.set_shader_parameter("line_before", Vector3(old.r, old.g, old.b))
-	sheet_look.set_shader_parameter("spread", (t - flight.starts[n]) * 5000.0 if n else 1e6)
+	sheet_look.set_shader_parameter("spread", (t - flight.starts[n]) * 5000.0 * SCALE if n else 1e6)
 	var wave := Vector4(0, 0, 0, 0)
 	if i > 0 or t > flight.legs[0].from:
 		var w := flight.legs[i] if t >= flight.legs[i].from else flight.legs[i - 1]
@@ -519,7 +534,7 @@ func beat(t: float, kind: String, lasts: float) -> float:
 func landed(t: float) -> float:
 	var i := flight.leg_at(t)
 	var since: float = (t - flight.legs[i].from) * 5.0
-	return 0.0 if since < 0 else 5.0 * since * exp(1 - since)
+	return 0.0 if since < 0 else 9.0 * since * exp(1 - since)
 
 
 func world_of(leg: int) -> Dictionary:
@@ -540,11 +555,11 @@ func wells_near(x: float, z: float, i: int) -> PackedVector4Array:
 	var others: Array[Vector4] = []
 	for w in solar.loose:
 		var far := sqrt((w.x - x) * (w.x - x) + (w.z - z) * (w.z - z))
-		if far < 15000:
+		if far < 15000 * SCALE:
 			others.append(Vector4(far, w.x - zero_x, w.z - zero_z, w.radius))
 	others.sort_custom(func(a, b): return a.x < b.x)
 	var room := WELLS - out.size()
-	var edge := minf(15000, others[room].x) if others.size() > room else 15000.0
+	var edge := minf(15000 * SCALE, others[room].x) if others.size() > room else 15000.0 * SCALE
 	for w in others.slice(0, room):       # The last of them rise and sink by degrees.
 		out.append(Vector4(w.y, w.z, w.w * Land.STEEP * smoothstep(edge, edge * 0.8, w.x), w.w))
 	return out
@@ -571,18 +586,18 @@ func show_sound(t: float, us: Vector2, way: Vector2, now: Color, shown: float) -
 	var pace := 0.0
 	for k in 6:
 		pace += flight.speed_at(t + k * 0.22) / 6
-	pace = clampf(pace, 500, 2600)
-	var larger := 1.0 + high / 500.0       # Seen from high up they are larger, so that they stay as clear.
+	pace = clampf(pace, 500 * SCALE, 2600 * SCALE)
+	var larger := 1.0 + high / (500.0 * SCALE)       # Seen from high up they are larger, so that they stay as clear.
 	for m: ShaderMaterial in [sheet_look] + worlds.filter(func(w): return w.it.name == "Saturn").map(func(w): return w.ring):
 		m.set_shader_parameter("sound", sound_picture)
 		m.set_shader_parameter("us", us)
 		m.set_shader_parameter("way", way)
 		m.set_shader_parameter("bend", -bend)
 		m.set_shader_parameter("slot", slot)
-		m.set_shader_parameter("lane", 100.0 * larger)
+		m.set_shader_parameter("lane", 210.0 * larger)
 		m.set_shader_parameter("row", pace / ROWS * larger)
-		m.set_shader_parameter("ahead", pace * 1.05 * larger)
-		m.set_shader_parameter("reach", 4000.0 * larger)
+		m.set_shader_parameter("ahead", pace * 0.85 * larger)
+		m.set_shader_parameter("reach", 4000.0 * SCALE * larger)
 		m.set_shader_parameter("color_low", Vector3(1.0, 0.30, 0.04))
 		m.set_shader_parameter("color_high", Vector3(now.r, now.g, now.b))
 		m.set_shader_parameter("squares", shown)
@@ -601,7 +616,7 @@ func show_sun(t: float, x: float, z: float, eye: Vector3, slope: float, shown: f
 		var then := smoothstep(110, 40, absf(t - flight.sun_time))      # Its well may lie near our way long before it is its time.
 		size = maxf(size, asin(clampf(body / maxf(far, body * 1.3), 0, 1)) * then)
 		var there := Vector3(solar.sun_x - x, solar.fall(solar.sun_x, solar.sun_z) - slope - w.depth * 0.45 - eye.y, solar.sun_z - z).normalized()
-		to = to.normalized().lerp(there, smoothstep(140000, 25000, far) * then)
+		to = to.normalized().lerp(there, smoothstep(140000 * SCALE, 25000 * SCALE, far) * then)
 	to = to.normalized()
 	sky_look.set_shader_parameter("sun", to)
 	sky_look.set_shader_parameter("sun_size", size)
@@ -622,11 +637,13 @@ func show_worlds(t: float, x: float, z: float, slope: float, to_sun: Vector3, sh
 	for w in worlds:
 		var it: Dictionary = w.it
 		var far := sqrt((it.x - x) * (it.x - x) + (it.z - z) * (it.z - z))
-		w.node.visible = far < FAR and t > it.from - 90 and t < it.to + 60
+		# A planet that we visit again is at one place at a time.
+		w.node.visible = far < FAR and t > maxf(it.from - 90, w.after) and t < minf(it.to + 60, w.until)
 		if not w.node.visible:
 			continue
 		var y: float = it.y + solar.fall(it.x, it.z) - slope
-		w.node.transform = Transform3D(it.axis * Basis.from_scale(it.shape * it.size), Vector3(it.x - zero_x, y, it.z - zero_z))
+		var there := smoothstep(w.after, w.after + 5, t) * smoothstep(w.until, w.until - 5, t)
+		w.node.transform = Transform3D(it.axis * Basis.from_scale(it.shape * it.size * maxf(there, 0.001)), Vector3(it.x - zero_x, y, it.z - zero_z))
 		var level := shown * smoothstep(FAR, FAR * 0.7, far)
 		# As a photographer of worlds would, we have its light come partly from our side. Of the Earth we see more of the night.
 		var ours := Vector3(x - it.x, 0, z - it.z) / maxf(far, 1.0)
@@ -641,10 +658,10 @@ func show_worlds(t: float, x: float, z: float, slope: float, to_sun: Vector3, sh
 			w.ring.set_shader_parameter("through", 1.0 - smoothstep(leg.from - 6, leg.from - 4, t) * (1 - smoothstep(leg.to + 1, leg.to + 3, t)) if leg.rings else 1.0)
 		if w.belts:
 			w.belts.set_shader_parameter("now", t)
-		if far < 14000 and lamps.size() < 3:
+		if far < 14000 * SCALE and lamps.size() < 3:
 			lamps.append(Vector4(it.x - zero_x, it.z - zero_z, it.size, y))
 			var c: Color = it.look[1]
-			tints.append(Vector3(c.r, c.g, c.b) * shown * smoothstep(14000, 9000, far) * (Vector3(0.35, 0.5, 0.8) if it.name in ["Earth", "Neptune", "Uranus"] else Vector3(0.8, 0.62, 0.45)))
+			tints.append(Vector3(c.r, c.g, c.b) * shown * smoothstep(14000 * SCALE, 9000 * SCALE, far) * (Vector3(0.35, 0.5, 0.8) if it.name in ["Earth", "Neptune", "Uranus"] else Vector3(0.8, 0.62, 0.45)))
 	lamps.resize(3)
 	tints.resize(3)
 	sheet_look.set_shader_parameter("shine", PackedVector4Array(lamps))
@@ -656,7 +673,7 @@ func show_rocks(x: float, z: float, slope: float, to_sun: Vector3, shown: float)
 	for n in patches.size():
 		var p := solar.patches[n]
 		var node := patches[n]
-		node.visible = absf(p.x - x) < 23000 and absf(p.z - z) < 23000
+		node.visible = absf(p.x - x) < 23000 * SCALE and absf(p.z - z) < 23000 * SCALE
 		if node.visible:
 			node.position = Vector3(p.x - zero_x, solar.fall(p.x, p.z) - slope, p.z - zero_z)
 	rock_look.set_shader_parameter("to_sun", to_sun)
@@ -691,3 +708,58 @@ func show_comet(t: float, eye: Vector3, shown: float) -> void:
 		comet.visible_instance_count = 3
 	comet_look.set_shader_parameter("level", 1.0)
 	comet_look.set_shader_parameter("turning", t * 0.05)
+
+
+# ---------------------------------------------------------------- for the display
+
+## How far we go from world to world, against how long our way is: that makes our speed a real one.
+func take_measure() -> void:
+	var far := 0.0
+	var way := 0.0
+	var before := solar.au_at(0)
+	for t in range(1, int(map.length)):
+		var au := solar.au_at(t)
+		far += absf(au - before)
+		before = au
+		way += flight.speed_at(t)
+		fastest = maxf(fastest, flight.speed_at(t))
+	unit = far / maxf(way, 1.0)
+
+
+## What the display in front shows. Call it after show_at for the same moment.
+func readings(t: float) -> Dictionary:
+	const LIGHT := 499.005       # Seconds that light takes for one astronomical unit.
+	const METERS := 1.495979e11
+	var n := flight.section_at(t)
+	var speed := flight.speed_at(t)
+	var x := flight.at_x(t)
+	var z := flight.at_z(t)
+	var i := flight.leg_at(t)
+	var bend := (flight.ahead_at(t + 0.1) - flight.ahead_at(t - 0.1)).length() / 0.2
+	var up := camera.basis.inverse() * Vector3.UP
+	var begins: float = flight.drama.begins
+	var out := {
+		accent = colors[maxi(0, n - 1)].lerp(colors[n], smoothstep(0.0, 0.6, t - flight.starts[n])),
+		shown = smoothstep(begins, begins + 1.5, t) * (1 - smoothstep(map.length - 7.0, map.length - 1.5, t)) * lerpf(1.0, 0.4, flight.drama.still(t)),
+		light = speed * unit * LIGHT, share = speed / fastest, au = solar.au_at(t),
+		high = maxf(0.0, flight.height(t) - flight.relief(x, z, i)) * unit * METERS / 1e9,
+		load = speed * bend * unit * METERS / 9.80665, roll = atan2(up.x, up.y), heading = Vector2(-1, -1), target = {},
+	}
+	var size := Vector2(camera.get_viewport().get_visible_rect().size)
+	var ahead := camera.position + flight.ahead_at(t) * 5000 + Vector3.UP * (solar.fall(x + flight.ahead_at(t).x * 5000, z + flight.ahead_at(t).z * 5000) - solar.fall(x, z))
+	if not camera.is_position_behind(ahead):
+		out.heading = camera.unproject_position(ahead) / size
+	# The next world with a name.
+	for k in range(i if t < flight.legs[i].from else i + 1, mini(i + 4, flight.legs.size())):
+		var leg := flight.legs[k]
+		var found := worlds.filter(func(w): return w.it.leg == leg.home and w.it.name)
+		if found.is_empty():
+			continue
+		var node: Node3D = found[0].node
+		if node.visible and not camera.is_position_behind(node.position):
+			var far := camera.position.distance_to(node.position)
+			var since: float = t - (flight.legs[k - 1].from if k else 0.0)
+			out.target = {name = found[0].it.name, at = camera.unproject_position(node.position) / size, far = far * unit, time = maxf(0.0, leg.from - t),
+				size = found[0].it.size / maxf(far, 1.0) / tan(deg_to_rad(camera.fov) / 2) * 0.58, shown = smoothstep(0.0, 0.8, since) * smoothstep(-0.1, 0.8, leg.from - t)}
+		break
+	return out

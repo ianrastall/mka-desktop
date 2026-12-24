@@ -47,5 +47,5 @@ void fragment() {
 	}
 	light += lights(world_at) * smoothstep(0.02, 0.4, ring.a);
 	ALBEDO = light * level;
-	ALPHA = ring.a * close * mix(1.0, smoothstep(30.0, 800.0, abs(eye.y) * size), through);
+	ALPHA = ring.a * close * mix(1.0, smoothstep(60.0, 4500.0, abs(eye.y) * size), through);
 }

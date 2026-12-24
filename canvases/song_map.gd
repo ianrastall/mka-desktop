@@ -12,6 +12,8 @@ var drums: Array[Dictionary] = []      # time, kind, strength
 var notes: Array[Dictionary] = []      # time, length, pitch (0 lowest for its instrument, 1 highest), strength, instrument
 var voice: Array[Vector2] = []
 var big: Array[Dictionary] = []        # time, strength
+var lyrics: Array[Dictionary] = []     # time, end, words (time, text): from lyrics.lrc beside the map, if there is one
+var notices: Array[Dictionary] = []    # time, text: what the display announces
 var route: Array[Dictionary] = []      # at, and what is there: see flight.gd. Empty when the canvas may choose.
 var sound := PackedByteArray()         # How strong each part of the sound is: LANES bytes for each row, RATE rows a second.
 var error := ""
@@ -24,7 +26,9 @@ static func read(path: String) -> SongMap:
 		var none := SongMap.new()
 		none.error = "Not a map: " + path
 		return none
-	return from(data)
+	var map := from(data)
+	map.read_lyrics(path.get_base_dir().path_join("lyrics.lrc"))
+	return map
 
 
 static func from(data: Dictionary) -> SongMap:
@@ -41,10 +45,10 @@ static func from(data: Dictionary) -> SongMap:
 		low = minf(low, float(s.intensity))
 		high = maxf(high, float(s.intensity))
 	for s in data.get("sections", []):
-		map.sections.append({start = float(s.start), end = float(s.end), voice = bool(s.get("voice", false)), alike = str(s.get("alike", "")),
+		map.sections.append({start = float(s.start), end = float(s.end), voice = bool(s.get("voice", false)), alike = str(s.get("alike", "")), name = str(s.get("name", "")),
 				level = (float(s.intensity) - low) / (high - low) if high - low > 0.02 else 0.5})
 	if map.sections.is_empty():
-		map.sections.append({start = 0.0, end = map.length, voice = false, alike = "", level = 0.5})
+		map.sections.append({start = 0.0, end = map.length, voice = false, alike = "", name = "", level = 0.5})
 	for d in data.get("drums", []):
 		map.drums.append({time = float(d[0]), kind = str(d[1]), strength = float(d[2])})
 	for i in range(1, map.sections.size()):        # Too short to be a change of pace.
@@ -63,8 +67,10 @@ static func from(data: Dictionary) -> SongMap:
 		map.big.append({time = float(b[0]), strength = float(b[1])})
 	for r in data.get("route", []):
 		map.route.append(r.merged({at = float(r.at), to = float(r.get("to", r.at))}, true))
+	for n in data.get("notices", []):
+		map.notices.append({time = float(n[0]), text = str(n[1])})
 	map.route.sort_custom(func(a, b): return a.at < b.at)
-	for list in [map.drums, map.notes, map.big, map.sections]:
+	for list in [map.drums, map.notes, map.big, map.notices, map.sections]:
 		list.sort_custom(func(a, b): return a.get("time", a.get("start")) < b.get("time", b.get("start")))
 	var given: Dictionary = data.get("sound", {})
 	if int(given.get("rate", 0)) == RATE and int(given.get("lanes", 0)) == LANES:
@@ -108,3 +114,35 @@ func singing(t: float) -> float:
 		if t > v.x and t < v.y + 0.4:
 			most = maxf(most, smoothstep(0, 0.2, t - v.x) * (1.0 - smoothstep(-0.2, 0.4, t - v.y)))
 	return most
+
+
+## Lines of an LRC file: "[mm:ss.cc]words". Words may have times of their own, "<mm:ss.cc>word", and a last time says when the line ends.
+func read_lyrics(path: String) -> void:
+	if not FileAccess.file_exists(path):
+		return
+	var stamp := RegEx.create_from_string("^((?:\\[\\d+:\\d+(?:\\.\\d+)?\\])+)(.*)$")
+	var each := RegEx.create_from_string("[\\[<](\\d+):(\\d+(?:\\.\\d+)?)[\\]>]([^<\\[]*)")
+	for line in FileAccess.get_file_as_string(path).split("\n"):
+		var found := stamp.search(line.strip_edges())
+		if not found:
+			continue
+		for at in each.search_all(found.get_string(1)):
+			var time := float(at.get_string(1)) * 60 + float(at.get_string(2))
+			var words: Array[Dictionary] = []
+			var end := -1.0
+			for w in each.search_all(found.get_string(2)):
+				var when := float(w.get_string(1)) * 60 + float(w.get_string(2))
+				if w.get_string(3).strip_edges():
+					words.append({time = when, text = w.get_string(3).strip_edges()})
+				else:
+					end = when
+			var plain := found.get_string(2).strip_edges()
+			if words.is_empty() and plain:
+				for text in plain.split(" ", false):
+					words.append({time = time, text = text})
+			lyrics.append({time = time, end = end, words = words})
+	lyrics.sort_custom(func(a, b): return a.time < b.time)
+	for i in lyrics.size():
+		if lyrics[i].end < 0:
+			lyrics[i].end = minf(lyrics[i].time + 5.0, lyrics[i + 1].time if i + 1 < lyrics.size() else INF)
+	lyrics = lyrics.filter(func(l): return l.words.size() > 0)

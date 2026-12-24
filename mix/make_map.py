@@ -16,6 +16,8 @@ import numpy as np
 from scipy.ndimage import maximum_filter1d, median_filter, uniform_filter1d
 from scipy.signal import stft
 
+from notices import NOTICES
+
 HOP = 256
 # title, tempo to look near, where the song takes over in the mix
 SONGS = [("Three MCs and One DJ", 97, 0.0), ("Heart Attack Man", 92.7, 152.591), ("Finger Lickin' Good", 105.5, 287.0),
@@ -28,23 +30,27 @@ LENGTH = 2490.877
 
 # The journey, about where in the mix. Each time is moved to where a section or a measure begins.
 SUN = 2302.598                      # The lowest point: where the last song comes in at once.
-ROUTE = [
-    dict(at=36, body="Eris"), dict(at=78, body="Makemake"), dict(at=122, body="Haumea"),
-    dict(at=205, to=227, body="Pluto", radius=20), dict(at=230, to=245, body="Pluto", moon="Charon", turn=-1, radius=13),
+# The planets lead, from the first beat on. Each has its long visit in the song that is its own, and between those we cross
+# the whole system again and again, in and out, and drop in on the others.
+VISITS = [("Neptune", 36), ("Uranus", 70), ("Saturn", 104), ("Jupiter", 138), ("Mars", 172), ("Earth", 256), ("Jupiter", 288), ("Saturn", 318),
+          ("Saturn", 412), ("Jupiter", 444), ("Earth", 474), ("Venus", 506), ("Mars", 540), ("Jupiter", 572),
+          ("Neptune", 666), ("Jupiter", 704), ("Uranus", 742), ("Earth", 886), ("Mars", 918), ("Venus", 952), ("Mercury", 984), ("Saturn", 1020),
+          ("Mars", 1175), ("Jupiter", 1212), ("Saturn", 1248), ("Neptune", 1284), ("Uranus", 1318), ("Jupiter", 1352), ("Earth", 1392),
+          ("Jupiter", 1488), ("Saturn", 1522), ("Mars", 1646), ("Jupiter", 1690), ("Saturn", 1722), ("Earth", 1756),
+          ("Mars", 1858), ("Jupiter", 1892), ("Neptune", 1928), ("Saturn", 1964), ("Jupiter", 2076), ("Mars", 2126), ("Earth", 2166), ("Venus", 2206), ("Mercury", 2246)]
+ROUTE = [dict(at=t, body=name) for name, t in VISITS] + [
+    dict(at=205, to=227, body="Pluto", radius=20),
     dict(at=349, to=382, body="Neptune", radius=24),
     dict(at=601, to=634, body="Uranus", radius=24, turn=-1),
     dict(at=784, to=850, body="Saturn", radius=38, rings=True, gap=820),
     dict(at=1060, to=1104, body="Jupiter", radius=32),
     dict(at=1107, to=1159.4, float=True),
-    dict(at=1168, to=1212, stones=True), dict(at=1236, body="Ceres"), dict(at=1258, to=1300, stones=True),
-    dict(at=1324, body="Vesta"), dict(at=1344, to=1376, stones=True),
     dict(at=1430, to=1460, body="Mars", radius=20),
     dict(at=1560, to=1590, body="Earth", radius=24), dict(at=1593.5, to=1613, body="Earth", moon="Moon", turn=-1, radius=14),
     dict(at=1790, to=1824, body="Venus", radius=22),
     dict(at=2010, to=2038, body="Mercury", radius=17, turn=-1),
     dict(at=SUN, sun=True, fall=2126.5, out=dict(Mercury=2319, Venus=2331, Earth=2345, Mars=2358, Ceres=2369, Jupiter=2385, Saturn=2402,
                                                   Uranus=2419, Neptune=2434, Pluto=2448, Eris=2463)),
-    dict(at=2375, to=2378, roll="tuck"), dict(at=2409, to=2412, roll="spin"), dict(at=2439, to=2442, roll="tuck"),
 ]
 STARTS = [float(v) for v in re.findall(r'^    \(([\d.]+), .*"[^"]+"\),$', Path(__file__).with_name("make_mix.py").read_text(encoding="utf-8"), re.M)]
 
@@ -230,11 +236,7 @@ def plan(song):
     out = []
     for r in ROUTE:
         r = dict(r)
-        if "stones" in r:                  # Six short steps, half a measure each, then one long jump.
-            inside = measures[(measures >= r["at"]) & (measures <= r["to"])]
-            r["stones"] = [float(v) for i, (a, b) in enumerate(zip(inside[:-1], inside[1:])) for v in ([a] if i % 4 == 3 else [a, (a + b) / 2])]
-            r["at"], r["to"] = r["stones"][0], r["stones"][-1]
-        elif "sun" in r:
+        if "sun" in r:
             r["out"] = {k: on(v) for k, v in r["out"].items()}
         else:
             before = on(r["at"]) if "float" not in r else r["at"]
@@ -254,7 +256,7 @@ def show(h):
     print("   ", "  ".join("%.0f:%.2f%s" % (STARTS[h["song"]] + s["start"], s["intensity"], "v" if s["voice"] else "") for s in h["sections"]))
 
 
-stems = Path(sys.argv[1])
+stems = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 if __name__ == "__main__":
     out, only = Path(sys.argv[2]), [int(v) for v in sys.argv[3:]]
     with ProcessPoolExecutor(5) as pool:
@@ -282,8 +284,9 @@ if __name__ == "__main__":
     for name in ("measures", "beats", "drums", "notes", "big"):
         song[name].sort()
     song["route"] = plan(song)
+    song["notices"] = [list(n) for n in NOTICES]
     for r in song["route"]:
-        print("   ", {k: (round(v, 2) if isinstance(v, float) else v) for k, v in r.items() if k not in ("stones", "out")}, len(r["stones"]) if "stones" in r else "")
+        print("   ", {k: (round(v, 2) if isinstance(v, float) else v) for k, v in r.items() if k != "out"})
     out.mkdir(parents=True, exist_ok=True)
     (out / "map.json").write_text(json.dumps(song), encoding="utf-8", newline="\n")
     print({k: len(v) for k, v in song.items() if isinstance(v, list)})

@@ -49,7 +49,7 @@ vec3 lights(vec2 at) {
 	lit *= to_come > 0.0 ? 1.0 : 0.28 + 2.0 * beat * beat;
 	// Right under us they would fill half the picture and flash by, so they are gone before that.
 	float low = smoothstep(0.07, 0.30, w.x / ahead) * smoothstep(1.4, 4.0, w.x / max(over, 1.0));
-	float fade = lit * exp(-pow(max(w.x, 0.0) / reach, 2.0) * 2.0) * mix(low, smoothstep(0.15, 0.55, w.x / ahead), smoothstep(150.0, 420.0, over));
+	float fade = lit * exp(-pow(max(w.x, 0.0) / reach, 2.0) * 2.0) * mix(low, smoothstep(0.15, 0.55, w.x / ahead), smoothstep(300.0, 1200.0, over));
 	vec3 c = mix(color_low, color_high, smoothstep(0.1, 0.75, abs(floor(q.y) - 7.5) / 8.0));
 	return (c * (0.35 + 0.55 * rim) + c * c * v * v * 0.9) * v * v * gap * fade * squares;
 }
