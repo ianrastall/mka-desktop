@@ -11,6 +11,10 @@ const Ride := preload("res://space_time/ride.gd")
 const OUTERMOST := 75.0      # Astronomical units, at the start of the song and at its end.
 const INNERMOST := 0.25
 const DRIFT := 0.06          # Sideways speed on the sheet for each km/s round the Sun.
+const NEAREST := 62.0        # How close we come to the Sun, on the sheet,
+const PERIHELION := 0.0186   # and in astronomical units: four times its radius from its middle.
+const LARGER := 1.7          # Planets are drawn this much larger on the way out, where we fly past them,
+const PASSING := 95.0        # Speed past a planet on the way out.
 const MOON_TURN := 14.0      # Seconds in which the innermost moon shown goes round. The others keep the true ratio.
 
 # name, distance from the Sun (au), radius (km), escape speed (km/s), rotation (days), tilt (degrees), kind, color, second color
@@ -56,6 +60,7 @@ const MOONS := {
 }
 
 # How far the rings reach, in radii of the planet.
+const RAIL := Vector2(1.93, 2.06)      # Where the rings of Saturn are ridden: the last of ring B, and over the gap the first of ring A.
 const RINGS := {"Jupiter": 1.81, "Saturn": 2.27, "Uranus": 2.0, "Neptune": 2.54}
 
 var ride: Ride
@@ -63,15 +68,121 @@ var bodies: Array[Dictionary] = []     # Inwards. See place_bodies.
 var knots: Array[Vector2] = []         # Where in the ride (0 to 1) each share of the way to the Sun lies.
 var sun: Vector2                       # Its place on the sheet, past the end of the road.
 var whole := 1.0                       # The length of the way, without the circles inside the great wells.
+var back := PackedVector2Array()       # On the way out: distance from the Sun on the sheet, and its share.
 
 
 func _init(r: Ride) -> void:
 	ride = r
-	whole = progress(ride.map.length)
+	whole = progress(minf(ride.map.length, ride.sun_time))
+	if ride.map.route:
+		take_route()
+		return
 	give_bowls()
 	var end := ride.place(ride.map.length)
 	sun = end + Vector2(0, 150)
 	place_bodies()
+
+
+# ---------------------------------------------------------------- a journey laid out by the map
+
+func take_route() -> void:
+	var goes_round := ride.sun_time < INF
+	sun = ride.place(minf(ride.sun_time, ride.map.length))
+	if goes_round:
+		var h := ride.heading_at(ride.sun_time)
+		sun += Vector2(-cos(h), sin(h)) * NEAREST
+	else:
+		sun += Vector2(0, 150)
+	var out := {}
+	knots = [Vector2.ZERO]
+	var side := 1.0
+	for r in ride.map.route:
+		if r.has("sun"):
+			out = r.get("out", {})
+		if not r.has("body") or r.has("moon"):
+			continue
+		var i := BODIES.find_custom(func(b): return b[0] == r.body)
+		knots.append(Vector2(share(BODIES[i][1]), progress(r.at) / whole))
+		var n := ride.bowls.find_custom(func(b): return b.from == r.at and r.to > r.at)
+		if n >= 0:
+			ride.bowls[n].planet = i
+		var body := body_of(i)
+		if n >= 0:
+			body.time = (r.at + r.to) / 2
+			body.place = Vector2(ride.bowls[n].x, ride.bowls[n].z)
+			body.still = r.to + 10.0        # We go with it while we circle it.
+			for b in ride.bowls:
+				if b.moon and b.body == r.body:
+					body.still = maxf(body.still, b.to + 10.0)
+			if ride.bowls[n].rings:
+				body.size = ride.bowls[n].radius / RAIL.x
+		else:
+			side = -side
+			body.time = r.at
+			body.place = ride.place(r.at) + Vector2(side * maxf(body.size + 6.0, body.size * body.rings + 3.0), 0)
+			body.drift = 29.78 / sqrt(BODIES[i][1]) * DRIFT / body.place.distance_to(sun)
+		add_moons(body)
+		bodies.append(body)
+	knots.append(Vector2(share(PERIHELION) if goes_round else 1.0, 1.0))
+	if goes_round:
+		come_back(out)
+
+
+## The way out crosses every orbit again. By then each planet has moved on, and we meet it there: the outer
+## ones have had the longest for the same angle, so they go slowest, as they do.
+func come_back(times: Dictionary) -> void:
+	var t0 := ride.sun_time + Ride.WHIP + 0.05
+	var a := ride.place(t0)
+	var h := ride.heading_at(t0)
+	var dir := Vector2(sin(h), cos(h))
+	var w := a - sun
+	var way := func(r: float) -> float: return -w.dot(dir) + sqrt(w.dot(dir) * w.dot(dir) - w.length_squared() + r * r)
+	back = [Vector2(NEAREST, share(PERIHELION))]
+	var stops: Array[Vector3] = []
+	var side := 1.0
+	for i in range(bodies.size() - 1, -1, -1):
+		var body := bodies[i]
+		var r: float = body.place.distance_to(sun)
+		back.append(Vector2(r, share(body.au)))
+		if not times.has(body.name):
+			continue
+		side = -side
+		body.out = float(times[body.name])
+		stops.append(Vector3(body.out, way.call(r), PASSING))
+		var beside: float = body.size * LARGER * maxf(1.0, body.rings) + 8.0
+		var there: Vector2 = a + dir * way.call(r) + Vector2(-dir.y, dir.x) * side * beside
+		body.swing = (body.place - sun).angle_to(there - sun)
+		body.out_place = sun + (there - sun).normalized() * r
+	var last := stops[-1]
+	stops.append(Vector3(ride.map.length + 20, last.y + PASSING * 2 * (ride.map.length + 20 - last.x), PASSING * 2))
+	ride.lay_out(stops)
+
+
+## Where a great well lies at a moment, its depth and its radius.
+func bowl_at(b: Dictionary, t: float) -> Vector4:
+	var p := Vector2(b.x, b.z)
+	if ride.map.route:
+		for body in bodies:
+			if body.name == b.body:
+				p = place_at(body, t)
+				for m in body.moons:
+					if m.name == b.moon:
+						p = moon_place(body, m, t)
+	return Vector4(p.x, p.y, b.depth, b.radius)
+
+
+## Which way the axis of a body points. They all lean the same way, partly towards us, so that rings are seen from above.
+static func axis_of(body: Dictionary) -> Basis:
+	return Basis(Vector3(-0.77, 0, 0.64).normalized(), body.tilt)
+
+
+## A point on the rings of a planet, from its middle, in the direction wanted as seen from above.
+static func on_rings(body: Dictionary, towards: Vector2, radii: float) -> Vector3:
+	var n := axis_of(body) * Vector3.UP
+	return Vector3(towards.x, -(n.x * towards.x + n.z * towards.y) / n.y, towards.y).normalized() * radii * body.size
+
+
+# ---------------------------------------------------------------- a place for everything in a single song
 
 
 static func size_of(km: float) -> float:
@@ -109,12 +220,21 @@ func time_of(part: float) -> float:
 
 ## Distance from the Sun at a moment, in astronomical units.
 func au_at(t: float) -> float:
+	if t > ride.sun_time:
+		var r := ride.place(t).distance_to(sun)
+		var k := clampi(back.size() - 2, 0, back.size())
+		for i in back.size() - 1:
+			if r < back[i + 1].x:
+				k = i
+				break
+		var s := remap(r, back[k].x, back[k + 1].x, back[k].y, back[k + 1].y)
+		return OUTERMOST * pow(INNERMOST / OUTERMOST, s)
 	var x := clampf(progress(t) / whole, 0, 1)
 	for i in knots.size() - 1:
 		if x <= knots[i + 1].y:
 			var s := remap(x, knots[i].y, knots[i + 1].y, knots[i].x, knots[i + 1].x)
 			return OUTERMOST * pow(INNERMOST / OUTERMOST, s)
-	return INNERMOST
+	return INNERMOST if ride.sun_time == INF else PERIHELION
 
 
 ## Each great well belongs to the planet that lies nearest to it, and the rest of the way is stretched to fit.
@@ -189,11 +309,11 @@ func place_bodies() -> void:
 
 func body_of(i: int) -> Dictionary:
 	var b: Array = BODIES[i]
-	var body := {name = b[0], km = b[2], size = size_of(b[2]), depth = depth_of(b[3]), spin = b[4], tilt = deg_to_rad(b[5]), kind = b[6],
+	var body := {name = b[0], au = b[1], km = b[2], size = size_of(b[2]), depth = depth_of(b[3]), spin = b[4], tilt = deg_to_rad(b[5]), kind = b[6],
 			color = b[7], second = b[8], rings = RINGS.get(b[0], 0.0), moons = [], bowl = {}, drift = 0.0}
 	body.width = 3.2 + body.size * 0.95
 	for w in ride.bowls:
-		if w.planet == i:
+		if w.get("planet", -1) == i:
 			body.bowl = w
 			body.size = w.radius * (0.30 if body.rings > 2.1 else 0.40)
 	return body
@@ -260,11 +380,25 @@ func add_moons(body: Dictionary) -> void:
 				most = least
 				moon.best = moon.phase
 		moon.phase = moon.best
+		for w in ride.bowls:              # One with a great well of its own stands where the ride goes round it.
+			if w.get("moon", "") == m[0]:
+				var off: Vector2 = Vector2(w.x, w.z) - body.place
+				moon.bowl = w
+				moon.size = w.radius * 0.40
+				moon.reach = off.length()
+				moon.phase = atan2(-off.y, off.x)
 		body.moons.append(moon)
 
 
 ## Round the Sun, the way they all go: seen from out here, to the right.
 func place_at(body: Dictionary, t: float) -> Vector2:
+	if body.has("swing"):
+		var from: float = body.get("still", body.time)
+		var u: float = (t - from) / (body.out - from)
+		if body.bowl:
+			const E := 0.04                # It moves off gently.
+			u = 0.0 if u < 0 else (u * u / (2 * E) if u < E else u - E / 2) / (1 - E / 2)
+		return sun + (body.place - sun).rotated(body.swing * u)
 	return sun + (body.place - sun).rotated(-body.drift * (t - body.time))
 
 
@@ -275,7 +409,10 @@ func orbiting(p: Vector2, t: float) -> Vector2:
 
 
 func moon_place(body: Dictionary, moon: Dictionary, t: float) -> Vector2:
-	var a: float = moon.phase + (t - body.time) / moon.turn * TAU
+	var since: float = t - body.time
+	if moon.has("bowl"):
+		since = maxf(0.0, t - body.still)
+	var a: float = moon.phase + since / moon.turn * TAU
 	return place_at(body, t) + Vector2(cos(a), -sin(a)) * moon.reach
 
 
@@ -286,16 +423,19 @@ func wells_of(body: Dictionary, t: float) -> Array[Vector4]:
 	if not body.bowl:
 		out.append(Vector4(p.x, p.y, body.depth, body.width))
 	for m in body.moons:
+		if m.has("bowl"):
+			continue
 		var q := moon_place(body, m, t)
 		out.append(Vector4(q.x, q.y, m.depth, m.width))
 	return out
 
 
-func wells_near(p: Vector2, t: float) -> Array[Vector4]:
+func wells_near(p: Vector2, t: float, zero := Vector2.ZERO) -> Array[Vector4]:
 	var out: Array[Vector4] = []
 	for body in bodies:
 		if place_at(body, t).distance_to(p) < 330:
-			out.append_array(wells_of(body, t))
+			for w in wells_of(body, t):
+				out.append(Vector4(w.x - zero.x, w.y - zero.y, w.z, w.w))
 	return out
 
 

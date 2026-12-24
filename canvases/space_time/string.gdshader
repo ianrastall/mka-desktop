@@ -15,7 +15,7 @@ varying float whole;
 // The Sun's own well, as in land.gd.
 float well(float q) {
 	float edge = max(0.0, 1.0 - q / 49.0);
-	return (q < 1.0 ? (3.0 - q) / 3.0 : 2.0 / 3.0 / sqrt(q)) * edge * edge;
+	return (q < 1.0 ? 1.0 - q * (2.0 / 3.0 - 0.2 * q) : 8.0 / 15.0 / sqrt(q)) * edge * edge;
 }
 float fall_(vec2 p) {
 	float r = distance(p, sun), x = 1.0 - r / start;

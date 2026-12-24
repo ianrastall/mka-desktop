@@ -7,6 +7,7 @@ uniform vec3 to_sun = vec3(0.0, 0.0, 1.0);
 uniform float turned = 0.0;
 uniform float voice = 0.0;
 uniform float level = 1.0;
+uniform float clear = 210.0;   // How far it can be seen.
 varying vec3 at;             // In radii of the planet.
 varying vec3 sunwards;
 varying float haze;
@@ -20,7 +21,7 @@ void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	sunwards = normalize((inverse(MODEL_MATRIX) * vec4(to_sun, 0.0)).xyz);
 	float d = distance(w, CAMERA_POSITION_WORLD);
-	haze = exp(-pow(d / 210.0, 2.0)) * smoothstep(1.0, 6.0, d);
+	haze = exp(-pow(d / clear, 2.0)) * smoothstep(1.0, 6.0, d);
 }
 void fragment() {
 	float r = length(at), a = atan(at.x, at.z) - turned, on = 0.0;

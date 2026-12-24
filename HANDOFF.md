@@ -18,6 +18,17 @@ Version 0.6.0 is the first working player of the second version: it opens an MKA
 
 On 2026-12-24 Ian asked for Space-time to be the solar system itself. That is built: `canvases/README.md` says what is true in it and what is not. Ian has not seen it yet. The two films in this folder show the ride from before that.
 
+The journey through the Beastie Boys mix is built, from Eris to the Sun and out again: `docs/solar-system.md`. `Beastie-Boys-Mix.wav` in this folder is the new mix, `Solar-system.jpg` a sheet of pictures along the way; Git ignores both. To watch it, with the song folder made as `mix/README.md` says:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Godot-4.8-TubeCity\Godot_v4.8-stable_win64.exe" --path D:\titania\mka-desktop\canvases -- --song=D:/titania/mka-desktop/build/beasties/song
+```
+
+- The installed player does not have it yet.
+- The ride tests pass over all 41:31, and on the test song, Xanadu and the made-up maps.
+- Notes are comets now. Of 79 measured in the mix, 21 change less than 0.1% of the picture: some fall in tricks, others are small and far off. In the test song 10 of 84.
+- In the whole mix, outside big moments and tricks, 63 of 149,452 frames change the brightness of more than a quarter of the picture. The strongest, 39%, is at 37:55, in the fall to the Sun.
+
 Space-time runs in Godot 4.8, in `canvases/`, whose `README.md` says how to run and test it. It plays a whole made-up song of 160 s. `Space-time.mp4` in this folder is that song filmed, and Git ignores it.
 
 - It also rides the whole of Xanadu (10:40), from the events recorded for the second Rush film. `canvases/tools/map_from_film.py` makes that song folder in `build/xanadu`; the sound and the map stay out of Git. `Space-time Xanadu.mp4` in this folder is the ride filmed. Maps made by MKA Studio are still to come.
@@ -34,12 +45,12 @@ GeForce GTX 1660 Ti, 3840 x 2160, the Godot 4.8 editor program, a whole song run
 
 | Song | Frame, middle | 99% under | Longest | Graphics | Script |
 | --- | --- | --- | --- | --- | --- |
-| Xanadu, in 15 s | 8.22 ms | 12.50 ms | 15.51 ms | 7.40 ms | 0.52 ms |
-| Test song, in 10 s | 7.58 ms | 9.08 ms | 9.36 ms | 7.20 ms | 0.59 ms |
+| Beastie Boys mix, 41:31, in 20 s | 7.59 ms | 9.96 ms | 11.24 ms | 7.25 ms | 0.85 ms |
+| Xanadu, in 20 s | 7.65 ms | 10.59 ms | 15.30 ms | 7.37 ms | 0.61 ms |
 
-These are with the real surfaces, the Sun's well, moving small bodies, the Van Allen belts and the real sky. The card slows as it warms, so compare versions turn about, in the same minutes: measured so, the version with the Sun's well took 9.09 and 9.26 ms in Xanadu, against 10.42 and 10.61 ms for the one before it. The gain is from drawing the Sun's spots only where the Sun is. A frame has 16.67 ms at 60 Hz, so the longest in Xanadu is close to it: what comes next must not cost more there.
+These are with the route, the comets and the real sky. The card slows as it warms, so compare versions turn about, in the same minutes: measured so, the version with the Sun's well took 9.09 and 9.26 ms in Xanadu, against 10.42 and 10.61 ms for the one before it. The gain is from drawing the Sun's spots only where the Sun is. A frame has 16.67 ms at 60 Hz, so the longest in Xanadu is close to it: what comes next must not cost more there.
 
-Getting Xanadu ready takes about 1.3 s.
+Getting the whole mix ready takes 3 to 4 s, Xanadu about 0.5 s without a window.
 
 ## Kept
 

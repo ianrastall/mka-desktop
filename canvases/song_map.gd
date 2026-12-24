@@ -9,6 +9,7 @@ var drums: Array[Dictionary] = []      # time, kind, strength
 var notes: Array[Dictionary] = []      # time, length, pitch (0 lowest for its instrument, 1 highest), strength, instrument
 var voice: Array[Vector2] = []
 var big: Array[Dictionary] = []        # time, strength
+var route: Array[Dictionary] = []      # at, and what is there: see ride.gd. Empty when the canvas may choose.
 var error := ""
 
 
@@ -56,6 +57,9 @@ static func from(data: Dictionary) -> SongMap:
 		map.voice.append(Vector2(v[0], v[1]))
 	for b in data.get("big", []):
 		map.big.append({time = float(b[0]), strength = float(b[1])})
+	for r in data.get("route", []):
+		map.route.append(r.merged({at = float(r.at), to = float(r.get("to", r.at))}, true))
+	map.route.sort_custom(func(a, b): return a.at < b.at)
 	for list in [map.drums, map.notes, map.big, map.sections]:
 		list.sort_custom(func(a, b): return a.get("time", a.get("start")) < b.get("time", b.get("start")))
 	return map

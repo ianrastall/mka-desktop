@@ -5,7 +5,10 @@ uniform sampler2D strip : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform vec3 to_sun = vec3(0.0, 0.0, 1.0);
 uniform float turned = 0.0;
 uniform float voice = 0.0;
+uniform vec4 plucks[12];     // Notes: which ringlet, in radii of the planet, how strong, seconds since
+uniform int pluck_count = 0;
 uniform float level = 1.0;
+uniform float clear = 210.0;   // How far it can be seen.
 varying vec3 at;             // In radii of the planet.
 varying vec3 sunwards;
 varying vec3 eye;
@@ -17,7 +20,7 @@ void vertex() {
 	sunwards = normalize((back * vec4(to_sun, 0.0)).xyz);
 	eye = (back * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	float d = distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
-	haze = exp(-pow(d / 210.0, 2.0));
+	haze = exp(-pow(d / clear, 2.0));
 	close = smoothstep(1.0, 6.0, d);
 }
 void fragment() {
@@ -31,6 +34,11 @@ void fragment() {
 	// The shadow of the planet.
 	float along = dot(at, sunwards), across = length(at - sunwards * along);
 	light *= along < 0.0 ? smoothstep(0.97, 1.02, across) * 0.95 + 0.05 : 1.0;
+	// Each note runs round a ringlet of its own.
+	for (int i = 0; i < pluck_count; i++) {
+		float d = (r - plucks[i].x) / (0.006 + 0.02 * plucks[i].z);
+		light += mix(vec3(1.0, 0.50, 0.16), vec3(1.0, 0.93, 0.62), plucks[i].w) * plucks[i].y * exp(-d * d) * ring.a;
+	}
 	ALBEDO = light * haze * (0.62 * smoothstep(0.0, 0.42, level) + 0.42 * level + voice * 0.25);
 	ALPHA = ring.a * close;
 }

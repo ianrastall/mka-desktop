@@ -13,7 +13,8 @@ void vertex() {
 	// Where it has gone since, or will come from: INSTANCE_CUSTOM holds when we pass it, and its speed.
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + INSTANCE_CUSTOM.yzw * (now - INSTANCE_CUSTOM.x);
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
-	haze = exp(-pow(distance(w, CAMERA_POSITION_WORLD) / 150.0, 2.0));
+	float d = distance(w, CAMERA_POSITION_WORLD);
+	haze = exp(-pow(d / 150.0, 2.0)) * smoothstep(3.0, 11.0, d);      // One that brushes past us does not fill the picture.
 }
 void fragment() {
 	float on, around = UV.x + turning * (0.4 + c.a);

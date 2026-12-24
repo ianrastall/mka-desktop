@@ -2,6 +2,7 @@ extends SceneTree
 ## godot --headless --path canvases -s res://tests/test_space_time.gd
 ## Rides the whole of several songs and checks the ride itself: no jumps, never under the sheet, clear of every planet.
 ## With names after --, only those: made, song, film.
+## After "mix", a song folder and two times: only that stretch, for a map as long as a whole mix.
 
 const Canvas := preload("res://space_time/space_time.gd")
 var failed := 0
@@ -26,6 +27,8 @@ func run() -> void:
 	var film := SongMap.read(ProjectSettings.globalize_path("res://../build/xanadu/map.json"))
 	if wanted.call("film") and not film.error:
 		ride_through("Xanadu", film, true)
+	if only.size() == 4 and only[0] == "mix":
+		ride_through("the mix", SongMap.read(only[1].path_join("map.json")), true, float(only[2]), float(only[3]))
 	if wanted.call("made"):
 		ride_through("only a length", SongMap.from({length = 20}), false)
 		ride_through("crowded", SongMap.from(crowded()), false)
@@ -65,7 +68,7 @@ func expect(what: bool, name: String) -> void:
 		print("  FAILED: ", name)
 
 
-func ride_through(name: String, map: SongMap, detail: bool) -> void:
+func ride_through(name: String, map: SongMap, detail: bool, from := 0.0, to := INF) -> void:
 	rides += 1
 	var canvas := Canvas.new()
 	root.add_child(canvas)
@@ -74,6 +77,7 @@ func ride_through(name: String, map: SongMap, detail: bool) -> void:
 	var ready := Time.get_ticks_msec() - began
 	var last := Transform3D()
 	var step := Vector3.ZERO
+	var corner: Vector2 = canvas.zero
 	var turn := [0.0, 0.0]
 	var jerk := [0.0, 0.0]
 	var least := [INF, 0.0]
@@ -81,7 +85,7 @@ func ride_through(name: String, map: SongMap, detail: bool) -> void:
 	var close := [INF, 0.0, ""]
 	var wells := 0
 	var spent := PackedFloat64Array()
-	for i in int(map.length * 60):
+	for i in range(int(from * 60), int(minf(to, map.length) * 60)):
 		var t := i / 60.0
 		canvas.show_at(t)
 		spent.append(canvas.spent)
@@ -97,15 +101,18 @@ func ride_through(name: String, map: SongMap, detail: bool) -> void:
 				var gap: float = now.origin.distance_to(w.node.position) - it.size
 				if gap < close[0]:
 					close = [gap, t, it.name]
-		if i > 0:
+		if i > int(from * 60):
 			var angle := rad_to_deg((last.basis.inverse() * now.basis).get_rotation_quaternion().get_angle())
 			if angle > turn[0]:
 				turn = [angle, t]
 			var moved := now.origin - last.origin
-			if i > 1 and (moved - step).length() > jerk[0]:
-				jerk = [(moved - step).length(), t]
+			moved += Vector3(canvas.zero.x - corner.x, 0, canvas.zero.y - corner.y)
+			var change := (moved - step).length() * minf(1, 5.0 / maxf(0.001, step.length() / 0.8))    # At great speed, against that speed.
+			if i > int(from * 60) + 1 and change > jerk[0]:
+				jerk = [change, t]
 			step = moved
 		last = now
+		corner = canvas.zero
 	spent.sort()
 	print("%s: ready in %d ms; turns at most %.1f degrees a frame (at %.1f s); speed changes at most %.3f (at %.1f s); eyes at least %.2f above the sheet (at %.1f s); script %.2f ms, longest %.2f ms" % [name, ready, turn[0], turn[1], jerk[0], jerk[1], least[0], least[1], spent[spent.size() / 2], spent[-1]])
 	print("  %d worlds, the closest %s at %.1f from us (at %.1f s); at most %d wells at once" % [canvas.worlds.size(), close[2], close[0], close[1], wells])
@@ -115,7 +122,7 @@ func ride_through(name: String, map: SongMap, detail: bool) -> void:
 		expect(canvas.solar.bodies[i].time > canvas.solar.bodies[i - 1].time, "the planets come in their order")
 	if detail:
 		print("  ", ", ".join(canvas.solar.bodies.map(func(b): return "%s %.1f" % [b.name, b.time])))
-		for k in canvas.ride.tricks:
+		for k in canvas.ride.tricks.filter(func(k): return k.from >= from and k.to < to):
 			print("  %-5s %6.2f to %6.2f s, %4.1f high" % [k.kind, k.from, k.to, k.height])
 		print("  bowls ", canvas.ride.bowls.map(func(b): return "%.0f to %.0f s, %d turns, radius %.0f" % [b.from, b.to, b.turns, b.radius]), ", strings ", canvas.ride.rails.map(func(r): return "%.0f to %.0f s" % [r.from, r.to]))
 		canvas.show_at(50.0)

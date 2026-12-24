@@ -2,7 +2,7 @@
 
 **Music, decided by Ian on 2026-12-24:** the Beastie Boys mix, which Ian has already made and is willing to redo. It takes the place of the Metallica Mix, which is shelved. The songs and the route are under "The journey".
 
-**Built:** steps 1 and 2 of the order of work, in the canvas. Neither is in the installed player yet.
+**Built:** steps 1, 2, 3 and 5 of the order of work, in the canvas. None is in the installed player yet.
 
 **Ian on 2026-12-24, after steps 1 and 2:** most of it is still to be modelled; the rising floors make no sense; the bodies that move around in there are missing (the "Van Whatever Belt", comets), and so are the star maps around it and the real physics of skate tricks. Ian is having Gemini research the tricks.
 
@@ -15,7 +15,7 @@ Done since:
 
 ## The journey
 
-*Proposed on 2026-12-24*, except the songs and their order, which are Ian's. The mix is 41:31 long. Loudness and tempo were measured from it; a tempo in brackets is uncertain and has to be set by ear.
+Ian approved the route on 2026-12-24. The mix is 41:31 long. Loudness and tempo were measured from it; a tempo in brackets is uncertain and has to be set by ear.
 
 | Start | Song | Tempo | Where we are | Why there |
 | --- | --- | ---: | --- | --- |
@@ -38,26 +38,35 @@ Done since:
 
 A swing round the Sun by itself gives no speed, since everything here is measured from the Sun. A push at the bottom does: four solar radii from the center, after a fall from far away, we pass at 309 km/s, and a push of 10 km/s there leaves 79 km/s once we are out again. On a skateboard that push is a pump.
 
-The original songs are at hand, already brought to the speeds of the mix. "No Sleep Till Brooklyn" is several dB quieter than the songs on either side, which could be mended if the mix is made again.
+The original songs are at hand, already brought to the speeds of the mix. The mix was made again from them on 2026-12-24: `Beastie-Boys-Mix.wav`. Every main song is within 0.2 dB of -16 LUFS, against 5 dB between them before, with the same times.
 
 ## The tricks
 
-From the first message of the research; the full report is still to come.
+From the full report, `Solar System Gravity Skateboarding Physics.docx`.
 
-- The landing is fixed by the beat. Takeoff place, speed and height are worked out backwards from it, so every jump is a true arc.
-- We leave the ground where it curves away faster than we can fall: over the rim of a well, or over the ridge between two bodies.
-- The board turns as a free rigid body, with the tilt of a 360 flip.
-- Speed comes from pumping through the bottom of a well.
-- *Changed:* the sum for the ring grind leaves out the added weight of leaning into the curve. With it the slide is 18.5 m, not 21.8.
-- *Changed:* one constant speed all round a planet's wall belongs to the report's flattened wells. Ours are 1/r, so nearer in is faster.
+- The landing is fixed by the beat. Every jump is a true arc worked out backwards from it: its height is the time in the air squared, times the pull, by 8.
+- We leave the sheet where, in the time there is, it falls away from under us the most.
+- The board turns as a free rigid body. In the 360 flip it lands 0.9 degrees off flat.
+- We crouch before a jump and at the lowest point of the Sun's well, and push up through it.
+- *Changed:* the ring grind takes in the weight of leaning into the curve, which the report's sum leaves out.
+- *Changed:* no constant speed round a planet's wall. That belongs to the report's flattened wells; ours are 1/r.
+
+**Speed comes from bodies, not from the floor** (Ian, 2026-12-24). The lit squares and boxes looked like boost pads and are gone. Each note is a comet, and at the stronger sections a large one overtakes us and pulls us along, as a gravity assist does.
+
+## Built of the journey
+
+All of it can be ridden, from 0:00 to 41:31, on beats found in the new mix. `mix/README.md` says how the mix and its map are made.
+
+- Pluto and Charon, and the Earth and the Moon, are double bowls, circled in opposite directions.
+- Saturn is ridden on the edge of ring B, with a jump over the Cassini gap at 13:40.
+- In Pass The Mic we step from rock to rock.
+- The lowest point at the Sun is at 38:22.6. We then pass Mercury, Venus, the Earth, Mars, Ceres, Jupiter, Saturn, Uranus, Neptune, Pluto and Eris, one about every 14 s, each moved on along its orbit since we met it.
 
 ## Still missing
 
 | What | Waits for |
 | --- | --- |
-| A physical reason for every takeoff, turn and landing. Tricks now leave from flat ground. | The full research on skate tricks |
-| Real surfaces for Mercury, Venus, Uranus, Neptune, Pluto, Ceres and the large moons | Step 4 |
-| The rings of Saturn as a rail; Pluto and Charon, the Earth and the Moon as double bowls | Step 3 |
+| Real surfaces for Mercury, Venus, Uranus, Neptune, Pluto, Ceres and the large moons | Step 4; the files have to be downloaded |
 | Real comets by name on their own paths, Jupiter's Trojans, the gaps in the asteroid belt | |
 | The solar wind, the magnetic fields of the giants, the ring of gas along Io's path | |
 | Orbits that leave the plane | |

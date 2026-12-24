@@ -10,6 +10,7 @@ uniform vec3 to_sun = vec3(0.0, 0.0, 1.0);
 uniform float turned = 0.0;  // How far it has turned, in radians.
 uniform float voice = 0.0;
 uniform float level = 1.0;
+uniform float clear = 210.0;   // How far it can be seen.
 uniform sampler2D coast : filter_linear_mipmap, repeat_enable, hint_default_black;
 
 varying vec3 n;
@@ -53,7 +54,7 @@ float craters(vec3 p, float n_) {
 void vertex() {
 	n = normalize(VERTEX);
 	out_there = normalize((MODEL_MATRIX * vec4(VERTEX, 0.0)).xyz);
-	haze = exp(-pow(distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD) / 210.0, 2.0));
+	haze = exp(-pow(distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD) / clear, 2.0));
 }
 void fragment() {
 	vec3 p = normalize(n);

@@ -3,6 +3,7 @@ extends RefCounted
 
 const REACH := 230.0
 const MOST := 40
+const ROW := 100.0
 const PULL := 7.0                      # Where the pull of a well ends, in radii of its floor.
 const THROAT := Vector2(82.0, 40.0)    # Depth and radius of the well under the Sun.
 
@@ -11,25 +12,29 @@ var pass_time := PackedFloat32Array()  # When each of the wells is passed,
 var pace := PackedVector2Array()       # and how it moves round the Sun.
 var bowls: Array[Vector4] = []         # x, z, depth, radius
 var near := PackedVector4Array()       # The wells near the camera, with their depth eased in.
+var rows := {}                         # Which wells lie in each strip of the sheet, by their z.
 var sun := Vector2(0, 1e6)
 var start := 1e6                       # How far from the Sun the ride sets out.
 
 
 func add(w: Vector4, t: float, v: Vector2) -> void:
+	rows.get_or_add(floori(w.y / ROW), []).append(wells.size())
 	wells.append(w)
 	pass_time.append(t)
 	pace.append(v)
 
 
-## The small wells round a place at a moment.
-func wells_near(p: Vector2, t: float) -> Array[Vector4]:
+## The small wells round a place at a moment, counted from another place.
+func wells_near(p: Vector2, t: float, zero := Vector2.ZERO) -> Array[Vector4]:
 	var out: Array[Vector4] = []
-	for i in wells.size():
-		var w := wells[i]
-		if absf(w.y - p.y) < REACH + 60:
+	for row in range(floori((p.y - REACH - 60) / ROW), floori((p.y + REACH + 60) / ROW) + 1):
+		for i: int in rows.get(row, []):
+			var w := wells[i]
+			if absf(w.x - p.x) > REACH + 200:
+				continue
 			var at := Vector2(w.x, w.y) + pace[i] * (t - pass_time[i])
 			if at.distance_to(p) < REACH:
-				out.append(Vector4(at.x, at.y, w.z, w.w))
+				out.append(Vector4(at.x - zero.x, at.y - zero.y, w.z, w.w))
 	return out
 
 
@@ -41,11 +46,12 @@ func ease_in(p: Vector2, moving: Array[Vector4]) -> void:
 			near.append(Vector4(w.x, w.y, w.z * (1.0 - smoothstep(REACH - 60, REACH, d)), w.w))
 
 
-## The gravitational potential of a ball, 1 at its middle. q is the distance in radii, squared: outside
-## it follows 1/r, inside it has a round floor. It is led to nothing where the pull ends.
+## The gravitational potential of a body, 1 at its middle. q is the distance in radii, squared: outside
+## it follows 1/r, inside it has a round floor that meets it without a jump in the curve, so that nobody
+## riding over the edge is kicked (the research on tricks, 1.2). It is led to nothing where the pull ends.
 static func well(q: float) -> float:
 	var edge := maxf(0.0, 1.0 - q / (PULL * PULL))
-	return ((3.0 - q) / 3.0 if q < 1.0 else 2.0 / 3.0 / sqrt(q)) * edge * edge
+	return (1.0 - q * (2.0 / 3.0 - 0.2 * q) if q < 1.0 else 8.0 / 15.0 / sqrt(q)) * edge * edge
 
 
 ## The Sun's own well, which lies under everything: ever steeper on the way in, with a deep throat at the Sun.
@@ -70,5 +76,9 @@ func relief(p: Vector2, all := near) -> float:
 
 
 func bottom(w: Vector4) -> float:
-	near = PackedVector4Array(wells.filter(func(o): return Vector2(o.x - w.x, o.y - w.y).length() < 120))
+	near.clear()
+	for row in range(floori((w.y - 120) / ROW), floori((w.y + 120) / ROW) + 1):
+		for i: int in rows.get(row, []):
+			if Vector2(wells[i].x - w.x, wells[i].y - w.y).length() < 120:
+				near.append(wells[i])
 	return height(Vector2(w.x, w.y))

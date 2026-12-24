@@ -10,10 +10,10 @@ const int ZONES = 5;
 
 uniform vec4 wells[WELLS];
 uniform int well_count = 0;
-uniform vec4 bowls[2];
+uniform vec4 bowls[3];
 uniform int bowl_count = 0;
 uniform vec4 ripple;               // x, z, seconds since landing, strength
-uniform vec4 lights[LIGHTS];       // cell x, cell z, half width in cells, strength
+uniform vec4 lights[LIGHTS];       // x, z, radius, strength
 uniform vec3 light_colors[LIGHTS];
 uniform int light_count = 0;
 uniform vec4 bars[BARS];           // x, z, direction x, direction z
@@ -21,6 +21,8 @@ uniform vec4 bar_colors[BARS];     // color, half length
 uniform int bar_count = 0;
 uniform vec4 wave;                 // x, z, distance of the ring of light, strength
 uniform float zone_from[ZONES];    // Where each section of the song begins on the sheet.
+uniform float zone_way = 1.0;      // -1 on the way back out, where they follow each other the other way.
+uniform vec2 smear = vec2(0.0);    // How far the sheet moves while a frame is exposed, at great speed.
 uniform vec4 zone_colors[ZONES];   // color, brightness
 uniform vec4 bowl_color;
 uniform vec2 sun;
@@ -38,7 +40,7 @@ varying float deep;
 float well(float q) {
 	if (q > 49.0) return 0.0;
 	float edge = 1.0 - q / 49.0;
-	return (q < 1.0 ? 1.0 - q / 3.0 : 0.6666667 * inversesqrt(q)) * edge * edge;
+	return (q < 1.0 ? 1.0 - q * (0.6666667 - 0.2 * q) : 0.5333333 * inversesqrt(q)) * edge * edge;
 }
 float fall_(vec2 p) {
 	float r = distance(p, sun), x = 1.0 - r / start;
@@ -69,8 +71,8 @@ void vertex() {
 }
 
 // How much of a pixel is covered by lines a given width apart and wide, sharp up close and even far away.
-float lines(float x, float every, float wide) {
-	float u = x / every, px = max(fwidth(u), 1e-5), w = wide / every;
+float lines(float x, float every, float wide, float moved) {
+	float u = x / every, px = max(max(fwidth(u), moved / every), 1e-5), w = wide / every;
 	float drawn = max(w, px * 1.1), d = abs(fract(u - 0.5) - 0.5);
 	float on = smoothstep(drawn * 0.5 + px * 0.75, drawn * 0.5 - px * 0.25, d) * min(1.0, w / drawn + 0.35);
 	return mix(on, min(1.0, w * 1.5), smoothstep(0.25, 0.7, px));
@@ -80,7 +82,7 @@ void fragment() {
 	vec2 p = at.xz;
 	float away = distance(at, CAMERA_POSITION_WORLD), haze = exp(-pow(away / reach, 2.0) * 2.6);
 	vec4 zone = zone_colors[0];
-	for (int i = 1; i < ZONES; i++) if (floor(p.y / cell) * cell >= zone_from[i]) zone = zone_colors[i];
+	for (int i = 1; i < ZONES; i++) if (floor(p.y / cell) * cell * zone_way >= zone_from[i]) zone = zone_colors[i];
 	for (int i = 0; i < bowl_count; i++) {
 		float d = distance(p, bowls[i].xy) / bowls[i].w;
 		zone = mix(zone, bowl_color, 1.0 - smoothstep(2.4, 3.1, d));
@@ -88,35 +90,29 @@ void fragment() {
 	// Deep places shift towards red, as light climbing out of a well does.
 	float fall = clamp(deep / 11.0, 0.0, 1.0);
 	vec3 base = mix(zone.rgb, vec3(1.0, 0.36, 0.09), fall * 0.85) * zone.a * level;
-	float fine = max(lines(p.x, cell, 0.045), lines(p.y, cell, 0.045));
-	float bold = max(lines(p.x, cell * 8.0, 0.11), lines(p.y, cell * 8.0, 0.11));
+	float fine = max(lines(p.x, cell, 0.045, smear.x), lines(p.y, cell, 0.045, smear.y));
+	float bold = max(lines(p.x, cell * 8.0, 0.11, smear.x), lines(p.y, cell * 8.0, 0.11, smear.y));
 	vec3 light = base * (fine * (0.6 + fall * 1.1) + bold * 1.1) + base * 0.012;
 	// The way of each planet round the Sun.
-	float out_from = distance(p, sun), step_ = fwidth(out_from), thick = max(0.22, step_ * 1.1);
+	float out_from = distance(p, sun), step_ = max(fwidth(out_from), 0.004), thick = max(0.22, step_ * 1.1);
 	for (int i = 0; i < orbit_count; i++) {
 		float d = abs(out_from - orbits[i].w);
 		light += orbits[i].rgb * (smoothstep(thick * 0.5 + step_ * 0.75, thick * 0.5 - step_ * 0.25, d) * min(1.0, 0.22 / thick + 0.25) * 0.8 + exp(-d * 1.3) * 0.10) * level;
 	}
-	// Lit cells: notes ahead.
-	vec2 mine = floor(p / cell), inside = fract(p / cell);
-	float edge = min(min(inside.x, 1.0 - inside.x), min(inside.y, 1.0 - inside.y));
+	// Comets over the sheet shine on its lines.
 	for (int i = 0; i < light_count; i++) {
-		vec2 d = abs(mine - lights[i].xy);
-		float far = max(d.x, d.y);
-		if (far <= lights[i].z) {
-			float in_cell = smoothstep(0.02, 0.10, edge);
-			light += light_colors[i] * lights[i].w * (1.0 - 0.28 * far) * (0.95 * in_cell + 1.4 * fine);
-		} else if (far < lights[i].z + 7.0) {
-			light += light_colors[i] * lights[i].w * exp(-(far - lights[i].z) * 0.75) * fine * 0.8;
-		}
+		vec2 d = (p - lights[i].xy) / lights[i].z;
+		float near = max(0.0, 1.0 - dot(d, d));
+		light += light_colors[i] * lights[i].w * near * near * (fine * 1.5 + bold);
 	}
 	// Drums: bars across the way, passed on the beat.
 	for (int i = 0; i < bar_count; i++) {
 		vec2 d = p - bars[i].xy;
 		float along = dot(d, bars[i].zw), across = abs(dot(d, vec2(bars[i].w, -bars[i].z)));
-		float px = fwidth(along), w = max(0.13, px * 0.8), end = bar_colors[i].a;
+		float px = max(fwidth(along), 1e-4), w = max(0.13, px * 0.8), end = bar_colors[i].a;
 		if (across < end && abs(along) < 4.0) {
 			float on = smoothstep(w + px, w, abs(along)) * min(1.0, 0.13 / w + 0.25) + exp(-abs(along) * 2.6) * 0.09;
+			on *= mix(0.4, 1.0, smoothstep(4.0, 18.0, away));       // Less glare as it passes under us.
 			light += bar_colors[i].rgb * on * smoothstep(end, end * 0.55, across);
 		}
 	}

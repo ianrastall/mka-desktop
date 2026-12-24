@@ -10,6 +10,7 @@ uniform vec3 to_sun = vec3(0.0, 0.0, 1.0);
 uniform float turned = 0.0;  // How far it has turned, in radians.
 uniform float voice = 0.0;
 uniform float level = 1.0;
+uniform float clear = 210.0;   // How far it can be seen.
 
 varying vec3 n;
 varying vec3 out_there;
@@ -20,7 +21,7 @@ void vertex() {
 	n = normalize(VERTEX);
 	out_there = normalize((MODEL_MATRIX * vec4(VERTEX, 0.0)).xyz);
 	sun_here = normalize((inverse(MODEL_MATRIX) * vec4(to_sun, 0.0)).xyz);
-	haze = exp(-pow(distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD) / 210.0, 2.0));
+	haze = exp(-pow(distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD) / clear, 2.0));
 }
 
 void fragment() {

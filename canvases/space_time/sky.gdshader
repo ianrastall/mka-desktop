@@ -1,5 +1,4 @@
 shader_type sky;
-uniform vec3 tint = vec3(0.1, 0.2, 0.5);
 uniform float level = 1.0;
 uniform vec3 sun = vec3(0.0, 0.1, 1.0);
 uniform float sun_size = 0.01;      // Its radius in the sky, in radians.
@@ -7,7 +6,6 @@ uniform float sun_level = 1.0;
 uniform float time = 0.0;
 uniform sampler2D milky_way : source_color, filter_linear, repeat_enable;
 uniform mat3 to_equator;           // From the directions here to those of the map.
-uniform vec3 up = vec3(0.0, 1.0, 0.0);  // Square to the slope of the sheet.
 
 float hash(vec3 p) {
 	uvec3 v = uvec3(ivec3(floor(p * 10.0 + 0.5)) + 4096) * uvec3(1664525u, 22695477u, 1103515245u) + 1013904223u;
@@ -26,7 +24,6 @@ void sky() {
 	vec2 uv = vec2(0.5 - atan(e.y, e.x) / TAU, 0.5 - asin(clamp(e.z, -1.0, 1.0)) / PI);
 	vec3 far = textureLod(milky_way, uv, 0.0).rgb;
 	vec3 c = max(far * 0.36 - 0.005, 0.0);
-	c += tint * exp(-abs(dot(d, up)) * 9.0) * 0.10 * level * level;
 	c *= 0.25 + 0.75 * level;
 	// The Sun, with its spots and lines, and the streamers round it.
 	vec3 s = normalize(sun), across = normalize(cross(vec3(0.0, 1.0, 0.0), s)), above = cross(s, across);
@@ -45,7 +42,8 @@ void sky() {
 			face *= mix(1.0, 0.62 + 0.5 * grain + mesh * 0.35, show) * (1.0 - 0.45 * spots * show);
 			c = mix(c, mix(c, face * 1.15, sun_level), disc);
 		}
-		float faint = 0.55 * exp(-(r - 1.0) * 1.1) + 0.16 / (1.0 + (r - 1.0) * (r - 1.0) * 0.12);
+		float faint = 0.55 * exp(-(r - 1.0) * mix(1.1, 2.8, smoothstep(0.006, 0.08, sun_size)));      // The corona, and no more than that.
+		faint *= smoothstep(0.0, 0.45, dot(d, s));
 		if (r > 1.0 - px && faint > 0.0015) {        // Too faint to be seen further out.
 			vec2 way = q / max(r, 1e-4);
 			float rays = 0.55 + 0.9 * noise(vec3(way * 3.5, time * 0.05)) * noise(vec3(way * 9.0, time * 0.08 + r * 0.05));
