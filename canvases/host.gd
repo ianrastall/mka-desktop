@@ -4,10 +4,13 @@ extends Node
 ## The player starts it with `--wid <window>` and `res://host.tscn`, writes commands to its input,
 ## each ended by `|`, and reads answers from its output, one to a line:
 ##
-##   song FOLDER|          get a song ready            ->  ready MILLISECONDS
+##   song FOLDER|          get a song ready            ->  ready MILLISECONDS, and shown once it is drawn
 ##   time SECONDS SPEED|   where the song is now; speed 0 is paused
+##   rest 1|               draw nothing until `rest 0`
 ##   report 1|             say what every frame shows  ->  drew SECONDS FRAME_MS
 ##   quit|
+##
+## It also says `sized` whenever its window has taken a new size.
 ##
 ## The end mark is `|` because Godot 4.8 drops the last line ending it reads, and no path holds one.
 ##
@@ -24,6 +27,8 @@ var heard := 0                # Ticks when the last time arrived, taken on the r
 var speed := 0.0
 var shown := -1.0
 var reporting := false
+var resting := false
+var unseen := false           # The song has not been drawn yet.
 var patch: ColorRect
 
 
@@ -35,7 +40,15 @@ func _ready() -> void:
 		patch = ColorRect.new()
 		patch.size = Vector2(48, 48)
 		add_child(patch)
+	get_window().size_changed.connect(func(): print("sized"))
+	RenderingServer.frame_post_draw.connect(drawn)
 	print("open ", DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE))
+
+
+func drawn() -> void:
+	if unseen and not resting and canvas and shown >= 0:
+		unseen = false
+		print("shown")
 
 
 func read_commands() -> void:
@@ -94,12 +107,18 @@ func obey(what: String, with: String, when: int) -> void:
 				patch.move_to_front()
 			canvas.prepare(map)
 			shown = -1.0
+			unseen = true
 			print("ready ", Time.get_ticks_msec() - began)
 		"time":
 			var parts := with.split(" ")
 			anchor = float(parts[0])
 			speed = float(parts[1])
 			heard = when
+			ease_off()
+		"rest":
+			resting = with == "1"
+			RenderingServer.render_loop_enabled = not resting
+			ease_off()
 		"report":
 			reporting = with == "1"
 		"hang":
@@ -107,6 +126,11 @@ func obey(what: String, with: String, when: int) -> void:
 			OS.delay_msec(int(with))
 		"quit":
 			get_tree().quit()
+
+
+## While nothing moves, a frame is drawn only when something changes, such as the size.
+func ease_off() -> void:
+	OS.low_processor_usage_mode = resting or speed == 0.0
 
 
 func _exit_tree() -> void:
