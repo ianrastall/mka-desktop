@@ -10,12 +10,12 @@ const Ride := preload("res://space_time/ride.gd")
 
 const OUTERMOST := 75.0      # Astronomical units, at the start of the song and at its end.
 const INNERMOST := 0.25
-const DRIFT := 0.06          # Sideways speed on the sheet for each km/s round the Sun.
+const DRIFT := 0.03          # Sideways speed on the sheet for each km/s round the Sun.
 const NEAREST := 62.0        # How close we come to the Sun, on the sheet,
 const PERIHELION := 0.0186   # and in astronomical units: four times its radius from its middle.
 const LARGER := 1.7          # Planets are drawn this much larger on the way out, where we fly past them,
-const PASSING := 95.0        # Speed past a planet on the way out.
-const MOON_TURN := 14.0      # Seconds in which the innermost moon shown goes round. The others keep the true ratio.
+const PASSING := 45.0        # Speed past a planet on the way out.
+const MOON_TURN := 45.0      # Seconds in which the innermost moon shown goes round. The others keep the true ratio.
 
 # name, distance from the Sun (au), radius (km), escape speed (km/s), rotation (days), tilt (degrees), kind, color, second color
 const BODIES := [
@@ -305,7 +305,7 @@ func body_of(i: int) -> Dictionary:
 ## others holds for each body placed already whether it comes before this one, and when.
 func nearest_loop(t: float, others: Array) -> Dictionary:
 	var best := {}
-	var least := 9.0
+	var least := 15.0
 	for w in ride.loops:
 		var middle: float = (w.from + w.to) / 2
 		if w.has("body") or absf(middle - t) > least or others.any(func(o): return o[0] != (o[1] < middle)):
@@ -351,7 +351,7 @@ func add_moons(body: Dictionary) -> void:
 			moon.phase = k * TAU / 24
 			var least := INF
 			for s in range(-24, 25):
-				var t: float = body.time + s * 0.5
+				var t: float = body.time + s * 0.7
 				if body.bowl:
 					t = lerpf(body.bowl.from - 3, body.bowl.to + 3, (s + 24) / 48.0)
 				least = minf(least, moon_place(body, moon, t).distance_to(ride.place(t)) - moon.size)

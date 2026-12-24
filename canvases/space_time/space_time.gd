@@ -11,7 +11,7 @@ const Solar := preload("res://space_time/solar.gd")
 const Tricks := preload("res://space_time/tricks.gd")
 
 const CELL := 1.6
-const EYES := 2.5            # Height of the eyes above the sheet.
+const EYES := 1.3            # Height of the eyes above the sheet.
 const EARLY := 1.15          # The light of a big moment starts this long before it.
 const LIGHTS := 40
 const BARS := 32
@@ -21,13 +21,16 @@ const SEEN := 210.0          # How far a planet shows.
 const STONES := 7            # Rocks to step on that are drawn at once.
 const GRID := 64.0           # The picture is counted from a corner this far apart, so that a long way loses no fineness.
 const ORBITS := 6
-const FLIGHT := 13.0         # How high we fly on the way out.
+const HITS := 8              # Drum hits and notes that light panels at once.
+const TONES := 6
+const HIT_KINDS := {"kick": 0, "snare": 1, "fill": 2, "crash": 3}
+const FLIGHT := 11.0         # How high we fly on the way out.
 const LEAVES := Vector2(0.6, 3.6) # When we leave the sheet after the Sun, before the speed makes each dimple in it a kick.
-const PASSES := Vector2(8, 6) # How far beside us and above the sheet a comet overtakes us.
+const PASSES := Vector2(6, 4) # How far beside us and above the sheet a comet overtakes us.
 const AHEAD := 272.0         # Which way we look, in degrees along the plane of the planets: where the Sun stands on 24 December, before the middle of the Milky Way.
-const NOTE_SPEED := 22.0     # How fast the comet of a note crosses.
+const NOTE_SPEED := 14.0     # How fast the comet of a note crosses.
 const STONE := 4.2           # How high the tops of those rocks lie over the sheet.
-const DAY := 24.0            # Seconds in which the Earth turns once.
+const DAY := 70.0            # Seconds in which the Earth turns once.
 const KINDS := ["crater", "jupiter", "saturn", "uranus", "neptune", "earth", "mars", "venus", "mercury", "pluto", "cracks", "io", "haze", "moon"]
 const REAL := ["jupiter", "saturn", "earth", "mars", "moon"]      # Those with a picture in surfaces.
 const RINGED := ["Jupiter", "Saturn", "Uranus", "Neptune"]
@@ -113,20 +116,24 @@ func shape_land() -> void:
 	var d := 0.0
 	while d < last:           # Others further out.
 		var t := ride.time_at(d)
-		var p: Vector2 = ride.place(t) + right_of(ride.heading_at(t)) * dice.randf_range(45, 130) * (1 if dice.randf() < 0.5 else -1)
-		var r := dice.randf_range(5, 9)
+		var p: Vector2 = ride.place(t) + right_of(ride.heading_at(t)) * dice.randf_range(55, 190) * (1 if dice.randf() < 0.5 else -1)
+		var r := dice.randf_range(7, 18)
 		var apart := true
 		var goes: Vector2 = solar.orbiting(p, t)
-		for i in range(-48, 49):   # It goes on round the Sun meanwhile.
-			apart = apart and ride.place(t + i * 0.25).distance_to(p + goes * i * 0.25) > 24 + r * 2
+		for way in [-1.0, 1.0]:    # It goes on round the Sun meanwhile, and must not come into our way at any time it can be seen.
+			var since := 0.0
+			while apart and since < 240 and since * goes.length() < Land.REACH + Land.DRIFTS * 1.5:
+				var left: float = ride.place(t + way * since).distance_to(p + goes * way * since) - 20 - r * 2
+				apart = left > 0
+				since += maxf(0.4, left / 60)
 		if apart and clear.call(p, r) and not ride.in_bowl(t):
-			land.add(Vector4(p.x, p.y, dice.randf_range(5, 10), r), t, goes)
+			land.add(Vector4(p.x, p.y, r * dice.randf_range(1.0, 1.5), r), t, goes)
 		d += dice.randf_range(55, 90) * sparse(t)
 
 
 ## Fewer small things where we fly by them.
 func sparse(t: float) -> float:
-	return clampf(ride.speed_at(t) / 40.0, 1.0, 6.0)
+	return clampf(ride.speed_at(t) / 16.0, 1.0, 6.0)
 
 
 ## The great wells near a place at a moment, counted from the corner.
@@ -167,11 +174,10 @@ func place_notes() -> void:
 			var k := ride.tricks[trick]
 			var u: float = (seen - k.from) / (k.to - k.from)
 			var head := ride.heading_at(seen)
-			var turns := turn_in(k, seen)
-			var view := Basis(Vector3.UP, turns.x) * Basis.looking_at(Vector3(sin(head), -0.3, cos(head))) * Basis(Vector3.RIGHT, turns.y) * Basis(Vector3.BACK, turns.z)
+			var view: Basis = Basis.looking_at(Vector3(sin(head), -0.3, cos(head))) * Tricks.view(k.kind, u)
 			var to := view * Vector3((n.pitch - 0.5) * 1.1, (h - 0.5) * 0.4, -1) * minf(far, 45)
 			p = ride.place(seen) + Vector2(to.x, to.z)
-			high = lerpf(k.y0, k.y1, u) + k.height * 4 * u * (1 - u) + EYES + to.y
+			high = lerpf(k.y0, k.y1, u) + k.height * arc(k.kind, u) + EYES + to.y
 		note_high.append(high)
 		var size := 2 if n.instrument != "synth" and n.strength > 0.65 else 1
 		if level > 0.6 and (n.instrument == "lead" or size == 1):
@@ -234,6 +240,11 @@ func lift_rings() -> void:
 		b.host = body
 
 
+## How high we are at a moment of a jump, from 0 to 1. Thrown clear by a planet, we rise soon and then hang.
+static func arc(kind: String, u: float) -> float:
+	return 1 - pow(2 * u - 1, 4) if kind == "float" else 4 * u * (1 - u)
+
+
 ## Every jump is a true arc from where it starts to where it lands. The landing is on the music.
 func aim_tricks() -> void:
 	zero = Vector2.ZERO
@@ -244,11 +255,14 @@ func aim_tricks() -> void:
 		k.y1 = ground(k.to)
 		if k.height > 0:          # Higher when a ridge lies between.
 			var worst := 0.0
-			for i in range(2, 15):
-				var u := i / 16.0
+			var steps := maxi(16, int((k.to - k.from) * 3))
+			for i in range(1, steps):
+				var u := i / float(steps)
+				if u < 0.08 and k.kind != "float" or u > 0.92:
+					continue
 				settle(lerpf(k.from, k.to, u))
 				var gap: float = land.height(spot(lerpf(k.from, k.to, u))) + 0.4 - lerpf(k.y0, k.y1, u)
-				worst = maxf(worst, gap / (4 * u * (1 - u)))
+				worst = maxf(worst, gap / arc(k.kind, u))
 			k.height = maxf(k.height, worst)
 
 
@@ -271,7 +285,7 @@ func overtaking(t: float) -> Dictionary:
 		var since: float = t - b.time
 		if since > -1.0 and since < 3.4:
 			var h := ride.heading_at(b.time)
-			var fast: float = ride.speed_at(b.time - 0.2) * (1 + Ride.BOOST) + 16
+			var fast: float = ride.speed_at(b.time - 0.2) * (1 + Ride.BOOST) + 7
 			var p: Vector2 = ride.place_from(b.time, zero) + Vector2(sin(h), cos(h)) * fast * since + right_of(h) * b.side * PASSES.x
 			return {place = p, near = smoothstep(-1.0, -0.6, since) * (1 - smoothstep(2.4, 3.4, since)), way = Vector2(sin(h), cos(h))}
 	return {}
@@ -472,7 +486,7 @@ func make_stones() -> void:
 		add_child(node)
 
 
-func show_stones(t: float, bright: float, voice: float) -> void:
+func show_stones(t: float, bright: float) -> void:
 	for node in stones:
 		node.visible = false
 	for i in ride.stones.size():
@@ -491,7 +505,7 @@ func show_stones(t: float, bright: float, voice: float) -> void:
 		node.material_override.set_shader_parameter("to_sun", Vector3(0.35, 0.45, 1))
 		node.material_override.set_shader_parameter("turned", h * 40.0)
 		node.material_override.set_shader_parameter("level", bright)
-		node.material_override.set_shader_parameter("voice", voice)
+		node.material_override.set_shader_parameter("voice", exp(-(t - when) * 1.5) * smoothstep(-0.05, 0.05, t - when))      # It lights up as we touch it.
 
 
 func make_world(body: Dictionary, moon: Dictionary) -> void:
@@ -588,14 +602,14 @@ func spot(t: float) -> Vector2:
 
 ## How much we are on the rings, from 0 to 1.
 func on_rail(b: Dictionary, t: float) -> float:
-	if not b.has("host") or t < b.from - 1.6 or t > b.to + 1.3:
+	if not b.has("host") or t < b.from - Ride.ONTO or t > b.to + Ride.ONTO:
 		return 0.0
-	return smoothstep(b.from - 1.6, b.from + 0.4, t) * (1 - smoothstep(b.to - 0.2, b.to + 1.3, t))
+	return smoothstep(b.from - Ride.ONTO, b.from + 0.4, t) * (1 - smoothstep(b.to - 0.2, b.to + Ride.ONTO, t))
 
 
 func ring_at(b: Dictionary, t: float) -> Vector3:
 	var out := (ride.place(t) - Vector2(b.x, b.z)).normalized()
-	return Solar.on_rings(b.host, out, lerpf(Solar.RAIL.x, Solar.RAIL.y, smoothstep(b.gap - 0.55, b.gap, t)))
+	return Solar.on_rings(b.host, out, lerpf(Solar.RAIL.x, Solar.RAIL.y, smoothstep(b.gap - Ride.OVER, b.gap, t)))
 
 
 ## The height we ride at: the sheet, smoothed a little, or the string, a ring, or a rock.
@@ -626,8 +640,8 @@ func way_up(t: float) -> Vector2:
 			break
 		if t < k.to and k.height > 0:
 			var u: float = (t - k.from) / (k.to - k.from)
-			var arc: float = k.height * 4 * u * (1 - u)
-			return Vector2(lerpf(k.y0, k.y1, u) + arc, arc)
+			var up: float = k.height * arc(k.kind, u)
+			return Vector2(lerpf(k.y0, k.y1, u) + up, up)
 	var y := ground(t)
 	if t > ride.sun_time:         # Too fast for the sheet: it curves away from under us, and we fly.
 		var away := smoothstep(ride.sun_time + LEAVES.x, ride.sun_time + LEAVES.y, t)
@@ -639,10 +653,10 @@ func way_up(t: float) -> Vector2:
 func height_at(t: float) -> Vector2:
 	var legs := 0.0                # Longer after a higher jump.
 	for k in ride.tricks:
-		if k.from > t + 0.7:
+		if k.from > t + 0.9:
 			break
 		if k.height > 0:           # They come in by degrees, before the jump is within their reach.
-			var most := clampf(0.16 + k.height * 0.003, 0.18, 0.36)
+			var most := clampf(0.2 + k.height * 0.008, 0.25, 0.45)
 			legs = maxf(legs, most * (1 - smoothstep(0.8, 1.8, minf(absf(t - k.from), absf(t - k.to)) / most)))
 	if legs == 0:
 		return way_up(t)
@@ -650,20 +664,6 @@ func height_at(t: float) -> Vector2:
 	for i in range(-3, 4):
 		sum += way_up(t + i * legs / 4) * (4 - absi(i)) / 16.0
 	return sum
-
-
-## How far a trick has turned the whole view: round, over and sideways.
-func turn_in(k: Dictionary, t: float) -> Vector3:
-	var u: float = clampf((t - k.from) / (k.to - k.from), 0, 1)
-	var e := Tricks.turned(u) * TAU
-	match k.kind:
-		"flip": return Vector3(0, -e, 0)           # Head over heels, forward.
-		"spin": return Vector3(e, 0, 0)
-		"back": return Vector3(0, e, 0)
-		"tuck": return Vector3(0, 0, e)
-		"great": return Vector3(e * 2, 0, 0)
-		"float": return Vector3(smoothstep(0.08, 0.92, u) * TAU, 0, 0)
-	return Vector3.ZERO
 
 
 func show_at(t: float) -> void:
@@ -693,9 +693,7 @@ func show_at(t: float) -> void:
 
 	# The ride.
 	var air := 0.0
-	var spin := 0.0
-	var pitch := 0.0
-	var roll := 0.0
+	var moves := Basis.IDENTITY
 	var slide := rail
 	var bend := 0.0
 	var floating := 0.0
@@ -706,18 +704,16 @@ func show_at(t: float) -> void:
 		if t < k.to + 6:
 			var u := clampf((t - k.from) / (k.to - k.from), 0, 1)
 			if k.height > 0:
-				air = maxf(air, smoothstep(-0.35, 0.35, t - k.from) * (1 - smoothstep(-0.35, 0.35, t - k.to)))
-				bend = maxf(bend, 0.5 * smoothstep(-0.5, -0.08, t - k.from) * (1 - smoothstep(-0.08, 0.05, t - k.from)))     # Down, to jump.
+				air = maxf(air, smoothstep(-0.7, 0.7, t - k.from) * (1 - smoothstep(-0.7, 0.7, t - k.to)))
+				bend = maxf(bend, 0.6 * smoothstep(-1.0, -0.2, t - k.from) * (1 - smoothstep(-0.2, 0.15, t - k.from)))     # Down, to jump.
 			if u > 0 and u < 1:
-				var turns := turn_in(k, t)
-				spin += turns.x
-				pitch += turns.y
-				roll += turns.z
+				moves *= Tricks.view(k.kind, u)
 				if k.kind == "float":
 					floating = smoothstep(0.0, 0.12, u) * (1 - smoothstep(0.88, 1.0, u))
 			if t >= k.to and k.height > 0:
 				landed = k
-				var s: float = (t - k.to) * 7
+				moves *= Tricks.after(k.kind, t - k.to)
+				var s: float = (t - k.to) * 4
 				bend = maxf(bend, s * s * exp(2 - 2 * s) * minf(1, k.height / 14))
 	for s in strings:
 		slide += smoothstep(s.from - 0.8, s.from - 0.1, t) * (1 - smoothstep(s.to + 0.1, s.to + 0.9, t))
@@ -727,7 +723,7 @@ func show_at(t: float) -> void:
 		var k := smoothstep(b.from - 0.5, b.from + 2, t) * (1 - smoothstep(b.to - 1.5, b.to + 1, t))
 		bowl = maxf(bowl, k)
 		turned += k * signf(b.turns) * (0.62 if b.get("rings", false) else 0.25)
-	turned += clampf(ride.heading_at(t + 0.42) - ride.heading_at(t), -1.1, 1.1) * (1 - rail)      # Into the turn, before we are there.
+	turned += clampf(ride.heading_at(t + 1.0) - ride.heading_at(t), -0.9, 0.9) * (1 - rail)      # Into the turn, before we are there.
 	var round_sun := smoothstep(ride.sun_time - 4.5, ride.sun_time - 1.2, t) * (1 - smoothstep(ride.sun_time + 1.2, ride.sun_time + 3.5, t))
 	if round_sun > 0:                 # Down before the lowest point, and up through it: the push that throws us out.
 		turned -= round_sun * 0.75
@@ -751,19 +747,18 @@ func show_at(t: float) -> void:
 	var up := (Vector3.UP - right * lean).normalized()
 	var stands := height_at(t)
 	var high := stands.y
-	var eye := Vector3(p.x, stands.x, p.y) + up * (EYES - bend * 0.9)
+	var eye := Vector3(p.x, stands.x, p.y) + up * EYES * (1 - bend * 0.4)
 	var down := lerpf(0.17, 0.10, level) + minf(high * 0.024, 0.55) * (1 - 0.72 * floating) * (1 - 0.8 * away) + slide * 0.08
 	var look := (forward * cos(turned) - right * sin(turned) + Vector3.UP * (steep - down)).normalized()
 	var stand := Basis.looking_at(look, up)
-	stand = Basis(up, spin) * stand
-	stand = stand * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)
+	stand = stand * moves
 	camera.transform = Transform3D(stand, eye)
-	camera.fov = lerpf(58, 72, level) + 9 * maxf(round_sun, away * 0.7)
+	camera.fov = lerpf(62, 74, level) + 9 * maxf(round_sun, away * 0.7)
 
 	# The sheet and its lights.
 	sheet.position = Vector3(snappedf(p.x, CELL), land.fall(p), snappedf(p.y, CELL))
 	sheet_look.set_shader_parameter("sun", land.sun)
-	var fast := maxf(0, ride.speed_at(t) - 40) / 60 * 0.5       # Half a frame of it is blurred, as in film.
+	var fast := maxf(0, ride.speed_at(t) - 26) / 60 * 0.5       # Half a frame of it is blurred, as in film.
 	sheet_look.set_shader_parameter("smear", (dir * fast).abs())
 	sheet_look.set_shader_parameter("wells", pad(Array(land.near), Land.MOST))
 	sheet_look.set_shader_parameter("well_count", land.near.size())
@@ -773,20 +768,66 @@ func show_at(t: float) -> void:
 	show_zones(t)
 	show_notes(t, bright, dim)
 	show_drums(t, bright, level)
+	var cues := show_cues(t, voice)
 	show_big(t, landed)
 
 	sky_look.set_shader_parameter("level", bright)
 	for m in [globe_look, comet_look]:
 		m.set_shader_parameter("level", bright)
 		m.set_shader_parameter("turning", t * 0.05)
-	globe_look.set_shader_parameter("voice", voice)
-	show_worlds(t, p, bright, voice)
-	show_stones(t, bright, voice)
+	globe_look.set_shader_parameter("cues", cues)
+	show_worlds(t, p, bright, cues)
+	show_stones(t, bright)
 	show_sun(t, p, dim)
 	spent = (Time.get_ticks_usec() - began) / 1000.0
 
 
-func show_worlds(t: float, p: Vector2, bright: float, voice: float) -> void:
+## What sounds now, for the panels of the sheet and for the small bodies. Each kind of cue has its own.
+## Gives back how strongly there is a kick, a snare, a low note, a high note and a voice.
+func show_cues(t: float, voice: float) -> PackedFloat32Array:
+	var cues := PackedFloat32Array([0, 0, 0, 0, voice])
+	var hits := PackedVector4Array()
+	var i := SongMap.first(map.drums, t + 0.0001) - 1
+	while i >= 0 and t - map.drums[i].time < 1.8 and hits.size() < HITS:
+		var d := map.drums[i]
+		var age: float = t - d.time
+		var kind: int = HIT_KINDS.get(d.kind, 2)
+		if age < [1.6, 0.9, 0.7, 1.8][kind]:
+			hits.append(Vector4(kind, age, d.strength, i % 997))
+		var beat: float = d.strength * minf(1, age / 0.04) * exp(-age * 5.0)
+		if kind == 0:
+			cues[0] = maxf(cues[0], beat)
+		else:
+			cues[1] = maxf(cues[1], beat * (0.6 if kind == 2 else 1.0))
+		i -= 1
+	sheet_look.set_shader_parameter("hit_count", hits.size())
+	hits.resize(HITS)
+	sheet_look.set_shader_parameter("hits", hits)
+	var tones := PackedVector4Array()
+	var colors := PackedVector3Array()
+	i = SongMap.first(map.notes, t + 0.0001) - 1
+	while i >= 0 and t - map.notes[i].time < 2.0:
+		var n := map.notes[i]
+		var age: float = t - n.time
+		var sounds: float = n.strength * minf(1, age / 0.05) * exp(-age / (0.35 + minf(n.length, 1.5) * 0.4))
+		var which := 2 if n.pitch < 0.5 else 3
+		cues[which] = maxf(cues[which], sounds)
+		if tones.size() < TONES:
+			tones.append(Vector4(5.0 + (1.0 - n.pitch) * 32.0, sounds, i % 997, 0))
+			colors.append(note_color[i])
+		i -= 1
+	sheet_look.set_shader_parameter("tone_count", tones.size())
+	tones.resize(TONES)
+	colors.resize(TONES)
+	sheet_look.set_shader_parameter("tones", tones)
+	sheet_look.set_shader_parameter("tone_colors", colors)
+	sheet_look.set_shader_parameter("cues", Vector4(cues[0], cues[1], cues[2], cues[3]))
+	sheet_look.set_shader_parameter("voice", voice)
+	return cues
+
+
+func show_worlds(t: float, p: Vector2, bright: float, cues: PackedFloat32Array) -> void:
+	var nth := 0
 	var orbits := []
 	var seen := lerpf(SEEN, 620.0, smoothstep(ride.sun_time, ride.sun_time + 5, t)) if t > ride.sun_time else SEEN
 	var limit := maxf(380.0, seen * 2.2)
@@ -794,6 +835,7 @@ func show_worlds(t: float, p: Vector2, bright: float, voice: float) -> void:
 	var sun := land.sun
 	for w in worlds:
 		var body: Dictionary = w.body
+		nth += 1
 		var at := solar.place_at(body, t) - zero
 		var far := at.distance_to(p)
 		w.node.visible = far < limit
@@ -801,6 +843,7 @@ func show_worlds(t: float, p: Vector2, bright: float, voice: float) -> void:
 			orbits.append([far, body])
 		if far >= limit:
 			continue
+		var voice: float = cues[(nth + 2) % 4] if w.moon else cues[4]      # The planets sing; every moon follows an instrument.
 		var it: Dictionary = w.moon if w.moon else body
 		var here := solar.moon_place(body, w.moon, t) - zero if w.moon else at
 		var y := land.height(here, own_wells(body, t))
@@ -821,6 +864,8 @@ func show_worlds(t: float, p: Vector2, bright: float, voice: float) -> void:
 				m.set_shader_parameter("level", bright)
 				m.set_shader_parameter("voice", voice)
 				m.set_shader_parameter("clear", seen)
+		if w.ring and body.name == "Saturn":
+			w.ring.set_shader_parameter("cues", Vector4(cues[0], cues[1], cues[2], cues[3]))
 		if w.belts:
 			w.belts.set_shader_parameter("now", t)
 	orbits.sort_custom(func(a, b): return a[0] < b[0])
@@ -974,11 +1019,11 @@ func show_drums(t: float, bright: float, level: float) -> void:
 	while i < map.drums.size() and places.size() < BARS:
 		var d := map.drums[i]
 		var ahead := ride.distance(d.time) - here
-		if ahead > 170:
+		if ahead > 95:
 			break
 		var h := ride.heading_at(d.time)
 		var p := ride.place(d.time) - zero
-		var k: float = bright * lerpf(0.5, 1.0, d.strength) * (1 - smoothstep(110, 170, ahead))
+		var k: float = bright * lerpf(0.5, 1.0, d.strength) * (1 - smoothstep(55, 95, ahead))
 		var c := Vector4(0.25, 0.62, 1.0, 21)
 		match d.kind:
 			"snare": c = Vector4(1.0, 0.30, 0.62, 21)

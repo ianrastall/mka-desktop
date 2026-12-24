@@ -42,19 +42,21 @@ The original songs are at hand, already brought to the speeds of the mix. The mi
 
 ## The tricks
 
-**The ride is for the wells and the tricks** (Ian, 2026-12-24, after watching the first journey): it had no interesting energy. The vehicle is not pictured, and it does not run through the wells but round them, to do tricks. So:
+**The ride is for the wells and the tricks** (Ian, 2026-12-24, after watching the first journey). The vehicle is not pictured, and it does not run through the wells but round them, to do tricks.
 
-- No board. We are the vehicle.
-- Down into a well, once round it, off its rim, a whole turn in the air, and into the next well on a first beat. This goes on from Eris to the Sun, every 4 to 6.4 seconds, faster in the loud parts. In the fall to the Sun the sweeps are wider and take 5.5 seconds or more, as we go twice as fast there.
-- In a planet's own well we ride the wall round it and jump out over the rim and back in, again and again.
-- Going down into a well speeds us up by up to 30%, and coming up spends it.
+**Larger, slower, varied, lit** (Ian, the same day, after the second one, which only spun, small and fast): raise the scale by a degree of magnitude and slow the movements down; varied, real-looking maneuvers instead of spins, with no person in the picture; the panels light up, and the small bits each answer to a cue of their own. So:
+
+- Measured in the height of our eyes, a well is about four times as wide as before, and going round it takes four times as long. A jump rises up to 28 of those heights and lasts up to 5.4 seconds.
+- We are fast at the bottom of a well and slow at its rim and at the top of a jump.
+- The maneuvers: a straight air with a grab, a tweak, a backflip, a frontflip, a barrel roll, a cork, a McTwist, a handplant held upside down, and a half turn that lands backwards and pivots round. `canvases/space_time/tricks.gd` has them. Not every one turns the view all the way round. One that does needs a jump of 4 to 5 seconds, so that it is never hurried; the shorter jumps get the others.
 - One way round for a whole section, never swaying from side to side.
+- What lights up for what is in `canvases/README.md`.
 
 From the full report, `Solar System Gravity Skateboarding Physics.docx`.
 
 - The landing is fixed by the beat. Every jump is a true arc worked out backwards from it: its height is the time in the air squared, times the pull, by 8.
 - We leave the sheet where, in the time there is, it falls away from under us the most.
-- The rider turns slowly at both ends of a jump and 3.3 times as fast in between, as the report has it for arms out and arms in.
+- The rider turns slowly at both ends of a jump and faster in between, as the report has it for arms out and arms in.
 - We crouch before a jump and at the lowest point of the Sun's well, and push up through it.
 - *Changed:* the ring grind takes in the weight of leaning into the curve, which the report's sum leaves out.
 - *Changed:* no constant speed round a planet's wall. That belongs to the report's flattened wells; ours are 1/r.

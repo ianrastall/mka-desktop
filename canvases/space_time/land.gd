@@ -4,6 +4,7 @@ extends RefCounted
 const REACH := 230.0
 const MOST := 40
 const ROW := 100.0
+const DRIFTS := 400.0                  # How far a well may be by now from where it is passed.
 const PULL := 7.0                      # Where the pull of a well ends, in radii of its floor.
 const THROAT := Vector2(82.0, 40.0)    # Depth and radius of the well under the Sun.
 
@@ -27,10 +28,10 @@ func add(w: Vector4, t: float, v: Vector2) -> void:
 ## The small wells round a place at a moment, counted from another place.
 func wells_near(p: Vector2, t: float, zero := Vector2.ZERO) -> Array[Vector4]:
 	var out: Array[Vector4] = []
-	for row in range(floori((p.y - REACH - 60) / ROW), floori((p.y + REACH + 60) / ROW) + 1):
+	for row in range(floori((p.y - REACH - DRIFTS) / ROW), floori((p.y + REACH + DRIFTS) / ROW) + 1):
 		for i: int in rows.get(row, []):
 			var w := wells[i]
-			if absf(w.x - p.x) > REACH + 200:
+			if absf(w.x - p.x) > REACH + DRIFTS:
 				continue
 			var at := Vector2(w.x, w.y) + pace[i] * (t - pass_time[i])
 			if at.distance_to(p) < REACH:

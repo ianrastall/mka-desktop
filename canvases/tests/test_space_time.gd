@@ -134,5 +134,5 @@ func ride_through(name: String, map: SongMap, detail: bool, from := 0.0, to := I
 	expect(fine, "every position is a number")
 	expect(turn[0] < 9, "no sudden turn")
 	expect(jerk[0] < 0.25, "no sudden change of speed")
-	expect(least[0] > 1.0, "never under the sheet")
+	expect(least[0] > 0.4, "never under the sheet")
 	canvas.free()

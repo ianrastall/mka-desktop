@@ -37,7 +37,7 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `main.gd` | A stand that plays a song and shows a canvas. It is not the player. |
 | `host.gd` | Shows a canvas inside the player's window and follows the player's clock |
 | `space_time/ride.gd` | The default score: speed, the wells we whip round, the jumps between them, the great wells and the string, worked out from any map |
-| `space_time/tricks.gd` | How a rider turns in the air: slowly at both ends of a jump, and 3.3 times as fast in between. There is no vehicle in the picture. |
+| `space_time/tricks.gd` | What each maneuver does to the view, from takeoff to landing. There is no rider or vehicle in the picture. |
 | `space_time/solar.gd` | The solar system: its measurements, and where in the song each planet is passed |
 | `space_time/planet.gdshader`, `ring.gdshader`, `comet.gdshader`, `belts.gdshader` | How the planets, their rings, the comets and the Van Allen belts are drawn. `sky.gdshader` draws the Sun and the Milky Way, `stars.gdshader` the stars. |
 | `space_time/surface.gdshader`, `saturn_rings.gdshader`, `surfaces/` | Jupiter, Saturn, the Earth, the Moon and Mars as they look, from pictures. The other worlds are drawn in lines. |
@@ -70,8 +70,8 @@ The ride goes from Eris in to the Sun, once in every song, past Neptune, Uranus,
 | Depth of a well | From the speed needed to escape the body | The logarithm, so that small bodies make a dip at all |
 | Where bodies stand | The order of the planets | A small body or a moon is put into the well we are about to circle, and its size is made to fit. Wells of our own have no body in them. |
 | Orbits | Direction, and faster nearer the Sun, for planets, asteroids and the outer belt alike | Speed on the sheet |
-| Moons | Order, and their periods against each other | The innermost goes round in 14 s |
-| Turning | Periods against each other, tilt, direction | An Earth day is 24 s |
+| Moons | Order, and their periods against each other | The innermost goes round in 45 s |
+| Turning | Periods against each other, tilt, direction | An Earth day is 70 s |
 | Rings | Their distances in radii of the planet, and the gaps in Saturn's | Brightness |
 | Stars, Milky Way | Place, order of brightness and color of the 9,096 stars the naked eye sees | A little brighter. We always look the way the Sun stands from the Earth on 24 December, towards the middle of the Milky Way. |
 | Belts | Where the asteroids and the outer belt lie. Loose rocks are drawn only there. | How many |
@@ -92,12 +92,18 @@ A map may hold `route`, for a journey through a whole mix; `ride.gd` describes i
 | --- | --- |
 | Section | A color of its own, seen ahead before it is reached. A held speed. |
 | Note | A comet crosses over the sheet ahead: left to right and low to high by pitch, colored by instrument, and gone before it reaches us. The lines under it shine. |
-| A stronger section, or a landing between them | A large comet overtakes us close by and its pull takes us along: up to 1.75 times as fast, spent in a few seconds. They are at least 14 s apart. |
-| Kick, snare, crash | Lines across the way, passed on the beat |
-| Fill | Short lines stepping one way across |
-| Measures | They time the ride: down into a well, once round it, off its rim, a whole turn in the air, and down beside the next well on a first beat. One round takes 6.4 s in the quietest parts and 4 s in the loudest. We circle one way for a whole section and the other way in the next. |
-| Big moment | A ring of light closes in for 1.15 s, and a jump lands on it if one can. In each jump the view makes a whole turn: a tumble forward, a spin, a backflip or a roll. The last of the strongest gets a double spin, high up. |
+| A stronger section, or a landing between them | A large comet overtakes us close by and its pull takes us along: up to 1.5 times as fast, spent in several seconds. They are at least 30 s apart. |
+| Kick | Large panels of the sheet light up in a ring that runs outward from under us |
+| Snare | Panels strewn all over light up and are gone |
+| Crash | A wide front crosses the sheet and leaves panels glowing |
+| Note, on the sheet | One level all round the walls of the wells lights up: low notes at the bottom, high ones at the rim |
+| Drums | Also lines across the way, passed on the beat |
+| Fill | The smallest panels, here and there, each hit in a color of its own; and short lines stepping one way across |
+| Measures | They time the ride: down into a well, round it, off its rim, a maneuver in the air, and down beside the next well on a first beat. One round takes 14 to 19 s, a jump up to 5.4 s. We circle one way for a whole section and the other way in the next. Now and then we ride along the edge of a well instead of on its wall. |
+| Big moment | A ring of light closes in for 1.15 s, and a jump lands on it if one can. The last of the strongest gets a double turn with a flip. |
+| How loud a part is | Which maneuvers come: McTwists, tweaks, flips, corks and barrel rolls in the loud parts; long airs, handplants and half turns in the calm ones. None comes twice running. |
 | A calm stretch without words, in the middle | Tricks inside a great well: round on its wall, out over the rim and back in, about the planet that lies nearest: Jupiter in the test song, Jupiter and then Earth in Xanadu. A long song may have two. |
 | A busy stretch without words, in the second half, a solo above all | A grind along a cosmic string that shakes with each note |
-| Voice | The planets and moons brighten |
+| Voice | The planets brighten, and panels that stay the same all through swell |
+| Kick, snare, low notes, high notes, voice | Every small body, moon and stud on the sheet listens to one of these and lights up for it alone. So do pieces of the rings of Saturn. |
 | How far through the song | How close the Sun is |
