@@ -321,7 +321,7 @@ func scatter_rocks() -> void:
 			var x := flight.at_x(when) + sin(a) * far
 			var z := flight.at_z(when) + cos(a) * far
 			var size := 3.0 + 55.0 * pow(dice.randf(), 4.0)
-			if clear_of_us(x, z) > size * 1.6 + 175 and flight.legs[i].close.all(func(w): return Vector2(w.x - x, w.z - z).length() > w.near * 0.75):
+			if clear_of_us(x, z) > size * 1.6 + 290 and flight.legs[i].close.all(func(w): return Vector2(w.x - x, w.z - z).length() > w.near * 0.75):
 				put.call(x, flight.relief(x, z, i) + size + dice.randf_range(4, 60) + 900 * pow(dice.randf(), 2.5), z, size)
 		for w in loose:                # One in each of the other wells.
 			if w.time >= t and w.time < t + PATCH:

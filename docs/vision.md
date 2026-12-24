@@ -115,7 +115,9 @@ Ian's verdicts over the two days, with later ones replacing earlier ones. They a
 5. A lyric that names a movement makes the ride move that way ("round and round").
 6. No stretch may go static. A long song needs new speed, height and movement in its last third.
 7. The camera does the moves: acrobatics that come from the flight itself, never skate tricks. There is never a person or a vehicle in the picture. Everything is vast, and we cross it at massive speed (Ian, 2026-12-24).
-8. The surface plays the sound: its squares of light come towards us out of the distance and light up as they come (Ian, 2026-12-24).
+8. The surface plays the sound: its squares of light come towards us out of the distance and light up as they come, well ahead of us and never only as we cross them (Ian, 2026-12-24).
+9. The movement must not disorient: the view stays steady, and rolls and loops are kept for big moments (Ian, 2026-12-24).
+10. The ride follows the drama of the song. Where nothing happens in the music, nothing happens in the picture (Ian, 2026-12-24).
 
 ### Light and color
 

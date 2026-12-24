@@ -25,12 +25,16 @@ The journey through the Beastie Boys mix is built, from Eris to the Sun and out 
 ```
 
 - The installed player does not have it yet.
-- This is the fourth version of the ride, made on 2026-12-24 after Ian turned down three. Ian asked for a spaceship on a joyride: far larger, at massive speed, thrown by gravity, with acrobatics and no skate tricks, the whole system used like an empty pool, real rendering, and squares of light that come towards us with the music. Ian has not seen it yet. `docs/solar-system.md` has the request, `canvases/README.md` what was made.
+- This is the fifth version of the ride, made on 2026-12-24. Ian answered "Not yet" to the fourth: the lights lit up only as we crossed them, the movement was disorienting, and the ride did not follow the drama of the music. Ian added that where nothing happens in the music, nothing should happen in the ride. Ian has not seen this version yet.
 - The flight tests pass over all 41:31, and on the test song, Xanadu and three made-up maps. The host test passes.
-- Speeds in the mix run from about 600 to 3,050 units a second. We are up to 8,200 units over the sheet, with eyes 14 units high when on it.
-- Of 136 landings in the mix, 134 are on a measure; of 36 in Xanadu, 29.
-- Of 95 drum hits measured in the mix, 91 change the picture. All 63 on the sheet do, by 3.5% of it in the middle; of 32 in the air, 4 do not show, probably because the view is turned away then.
-- In the whole mix, outside big moments and turns in the air, 75 of 149,452 frames change the brightness of more than a quarter of the picture; 70 of them are between 13:05 and 16:38, nearly all while the rings of Saturn sweep past, up to 47%. Squares under us were the cause of about 1,900 before they were faded there.
+- The lights come on about a second of travel ahead and are gone before we reach them.
+- The view turns by 11 degrees a second in the middle, against 34 in the fourth version, and is tipped by more than 60 degrees for 4.7% of the time, against 23.2%. There are 46 rolls and loops, against 162.
+- The ride follows how full the song is (`canvases/space_time/drama.gd`): 727 units a second and 701 high in the calm parts, 1,235 and 165 in the middle ones, 1,672 and 166 in the full ones.
+- Of 41 kick-ins in the mix, we land on 31. The first, at 0:23, is met still falling; of the others missed, most lie inside a planet's stretch or in the long flight after Jupiter. Of 44 falls, 28 throw us. Of 140 landings, 137 are on a measure; of 40 in Xanadu, 38.
+- We come back to a well 16 times, against about 40 in the fourth version. Returns that would force the speed away from the music are dropped (`let_go` in `flight.gd`). This is less of the swimming pool Ian asked for.
+- Of 95 drum hits measured in the mix, 90 change the picture, by 1.2 to 1.9% of it in the middle. Not seen: 0:40.8, 11:56.4, 13:10.9, 13:50.1 and 38:56.0.
+- The floor is half see-through (Ian, 2026-12-24): stars and worlds show through it, the squares of light stay whole. `solid` in `sheet.gdshader` sets it. Rings, air and comet tails still end where they pass behind the floor.
+- Flashing is up. The whole mix, counted before the floor changed, has 163 of 149,452 frames where more than a quarter of the picture changes brightness, against 75 in the fourth version. The nearest squares were then faded sooner. With that and the new floor, four of the worst stretches (0:20 to 2:25, 5:10 to 7:30, 25:10 to 25:50 and 29:10 to 30:20) have 37 of 22,500, the worst 47% at 25:23.7, where a comet comes past. The whole mix has not been counted again.
 - Seven Godot windows drawing at once made the graphics card drop one of them ("device lost", nvlddmkm event 153). With four the same stretch runs through. A single ride has never done it.
 
 Space-time runs in Godot 4.8, in `canvases/`, whose `README.md` says how to run and test it. It plays a whole made-up song of 160 s. `Space-time.mp4` in this folder is that song filmed, and Git ignores it.
@@ -46,12 +50,12 @@ GeForce GTX 1660 Ti, 3840 x 2160, the Godot 4.8 editor program, a whole song run
 
 | Song | Frame, middle | 99% under | Longest | Graphics | Script |
 | --- | --- | --- | --- | --- | --- |
-| Beastie Boys mix, 41:31, in 20 s | 7.58 ms | 8.63 ms | 9.86 ms | 6.96 ms | 1.00 ms |
-| Xanadu, in 20 s | 7.58 ms | 9.09 ms | 10.79 ms | 7.14 ms | 0.47 ms |
+| Beastie Boys mix, 41:31, in 20 s | 6.94 ms | 7.89 ms | 8.89 ms | 6.47 ms | 0.94 ms |
+| Xanadu, in 20 s | 6.94 ms | 8.33 ms | 8.59 ms | 6.44 ms | 0.43 ms |
 
-These are of the fourth version, with real surfaces on every world. The third took 9.26 and 9.68 ms, with 15.49 and 16.26 ms at the longest. A frame has 16.67 ms at 60 Hz. The card slows as it warms, so compare versions turn about, in the same minutes.
+These are of the fifth version. The fourth took 7.58 ms in the middle for both. Before the last change, two of three Xanadu runs had one frame of 38 and 48 ms; the last run had none. The cause is not known. A frame has 16.67 ms at 60 Hz. The card slows as it warms, so compare versions turn about, in the same minutes.
 
-Getting the mix ready takes 9 to 10 s on this computer, against 3 to 4 s before, and Xanadu about 3 s: the flight is worked out as a whole before the song begins. The player should do this while something else is shown.
+Getting the mix ready takes 7 s for the flight alone and up to 12 s with every test running at once, and Xanadu about 3 s: the flight is worked out as a whole before the song begins. The player should do this while something else is shown.
 
 ## Kept
 

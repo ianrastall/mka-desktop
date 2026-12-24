@@ -49,6 +49,14 @@ The original songs are at hand, already brought to the speeds of the mix. The mi
 - Use the whole solar system like a big empty swimming pool, and faster.
 - The squares of light travel with our point of view and fade into its distance: they come towards us and light up as they come. Much more real rendering.
 
+After the fourth version (Ian, 2026-12-24):
+
+- The lights must be really ahead. They lit up only as we crossed them.
+- The movement was disorienting.
+- The ride must follow the ups and downs and the drama of the music.
+- The spacetime floor is half see-through; the squares of light keep their full strength.
+- Moments of nothing are moments of nothing, like the opening of the mix, which is only the DJ walking up to the rig.
+
 `canvases/README.md` says how that is done and what is true in it. The skating report, `Solar System Gravity Skateboarding Physics.docx`, is used only for this: a landing is fixed by the beat, and the arc is worked out backwards from it.
 
 **Speed comes from bodies, not from the floor** (Ian, 2026-12-24). Nothing on the sheet pushes us.
@@ -57,7 +65,8 @@ The original songs are at hand, already brought to the speeds of the mix. The mi
 
 All of it can be flown, from 0:00 to 41:31, on beats found in the new mix. `mix/README.md` says how the mix and its map are made.
 
-- 136 swings through 96 wells, with 137 flights between them. 1,000 of the 2,491 seconds are in the air.
+- 140 swings through 124 wells: we come back to one 16 times. About 1,020 of the 2,491 seconds are in the air.
+- Until the music starts, at 0:22, we drift in the dark. 18 later stretches of near silence are still in the same way.
 - At Saturn we fly over the rings and off their edge.
 - The lowest point at the Sun is at 38:22.6. We then pass Mercury, Venus, the Earth, Mars, Ceres, Jupiter, Saturn, Uranus, Neptune, Pluto and Eris, one about every 14 s, each moved on along its orbit since we met it.
 

@@ -18,23 +18,27 @@ extends RefCounted
 ##   sun              the lowest point: round the Sun, and out again past the bodies in "out", each with its time
 
 const Land := preload("res://space_time/land.gd")
+const Drama := preload("res://space_time/drama.gd")
 
 const STEP := 1.0 / 60.0
 const BEFORE := 4.0          # Seconds of flight before the song and after it.
 const AFTER := 20.0
-const G := 100.0              # What draws us down, in units and seconds.
+const G := 100.0              # What draws us down, in units and seconds. In the air it is less in a calm part and more in a full one.
 const FROM := 700.0          # How high we are when the song begins.
-const HIGHEST := 1500.0      # A long flight goes no higher: there gravity is weaker.
+const HIGHEST := 2600.0      # A long flight goes no higher: there gravity is weaker.
 const ENTERS := 1.10         # Where on the wall of a well we land,
 const LEAVES := 1.05         # and where it throws us, in radii.
 const NEAREST := 0.72        # How near to the middle we come, if there is the time.
 const ROUND_SUN := 8.5       # Half the time it takes to swing round the Sun,
-const BACK := 3              # How often we come back to a world at most, before we go on,
+const BACK := 2              # How often we come back to a world at most, before we go on,
 const ON := 2                # and past how many others at least, to the next one that we stay with.
+const DRIFT := 0.012         # How fast we drift while there is nothing yet, against how fast we land.
+const FAR_ROUND := 3.3        # How far round a well we rather go at most: more makes one giddy.
 const TURNED := 0.55         # and how far from the way we came the way back out lies.
 const LARGE := {"Jupiter": 4800.0, "Saturn": 4800.0, "Uranus": 3400.0, "Neptune": 3400.0}
 
 var map: SongMap
+var drama: Drama                       # The ups and downs of the song. They decide when we fly, how long, how fast and how we turn.
 var count := 0
 var px := PackedFloat64Array()         # Where we are at each step. The way is a million units long, so 32 bits are not enough.
 var pz := PackedFloat64Array()
@@ -57,6 +61,7 @@ var outward := {}                      # The same, for the way out.
 
 func _init(song: SongMap) -> void:
 	map = song
+	drama = Drama.new(map)
 	count = int((map.length + BEFORE + AFTER) / STEP) + 2
 	for s in map.sections:
 		starts.append(s.start)
@@ -70,11 +75,21 @@ func _init(song: SongMap) -> void:
 	needs.resize(legs.size() + 1)
 	for i in legs.size() + 1:
 		flights.append({from = -BEFORE - 1.0 if i == 0 else legs[i - 1].to, to = map.length + AFTER + 5 if i == legs.size() else legs[i].from, v = 900.0})
+		var f := flights[-1]
+		f.full = mean(f.from + 0.3, f.to - 0.3)
+		f.hang = lerpf(0.55, 0.12, f.full) + 0.3 * drama.still((f.from + f.to) / 2)      # How much slower we are at the top than at both ends.
+		f.waits = 0.0
+	if drama.begins > 0:               # Before the music starts we hang there, and fall when it does.
+		var f := flights[0]
+		f.waits = (drama.begins - f.from) / (f.to - f.from)
+		f.hang = 1.0 / (DRIFT + (1 - DRIFT) * (1 - f.waits) / 2.5) - 1.0
 	# Where the wells lie, how steeply we are thrown and how high the ridges between are depend on each other,
 	# so it is done over again until it stands still. Which way round we go is settled early.
 	for k in 15:
 		rough = k < 11
-		place_wells(k < 4)
+		place_wells(k < 11)
+		if k > 3 and k < 11:
+			let_go()
 		if k >= 3:
 			clear_ridges(0.5 if k < 12 else 0.97)
 		throw()
@@ -110,15 +125,23 @@ func set_times() -> void:
 				var next: float = float(outward[names[i + 1]]) if i + 1 < names.size() else at + 14.0
 				var half := minf(4.6, (next - at) * 0.31)
 				var lands: float = maxf(last + 2.2, at - half)
-				for m: float in map.measures:      # On the first beat that lies nearest.
-					if m >= last + 2.0 and absf(m - at + half) < 1.6 and (absf(m - at + half) < absf(lands - at + half) or lands not in map.measures):
+				var least := INF
+				for m: float in map.measures:      # On the first beat that lies nearest, or rather where the song kicks in.
+					var off := absf(m - at + half) - (3.0 if drama.change(m) > 0.2 else 0.0)
+					if m >= last + 2.0 and absf(m - at + half) < 4.5 and off < least:
+						least = off
 						lands = m
 				last = lands + 2 * half
 				fixed.append(leg(lands, last, {body = names[i], out = true}))
 		elif r.has("float"):
 			fixed.append({float = true, from = r.at, to = r.to})
 		elif r.has("body") and r.to > r.at:
-			fixed.append(leg(r.at, r.to, {body = r.get("moon", r.body), sense = float(r.get("turn", 1)), rings = r.has("rings"), gap = float(r.get("gap", INF)), turns = -1}))
+			var from: float = r.at if r.has("rings") else nearest_change(r.at, 1.0)      # A great world is met where the song kicks in, and left where it falls away.
+			var to: float = r.to if r.has("rings") else nearest_change(r.to, -1.0)
+			if to - from < 12.0 or fixed and from < fixed[-1].to + 2.5:
+				from = r.at
+				to = r.to
+			fixed.append(leg(from, to, {body = r.get("moon", r.body), sense = float(r.get("turn", 1)), rings = r.has("rings"), gap = float(r.get("gap", INF)), turns = -1}))
 		elif r.has("body"):
 			bodies[r.body] = float(r.at)
 	if map.route.is_empty():
@@ -143,6 +166,18 @@ func set_times() -> void:
 		fill(thrown, w.from, false)
 		legs.append(w)
 		thrown = w.to
+
+
+## The strongest change of a kind close to a time, or the time itself.
+func nearest_change(t: float, kind: float) -> float:
+	var best := t
+	var most := 0.22
+	for x in drama.turns:
+		var much: float = x.change * kind - absf(x.time - t) * 0.03
+		if absf(x.time - t) < 9.0 and much > most:
+			most = much
+			best = x.time
+	return best
 
 
 ## The worlds that the route only names a time for lie in the wells we are in about then.
@@ -193,27 +228,106 @@ func choose_long() -> void:
 			legs.append(leg(best.from, best.to, {turns = -1}))
 
 
-## Lands and throws between two times. The first is a throw and the last a landing, unless the song ends there.
+## How full the song sounds between two times.
+func mean(from: float, to: float) -> float:
+	var sum := 0.0
+	for k in 7:
+		sum += drama.at(lerpf(from, to, (k + 0.5) / 7))
+	return sum / 7
+
+
+## Lands and throws between two times, all on measures. The first is a throw and the last a landing, unless the song ends there.
+## Of all the ways to do it the best is taken: where the song kicks in we land, where it falls away we are thrown,
+## in calm parts we float long and in full ones we go quickly from one well to the next.
 func fill(from: float, to: float, ends: bool) -> void:
-	var at := from
-	while true:
-		var level: float = map.sections[section_at(at + 6)].level
-		var cycle := lerpf(19.0, 15.5, level)
-		var left := to - at
-		if ends and left < 12.0 or not ends and left < 13.0:
-			break
-		var parts := maxi(1, roundi((left - (0.0 if ends else 5.0)) / cycle))
-		cycle = clampf((left - (0.0 if ends else 5.5)) / parts, 8.0, 24.0)
-		var lands := next_measure(at + clampf(cycle * 0.43, 3.0, 8.0))
-		if at < 0:
-			lands = next_measure(8.0 if map.length > 300 else 4.0)
-		var throws := next_measure(maxf(lands + 4.5, at + cycle))
-		if not ends and to - throws < 2.6:
-			throws = to - 3.5
-		if throws - lands < 3.0:
-			break
-		legs.append(leg(lands, throws))
-		at = throws
+	var beats := PackedFloat64Array()
+	var into := PackedFloat64Array()       # How much the song kicks in at each,
+	var off := PackedFloat64Array()        # and how much it falls away,
+	var into_sum := PackedFloat64Array([0.0])
+	var off_sum := PackedFloat64Array([0.0])
+	for t in drama.beats:
+		if t > from + 2.4 and t < minf(to - 2.4, map.length - 2.0):
+			var change := drama.change(t)
+			beats.append(t)
+			into.append(maxf(0, change))
+			off.append(maxf(0, -change))
+			into_sum.append(into_sum[-1] + into[-1])
+			off_sum.append(off_sum[-1] + off[-1])
+	var many := beats.size()
+	var landed := PackedFloat64Array()     # The least cost of having landed at a measure, and of being thrown there,
+	var thrown := PackedFloat64Array()
+	var threw := PackedInt32Array()        # and the measure before it.
+	var lands := PackedInt32Array()
+	var opens := -1.0                      # After an empty opening we land where the beat comes in.
+	if from < 0 and drama.begins > 0:
+		for t in beats:
+			if t > drama.begins + 3 and (opens < 0 or t < drama.begins + 14 and drama.change(opens) < 0.01 and not starts.has(opens) and starts.has(t)):
+				opens = t
+	var air := func(a: float, b: float) -> float:
+		return 3.0 * pow(log((b - a) / lerpf(10.0, 4.3, mean(a, b))), 2)
+	for k in many:
+		var least := INF
+		var before := -1
+		var at := beats[k]
+		if at - from < 20.0 and opens < 0 or at == opens:
+			least = air.call(from, at) + 3.0 * into_sum[k]
+		for j in range(k - 1, -1, -1):
+			var long := at - beats[j]
+			if long > 16.0:
+				break
+			if long < 3.0:
+				continue
+			var cost: float = thrown[j] + air.call(beats[j], at) + 3.0 * (into_sum[k] - into_sum[j + 1])
+			if cost < least:
+				least = cost
+				before = j
+		landed.append(least - 5.0 * into[k] + 1.5 * off[k])
+		threw.append(before)
+		least = INF
+		before = -1
+		for j in range(k - 1, -1, -1):
+			var long := at - beats[j]
+			if long > 22.0:
+				break
+			if long < 4.2:
+				continue
+			var cost: float = landed[j] + 3.0 * pow(log(long / lerpf(12.0, 6.6, mean(beats[j], at))), 2) + 3.5 * (into_sum[k] - into_sum[j + 1]) + 0.8 * (off_sum[k] - off_sum[j + 1])
+			if cost < least:
+				least = cost
+				before = j
+		thrown.append(least - 3.5 * off[k] + 1.5 * into[k])
+		lands.append(before)
+	var best := INF if many else 0.0
+	var last := -1
+	for k in many:
+		var left := to - beats[k]
+		var cost := INF
+		if ends:                       # The last one lasts until the song has ended.
+			if left > 4.2 and left < 26.0:
+				cost = landed[k]
+		elif left > 2.6 and left < 20.0:
+			cost = thrown[k] + air.call(beats[k], to) + 3.0 * (into_sum[many] - into_sum[k + 1])
+		if cost < best:
+			best = cost
+			last = k
+	if last < 0 or not ends and to - from < 20.0 and air.call(from, to) + 3.0 * into_sum[many] < best:
+		return
+	var found: Array[Dictionary] = []
+	var flying := not ends
+	var until := to
+	while last >= 0:
+		if flying:                     # last is a throw.
+			until = beats[last]
+			last = lands[last]
+		else:
+			found.push_front(leg(beats[last], until))
+			last = threw[last]
+			if last >= 0:
+				until = beats[last]
+				last = lands[last]
+			continue
+		flying = false
+	legs.append_array(found)
 
 
 func next_measure(wanted: float) -> float:
@@ -231,19 +345,20 @@ func next_measure(wanted: float) -> float:
 	return best
 
 
-## How fast we are far from any well.
+## How fast we are far from any well: slow where the song is calm, and at once fast where it kicks in.
 func rim_speed(t: float) -> float:
-	var near := maxi(0, starts.bsearch(t - 4.0) - 2)
-	var level: float = map.sections[near].level
-	for i in range(near + 1, map.sections.size()):
-		var s := map.sections[i]
-		if t < s.start - 2.0:
-			break
-		level = lerpf(level, s.level, smoothstep(-2.0, 1.0, t - s.start))
-	var v := lerpf(640.0, 980.0, level)
+	var v := lerpf(330.0, 1600.0, drama.at(t))
 	if t > fall_time:
-		v = lerpf(v, 1650.0, pow(clampf((t - fall_time) / (sun_time - fall_time), 0, 1), 1.6))
+		v *= lerpf(1.0, 1.35, pow(clampf((t - fall_time) / (sun_time - fall_time), 0, 1), 1.6))
+	v *= 1 - 0.7 * drama.still(t)
 	return v
+
+
+## How much of a flight is behind us, for a part of its time: we lose speed on the way up and gain it on the way down.
+static func gone(f: Dictionary, u: float) -> float:
+	if f.waits > 0.0:
+		return (DRIFT * u + (1 - DRIFT) * (1 - f.waits) / 2.5 * pow(maxf(0, (u - f.waits) / (1 - f.waits)), 2.5)) * (1 + f.hang)
+	return u + f.hang * sin(TAU * u) / TAU
 
 
 # ---------------------------------------------------------------- how each well is run
@@ -296,9 +411,17 @@ func run(w: Dictionary, landing: float, leaving: float) -> float:
 	var v0 := rim_speed(w.from)
 	var v1 := rim_speed(w.to)
 	var many := angles.size() - 1
+	var long_: float = w.to - w.from
+	var paces := PackedFloat64Array()
+	var pulls := PackedFloat64Array()      # In a calm part the fall gives us less, too.
+	for k in 21:
+		var when: float = lerpf(w.from, w.to, k / 20.0)
+		paces.append(rim_speed(when))
+		pulls.append(2 * G * lerpf(0.40, 1.15, drama.at(when)))
 	var deep := func(rho: float) -> float: return R * Land.STEEP * (Land.well(rho * rho) if not w.rings else 0.55)
-	var start_ := sqrt(v0 * v0 + 2 * G * deep.call(away[0]))
-	var end_ := sqrt(v1 * v1 + 2 * G * deep.call(away[-1]))
+	var start_ := sqrt(v0 * v0 + pulls[0] * deep.call(away[0]))
+	var end_ := sqrt(v1 * v1 + pulls[20] * deep.call(away[-1]))
+	w.natural = start_
 	if landing <= 0:
 		landing = start_
 	for k in many + 1:
@@ -306,9 +429,10 @@ func run(w: Dictionary, landing: float, leaving: float) -> float:
 		var drop := R * Land.STEEP * Land.well(away[k] * away[k])
 		if w.rings:
 			drop = R * Land.STEEP * 0.55
-		var v := sqrt(pow(lerpf(v0, v1, u), 2) + 2 * G * drop)
+		var part := int(minf(u * 20, 19.0))
+		var v := sqrt(pow(lerpf(paces[part], paces[part + 1], u * 20 - part), 2) + lerpf(pulls[part], pulls[part + 1], u * 20 - part) * drop)
 		# What we come with beyond that is spent on the way in; what we need beyond it is gained on the way out.
-		v += (landing - start_) * pow(1 - minf(1, u * 2.5), 2) + (leaving - end_ if leaving > 0 else 0.0) * pow(1 - minf(1, (1 - u) * 2.5), 2)
+		v += (landing - start_) * pow(1 - minf(1, u * maxf(1.6, long_ / 2.2)), 2) + (leaving - end_ if leaving > 0 else 0.0) * pow(1 - minf(1, (1 - u) * maxf(1.6, long_ / 2.6)), 2)
 		v *= 1 + w.get("pace", 0.0) * pow(sin(PI * u), 2)
 		quick.append(v)
 		if k:
@@ -345,12 +469,12 @@ func place_wells(choose: bool) -> void:
 			w.z = h.z
 			w.first = heading - w.sense * (PI / 2 + w.in_)
 			var at: Vector2 = way(w.first) * ENTERS * w.radius
-			f.v = Vector2(w.x + at.x - x, w.z + at.y - z).length() / long
+			f.v = Vector2(w.x + at.x - x, w.z + at.y - z).length() / long * (1 + f.hang)
 			go_round(w, i, f.v, choose)
 		else:
 			w.pace = 0.0
-			x += sin(heading) * f.v * long
-			z += cos(heading) * f.v * long
+			x += sin(heading) * f.v * long / (1 + f.hang)
+			z += cos(heading) * f.v * long / (1 + f.hang)
 			if w.back:
 				go_back(w, i, x, z, heading, f.v, choose)
 			else:
@@ -368,6 +492,25 @@ func place_wells(choose: bool) -> void:
 		flights[i + 1].v = w.quick[-1]
 	flights[-1].heading = heading
 	finish()
+
+
+## Where a well we come back to does not suit the time we have, or the speed, we go on to a new one instead.
+func let_go() -> void:
+	for i in range(1, legs.size()):
+		var w := legs[i]
+		if w.home == i:
+			continue
+		var fast: float = flights[i].v / w.natural
+		if fast < 0.53 or fast > 1.9 or absf(w.pace) > 0.6 or w.turn > 5.0 or legs[i - 1].turn > 5.0:
+			for later: Dictionary in legs.slice(i + 1):      # Who would have come back there after us comes back here.
+				if later.home == w.home:
+					later.home = i
+					w.pool = true
+			w.home = i
+			legs[i - 1].back = false
+			for o: Dictionary in [w, legs[i - 1]]:
+				if o.home == legs.find(o):
+					o.erase("turn")
 
 
 ## What little is left between the time a run takes and the time it has, we make good at its deepest point.
@@ -423,16 +566,20 @@ func choose_turn(w: Dictionary, i: int, x: float, z: float, heading: float) -> v
 		if w.sense == 0.0:
 			w.sense = 1.0 if wrapf(heading - goal, -PI, PI) < 0 else -1.0
 		if not w.out and not w.has("rounds"):
-			w.rounds = maxi(1, roundi(long * 1000.0 / (TAU * 0.8 * LARGE.get(w.body, 2300.0))))
+			w.rounds = maxi(1, roundi(long * 1000.0 / (TAU * 0.8 * LARGE.get(w.body, 3400.0))))
 		w.turn = TAU * w.get("rounds", 1) + wrapf(w.sense * (goal - 0.3 * w.sense - heading), -PI, PI)
+		if w.out:                      # One sweep past each, to one side and then to the other of the way out.
+			var turned := wrapf(heading - goal, -PI, PI)
+			w.sense = -1.0 if turned > 0 else 1.0
+			w.turn = clampf(absf(turned) + 0.7, 0.8, 2.6)
 		return
 	var best := INF
 	for sense: float in [-1.0, 1.0]:
-		for off: float in [-0.7, 0.0, 0.7]:
+		for off: float in [-1.1, -0.7, -0.35, 0.0, 0.35, 0.7, 1.1]:
 			var turn := fposmod(sense * (goal + off - heading) - 0.6, TAU) + 0.6
-			var radius: float = long * 1150.0 / (0.82 * (turn + 1.0))
+			var radius: float = long * lerpf(900.0, 1900.0, mean(w.from, w.to)) / (0.82 * (turn + 1.0))
 			var middle: Vector2 = Vector2(x, z) - way(heading - sense * (PI / 2 + w.in_)) * ENTERS * radius
-			var bad := crowds(middle.x, middle.y, radius, i, -1) * 12 + (behind(middle.x, middle.y, i, i - 1) * 0.8 if i else 0.0) + absf(log(radius / (2900.0 if w.pool else 4200.0))) * (2.0 if w.pool else 1.0) + absf(off) * 0.2
+			var bad := crowds(middle.x, middle.y, radius, i, -1) * 12 + (behind(middle.x, middle.y, i, i - 1) * 0.8 if i else 0.0) + absf(log(radius / 4600.0)) * (2.0 if w.pool else 1.0) + absf(off) * 0.2 + 2.0 * maxf(0.0, turn - FAR_ROUND) + (1.2 if i and sense != legs[i - 1].sense else 0.0)
 			if bad < best:
 				best = bad
 				w.sense = sense
@@ -460,10 +607,10 @@ func go_back(w: Dictionary, i: int, x: float, z: float, heading: float, landing:
 			w.turn = fposmod(w.sense * (atan2(to.x, to.y) - aside - heading) - 0.5, TAU) + 0.5
 			curve(w)
 			for m in 2:
-				w.radius = clampf(w.radius * (w.to - w.from) / run(w, landing, maxf(400.0, far / (next.from - w.to))), 300.0, 9000.0)
+				w.radius = clampf(w.radius * (w.to - w.from) / run(w, landing, maxf(300.0, far / (next.from - w.to) * (1 + flights[i + 1].hang))), 300.0, 9000.0)
 		if ways.size() > 1:
-			var speed: float = far / (next.from - w.to)
-			var bad := crowds(w.x, w.z, w.radius, i, next.home) * 12 + behind(w.x, w.z, i, next.home) * 0.6 + absf(log(maxf(speed, 100.0) / landing)) * 3 + absf(log(w.radius / 3000.0)) + (4.0 if w.turn > 5.2 else 0.0)
+			var speed: float = far / (next.from - w.to) * (1 + flights[i + 1].hang)
+			var bad := crowds(w.x, w.z, w.radius, i, next.home) * 12 + behind(w.x, w.z, i, next.home) * 0.6 + absf(log(maxf(speed, 100.0) / landing)) * 3 + absf(log(w.radius / 3000.0)) + 3.0 * maxf(0.0, w.turn - FAR_ROUND) + (1.2 if i and w.sense != legs[i - 1].sense else 0.0) + (1.2 if pair[1] != w.sense else 0.0)
 			if bad < best:
 				best = bad
 				kept = [w.sense, pair[1]]
@@ -495,7 +642,7 @@ func go_round(w: Dictionary, i: int, landing: float, choose: bool) -> void:
 			var last: float = w.first + w.sense * (turn + w.in_ + w.out_)
 			var goes: float = last + w.sense * (PI / 2 - w.out_)
 			var radius: float = 3000.0
-			var middle: Vector2 = Vector2(w.x, w.z) + way(last) * LEAVES * w.radius + way(goes) * (w.quick[-1] * (legs[i + 1].from - w.to) + radius * 0.6)
+			var middle: Vector2 = Vector2(w.x, w.z) + way(last) * LEAVES * w.radius + way(goes) * (w.quick[-1] * (legs[i + 1].from - w.to) / (1 + flights[i + 1].hang) + radius * 0.6)
 			var bad := crowds(middle.x, middle.y, radius, i, w.home) * 12 + behind(middle.x, middle.y, i, w.home) * 0.8 + absf(more) * 0.4
 			if bad < best:
 				best = bad
@@ -511,13 +658,18 @@ func throw() -> void:
 	for i in flights.size():
 		var f := flights[i]
 		var long: float = f.to - f.from
-		f.g = minf(G, HIGHEST * 8 / (long * long))
+		f.g = minf(lerpf(80.0, 210.0, f.full), HIGHEST * 8 / (long * long))
 		var a := legs[i - 1] if i else {}
 		var b := legs[i] if i < legs.size() else {}
 		var y0 := stand(a, a.first + a.sense * a.angles[-1], a.away[-1], i - 1) if a else FROM
 		var y1 := stand(b, b.first, b.away[0], i) if b else y0 + 900.0
 		if a.is_empty():               # The song begins with a fall.
 			f.g = 2 * (y0 - y1) / (long * long)
+		if f.waits > 0.0:
+			f.down = 1.6 * (y0 - y1) / (long / (1 + f.hang))
+			b.in_ = lerpf(b.in_, asin(clampf(f.down / f.v / Land.slope(ENTERS), 0.12, 0.88)), 0.6)
+			f.up = 0.0
+			continue
 		for k in 12:                   # Weaker, if the wall is not steep enough to throw us so.
 			f.up = (y1 - y0) / long + f.g * long / 2
 			f.down = f.g * long / 2 - (y1 - y0) / long
@@ -540,8 +692,9 @@ func clear_ridges(kept: float) -> void:
 		var f := flights[i]
 		var b := legs[i]
 		var long: float = f.to - f.from
-		var x0: float = b.x + sin(b.first) * b.away[0] * b.radius - sin(f.heading) * f.v * long
-		var z0: float = b.z + cos(b.first) * b.away[0] * b.radius - cos(f.heading) * f.v * long
+		var far: float = f.v * long / (1 + f.hang)
+		var x0: float = b.x + sin(b.first) * b.away[0] * b.radius - sin(f.heading) * far
+		var z0: float = b.z + cos(b.first) * b.away[0] * b.radius - cos(f.heading) * far
 		var y0 := FROM
 		if i:
 			var a := legs[i - 1]
@@ -551,8 +704,8 @@ func clear_ridges(kept: float) -> void:
 		for k in range(1, 48):
 			var u := k / 48.0
 			var s := long * u
-			var gap := relief(x0 + sin(f.heading) * f.v * s, z0 + cos(f.heading) * f.v * s, i) + 60.0 * minf(1, 6 * minf(u, 1 - u)) - lerpf(y0, y1, u)
-			needs[i] = maxf(needs[i], minf(minf(450.0, 8 * 7000.0 / (long * long)), gap * 2 / (s * (long - s))))
+			var gap := relief(x0 + sin(f.heading) * far * gone(f, u), z0 + cos(f.heading) * far * gone(f, u), i) + 60.0 * minf(1, 6 * minf(u, 1 - u)) - lerpf(y0, y1, u)
+			needs[i] = maxf(needs[i], minf(minf(450.0, 8 * 16000.0 / (long * long)), gap * 2 / (s * (long - s))))
 
 
 ## What follows from where the wells lie.
@@ -606,8 +759,8 @@ func fly() -> void:
 	var first := flights[0]
 	x = legs[0].x + sin(legs[0].first) * legs[0].away[0] * legs[0].radius
 	z = legs[0].z + cos(legs[0].first) * legs[0].away[0] * legs[0].radius
-	x -= sin(first.heading) * first.v * (first.to - first.from)
-	z -= cos(first.heading) * first.v * (first.to - first.from)
+	x -= sin(first.heading) * first.v * (first.to - first.from) / (1 + first.hang)
+	z -= cos(first.heading) * first.v * (first.to - first.from) / (1 + first.hang)
 	var i := 0
 	var flying := true
 	var k := 0
@@ -638,8 +791,8 @@ func fly() -> void:
 					x0 = a.x + sin(last) * a.away[-1] * a.radius
 					z0 = a.z + cos(last) * a.away[-1] * a.radius
 					y0 = stand(a, last, a.away[-1], i - 1)
-				x1 = x0 + sin(f.heading) * f.v * (f.to - f.from)
-				z1 = z0 + cos(f.heading) * f.v * (f.to - f.from)
+				x1 = x0 + sin(f.heading) * f.v * (f.to - f.from) / (1 + f.hang)
+				z1 = z0 + cos(f.heading) * f.v * (f.to - f.from) / (1 + f.hang)
 				if i < legs.size():
 					x1 = legs[i].x + sin(legs[i].first) * legs[i].away[0] * legs[i].radius
 					z1 = legs[i].z + cos(legs[i].first) * legs[i].away[0] * legs[i].radius
@@ -651,10 +804,14 @@ func fly() -> void:
 				f.height = maxf(0.0, f.g * pow(f.to - f.from, 2) / 8)
 			var s: float = t - f.from
 			var long: float = f.to - f.from
-			px[n] = lerpf(x0, x1, s / long)
-			pz[n] = lerpf(z0, z1, s / long)
+			px[n] = lerpf(x0, x1, gone(f, s / long))
+			pz[n] = lerpf(z0, z1, gone(f, s / long))
 			py[n] = y0 + (y1 - y0) * s / long + f.g * s * (long - s) / 2
-			speeds[n] = f.v
+			if f.waits > 0.0:
+				py[n] = lerpf(y0, y1, pow(gone(f, s / long), 1.6))
+			speeds[n] = f.v * (1 + f.hang * cos(TAU * s / long)) / (1 + f.hang)
+			if f.waits > 0.0:
+				speeds[n] = f.v * lerpf(DRIFT, 1.0, pow(clampf((s / long - f.waits) / (1 - f.waits), 0, 1), 1.5))
 			above[n] = Vector3.UP
 		else:
 			var w := legs[i]
@@ -669,7 +826,7 @@ func fly() -> void:
 			pz[n] = w.z + cos(angle) * r * w.radius
 			py[n] = stand(w, angle, r, i)
 			speeds[n] = lerpf(w.quick[k], w.quick[k + 1], part)
-			var tilt := Land.slope(r) + 0.22
+			var tilt := Land.slope(r) * 0.8
 			above[n] = Vector3(-sin(angle) * tilt, 1, -cos(angle) * tilt).normalized()
 			if w.rings:
 				above[n] = Vector3(cos(w.highest - PI / 2) * 0.0 + sin(w.highest) * w.lean, 1, cos(w.highest) * w.lean).normalized()
@@ -693,7 +850,7 @@ func lift() -> void:
 		under[k] = maxf(0.0, relief(px[n], pz[n], leg_at(n * STEP - BEFORE)) - py[n])
 	var more := PackedFloat64Array()
 	more.resize(count)
-	const NEAR := 10               # Two thirds of a second to both sides.
+	const NEAR := 18               # More than a second to both sides.
 	var most := PackedFloat64Array()
 	most.resize(many)
 	for k in many:
@@ -703,8 +860,8 @@ func lift() -> void:
 				most[j] = maxf(most[j], under[k])
 	for n in count:
 		more[n] = lerpf(most[n / EACH], most[mini(n / EACH + 1, many - 1)], float(n % EACH) / EACH)
-	even(more, 0.32)
-	even(more, 0.32)
+	even(more, 0.55)
+	even(more, 0.55)
 	for n in count:
 		py[n] += more[n]
 
@@ -719,67 +876,47 @@ func look() -> void:
 		ahead[n] = d.normalized()
 	ahead[0] = ahead[1]
 	ahead[count - 1] = ahead[count - 2]
-	even_all(ahead, 0.42)
-	even_all(ahead, 0.42)
-	even_all(above, 0.55)
-	even_all(above, 0.55)
+	even_all(ahead, 0.55)
+	even_all(ahead, 0.55)
+	even_all(above, 0.8)
+	even_all(above, 0.8)
 
 
-## The acrobatics. Nothing touches us in the air, so what turn we take with us off the wall we keep until we land:
-## one axis and one speed for each flight. Off the right wall we roll to the left, and off the left one to the right.
+## The acrobatics: only where the song is at its fullest, so that they mean something, and never two close together.
+## We roll round the way we go, so that what we fly to stays in the middle, or go over backwards once where we are thrown
+## up most steeply. The rest of the time the view is steady.
 func choose_stunts() -> void:
-	var last := ""
+	var found: Array[Dictionary] = []
 	for i in range(1, flights.size()):
 		var f := flights[i]
-		var a := legs[i - 1]
+		var long: float = minf(f.to, map.length - 1.0) - f.from
+		if long < 3.2 or f.full < 0.5 and long < 20:
+			continue
+		var worth: float = f.full + 0.8 * maxf(0.0, drama.change(legs[i - 1].from)) + 0.15 * minf(long, 6.0)
+		for b in map.big:
+			if absf(b.time - f.from) < 1.5:
+				worth += 0.4 * b.strength
+				break
+		found.append({worth = worth, flight = i})
+	found.sort_custom(func(x, y): return x.worth > y.worth)
+	var steepest := found.map(func(x): return flights[x.flight].up / flights[x.flight].v)
+	steepest.sort()
+	for x in found:
+		var i: int = x.flight
+		var f := flights[i]
 		var end: float = minf(f.to, map.length - 1.0)
 		var long: float = end - f.from
-		if long < 2.4:
+		var lasts: float = clampf(long - 0.9, 2.5, 5.5)
+		var from: float = f.from + minf(0.35, (long - lasts) / 2) if long < 20 else f.from + long / 2 - lasts / 2
+		if stunts.any(func(o): return absf(o.from - from) < 24.0):
 			continue
-		var many := maxi(1, roundi(long / 9.0))      # Only the longest flight has room for more than one.
-		for k in many:
-			var from: float = f.from + long * k / many + (0.05 if many == 1 else 0.8)
-			var to: float = f.from + long * (k + 1) / many - (0.35 if many == 1 else 0.8)
-			var steep: float = f.up / f.v
-			var h := fposmod(sin((i + k * 0.37) * 78.233) * 43758.5, 1.0)
-			var kinds := ["roll", "corkscrew", "loop", "roll", "tumble", "spin"] if to - from > 4.2 else ["roll", "corkscrew"]
-			if steep > 0.38 and to - from > 4.2:
-				kinds = ["loop", "corkscrew", "loop", "tumble", "roll"]      # Thrown steeply up, we go over backwards.
-			var kind: String = kinds[int(h * kinds.size())]
-			if kind == last:
-				kind = kinds[(int(h * kinds.size()) + 1) % kinds.size()]
-			last = kind
-			var side: float = a.sense * (1.0 if k % 2 == 0 else -1.0)
-			var level: float = map.sections[section_at(from + 1)].level
-			var twice := to - from > (5.0 if level > 0.6 else 6.8)
-			var s := {from = from, to = to, axis = Vector3(0, 0, -side), turns = 2.0 if twice else 1.0, wide = 130.0, wall = false, kind = kind}
-			match kind:
-				"corkscrew":
-					s.axis = Vector3(0.62, 0, -side * 0.78).normalized()
-					s.wide = 90.0
-				"loop":
-					s.axis = Vector3.RIGHT
-					s.turns = 1.0
-					s.wide = 0.0
-				"tumble":              # Head over heels forwards, leaning over.
-					s.axis = Vector3(-0.85, 0, side * 0.53).normalized()
-					s.turns = 1.0
-					s.wide = 0.0
-				"spin":
-					s.axis = Vector3(0, 0.94, -side * 0.34).normalized()
-					s.turns = 1.0
-					s.wide = 0.0
-			for m in range(3, 18):     # No wider than there is room for.
-				var t: float = lerpf(from, to, m / 20.0)
-				s.wide = clampf(height(t) - relief(at_x(t), at_z(t), i), 0.0, s.wide / 0.7) * 0.7
-			stunts.append(s)
-	for w in legs:                 # On a long way round a world we roll off its wall and back onto it, on a measure.
-		var t: float = w.from + 7.0
-		while t < w.to - 7.0:
-			var from := next_measure(t)
-			if absf(from + 1.8 - w.get("gap", INF)) > 4.0:
-				stunts.append({from = from, to = from + 3.8, axis = Vector3(0, 0, w.sense), turns = 1.0, wide = 95.0, wall = true, kind = "roll"})
-			t = from + 11.0
+		var side: float = legs[i - 1].sense
+		var loop: bool = lasts > 3.4 and steepest.bsearch(f.up / f.v) > steepest.size() * 0.75
+		var s := {from = from, to = from + lasts, axis = Vector3.RIGHT if loop else Vector3(0, 0, -side), turns = 1.0, wide = 0.0 if loop else 60.0, wall = false, kind = "loop" if loop else "roll"}
+		for m in range(3, 18):     # No wider than there is room for.
+			var t: float = lerpf(s.from, s.to, m / 20.0)
+			s.wide = clampf(height(t) - relief(at_x(t), at_z(t), i), 0.0, s.wide / 0.7) * 0.7
+		stunts.append(s)
 	stunts.sort_custom(func(x, y): return x.from < y.from)
 
 
@@ -798,14 +935,14 @@ func stunt_at(t: float) -> Dictionary:
 	var s := stunts[low]
 	var u: float = (t - s.from) / (s.to - s.from)
 	const E := 0.24                    # The jets start the turn and stop it; between them it goes on by itself.
-	var gone := 0.0
+	var done := 0.0
 	if u < E:
-		gone = u * u / (2 * E)
+		done = u * u / (2 * E)
 	elif u > 1 - E:
-		gone = 1 - E - (1 - u) * (1 - u) / (2 * E)
+		done = 1 - E - (1 - u) * (1 - u) / (2 * E)
 	else:
-		gone = u - E / 2
-	var turn := Basis(s.axis, gone / (1 - E) * TAU * s.turns)
+		done = u - E / 2
+	var turn := Basis(s.axis, done / (1 - E) * TAU * s.turns)
 	var out: float = pow(sin(PI * u), 2) * s.wide
 	return {turn = turn, beside = (Vector3.UP * out * 1.6 if s.wall else -(turn * Vector3.UP) * out), kind = s.kind}
 

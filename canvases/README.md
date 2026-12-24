@@ -37,6 +37,7 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `main.gd` | A stand that plays a song and shows a canvas. It is not the player. |
 | `host.gd` | Shows a canvas inside the player's window and follows the player's clock |
 | `space_time/flight.gd` | The flight, worked out from any map: the wells, the way through them, when we leave one and land in the next on the beat, the speed, and the rolls and loops in the air |
+| `space_time/drama.gd` | The ups and downs of the song, from its sound: how full it is at every moment, where it kicks in, where it falls back, and where there is nothing |
 | `space_time/solar.gd` | The solar system: its measurements, and where in the song each planet is passed |
 | `space_time/world.gdshader`, `air.gdshader`, `surfaces/` | The worlds as they look, from pictures, with relief, the light of the Sun and air where there is some |
 | `space_time/ring.gdshader`, `saturn_rings.gdshader`, `belts.gdshader`, `comet.gdshader`, `rock.gdshader`, `dust.gdshader` | Rings, the Van Allen belts, comets, rocks, and the dust that shows our speed. `sky.gdshader` draws the Sun and the Milky Way, `stars.gdshader` the stars. |
@@ -105,12 +106,15 @@ A map may hold `route`, for a journey through a whole mix; `flight.gd` describes
 
 | In the map | In the picture |
 | --- | --- |
-| Sound | Squares of light on the sheet, in 16 lanes: bass in the middle, high notes at the edges, left and right as in the recording. They come towards us out of the distance, faint at first and brighter as they come, and light up fully a little before us at the moment they are heard. Right under us they are gone, so that they do not flash by. |
-| Section | A color of its own |
+| Sound | Squares of light on the sheet, in 16 lanes: bass in the middle, high notes at the edges, left and right as in the recording. A row lights up about a second of travel ahead of us, at the moment it is heard; we ride towards it, and it goes out before we reach it. Beyond, what is to come glows faintly. All that is lit beats with what sounds now in its lane. |
+| How full the song is | How fast we are, how long and slow the flights are, and how bright the sheet, the squares and the dust are. A quiet part floats long and dim; a full one is fast, tight and bright. |
+| It kicks in | We land on that beat where the flight allows it, the speed steps up, and a larger ripple runs over the sheet |
+| It falls back | We are thrown into a long, slow flight |
+| Nothing plays | Nothing happens: no squares, no beat, hardly any light on the sheet, and we slow down. Before the music starts we only drift. |
+| Section | A color of its own, on a floor that is half see-through |
 | Kick | The view widens by about a degree for a moment |
 | Measures | They time the flight: into a well, round it, off its wall, and down in the next one on a first beat |
-| A landing | A ripple runs outward over the sheet |
-| How loud a part is | How fast the ship turns in the air |
+| Turns in the air | Rolls and loops only in full parts, at least 24 s apart |
 | A stronger section | A comet overtakes us during a flight |
 | How far through the song | How close the Sun is, and how fast we are |
 

@@ -1,7 +1,9 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, cull_disabled, blend_premul_alpha, depth_draw_always, shadows_disabled, fog_disabled;
 // Space-time, pressed down by everything that has mass. land.gd has the same sums for the ride; change both together.
 #include "lights.gdshaderinc"
+uniform float solid = 0.5;       // How much of the floor there is: stars and worlds show through the rest. The squares of light stay whole.
+                                 // The mesh goes from the middle outwards and writes its depth, so that only its nearest fold is seen.
 uniform vec4 wells[64];          // Place, depth, radius
 uniform int well_count = 0;
 uniform vec2 from_sun;           // From the Sun to us,
@@ -67,8 +69,8 @@ void fragment() {
 	}
 	c *= 0.35 + 0.65 * away;
 	c += mine * grid * away * (0.45 + 0.9 * loud) * level;
-	c += lights(at) * level;
 	float ring = distance(at, ripple.xy) - ripple.z * 1500.0;      // Where we landed, a wave runs out.
 	c += mine * exp(-ring * ring / 6000.0) * ripple.w * exp(-ripple.z * 1.6) * smoothstep(100.0, 900.0, far);
-	ALBEDO = c;
+	ALBEDO = c * solid + lights(at) * level;
+	ALPHA = solid;
 }
