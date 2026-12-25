@@ -4,7 +4,6 @@ extends "res://voyager/voyager.gd"
 ## The sheet scrolls at the beat and nothing changes that. The drums, the bass and the high notes light squares of their own.
 ## The bass presses the sheet down where its pitch is, and what glides or is held lifts it. tools/make_theremin.py hears all that and makes the song folder.
 
-const VIEW := 58.0
 const AHEAD := 320.0             # Where a row comes to its moment,
 const LONG := 64.0               # and how far one beat's line is from the next.
 
@@ -38,10 +37,8 @@ func open(folder: String) -> void:
 	sheet.sorting_offset = 100000
 	sheet.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)
 	add_child(sheet)
-	var ahead := Vector3(sin(deg_to_rad(about.heading)), 0, cos(deg_to_rad(about.heading)))
-	sheet.basis = Basis.looking_at(ahead)
-	camera.fov = VIEW
-	for it: Array in [["deep", about.place.deep], ["tall", about.place.tall], ["sharp", about.place.sharp], ["shine", about.place.shine], ["line_color", color(about.place.line)]]:
+	camera.fov = about.place.view
+	for it: Array in [["deep", about.place.deep], ["tall", about.place.tall], ["sharp", about.place.sharp], ["shine", about.place.shine], ["line_color", color(about.place.line)], ["bass_color", color(about.place.bass)]]:
 		sheet_look.set_shader_parameter(it[0], it[1])
 
 
@@ -92,6 +89,8 @@ func show_at(t: float) -> void:
 	var began := Time.get_ticks_usec()
 	var shown := smoothstep(0.0, 1.5, t) * (1.0 - smoothstep(length - 1.6, length - 0.1, t))
 	var from := eyes(t)
+	var heading := deg_to_rad(lerpf(about.heading[0], about.heading[1], t / length))
+	sheet.basis = Basis.looking_at(Vector3(sin(heading), 0, cos(heading)))
 	sheet.position = Vector3(0, -from.x, 0)
 	camera.basis = sheet.basis * Basis(Vector3.RIGHT, -deg_to_rad(from.y))
 	show_sky(t, shown)

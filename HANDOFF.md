@@ -34,6 +34,12 @@ uv run --with numpy --with scipy --with soundfile python canvases/tools/make_the
 uv run --with numpy --with scipy --with soundfile python canvases/tools/make_theremin.py build/orb/u/stems.npz build/orb/u/part.wav build/voyager build/orb/uranus --place=uranus --first=1790 --zero=1815.96 --beat=0.521853 --bars=38 --lead=0
 ```
 
+`Orb-sample-3.mp4` is the third, 11:21 to 12:41 of the mix, at Jupiter; Ian asked for it on 2026-12-25. The squares of each drum are within 12 ms of that drum alone (`build/orb/sync2.py`); against the whole mix nothing can be measured there, as these drums are so deep. At most 13.3% of the picture changes within four frames. It was made with:
+
+```powershell
+uv run --with numpy --with scipy --with soundfile python canvases/tools/make_theremin.py build/orb/j/stems.npz build/orb/j/part.wav build/voyager build/orb/jupiter --place=jupiter --first=665 --zero=706.017 --beat=0.435319 --bars=46 --lead=14
+```
+
 On 2026-12-24 Ian asked for Space-time to be the solar system itself. That is built: `canvases/README.md` says what is true in it and what is not. The two films in this folder show the ride from before that.
 
 The journey through the Beastie Boys mix is built, from Neptune to the Sun and out again: `docs/solar-system.md`. `Beastie-Boys-Mix.wav` in this folder is the new mix, `Solar-system.jpg` a sheet of pictures along the way; Git ignores both. To watch it, with the song folder made as `mix/README.md` says:

@@ -134,8 +134,8 @@ A map without `sound` gets rows made from its drums and notes.
 - The sheet scrolls at the tempo of the music and nothing changes that: a line for each beat, a stronger one for each bar.
 - The drums, the bass and the high notes light squares, each in its own place and at its own moment. A square lights up 2.5 s ahead of us (high notes 4.1 s) and dims on its way here.
 - The bass presses the sheet down where its pitch is, low to the left and high to the right, as deep as it is loud. Tones that glide lift it, along the curve they glide, and shine.
-- Something else leads in each place (`PLACES` in `tools/make_theremin.py`). On the way to Uranus it is the tune: every held note is a ridge at its pitch, as long as it sounds. The drums and the bass are smaller there.
-- True: Saturn, its rings, its moons, the stars and the Sun, seen from where Voyager 2 was in August 1981; and the way to Uranus, which led nearly at the middle of the Milky Way. Uranus itself was a faint star then and is left out. Only the pace is ours. Not true: the size of the sheet and that sound bends it.
+- Something else leads in each place (`PLACES` in `tools/make_theremin.py`). On the way to Uranus it is the tune: every held note is a ridge at its pitch, as long as it sounds. The drums and the bass are smaller there. At Jupiter it is the bass, which slides: a shining river in a canyon, and the deep drum presses down the whole sheet.
+- True: Saturn, its rings, its moons, the stars and the Sun, seen from where Voyager 2 was in August 1981; Jupiter and its moons in July 1979, with Ganymede going by, in a narrow view, as Voyager 2 stayed far away; and the way to Uranus, which led nearly at the middle of the Milky Way. Uranus itself was a faint star then and is left out. Only the pace is ours. Not true: the size of the sheet and that sound bends it.
 
 ## The flight of Voyager 2
 

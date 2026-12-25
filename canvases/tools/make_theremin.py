@@ -1,6 +1,6 @@
 """Listens to a stretch of music and lays it out for the theremin canvas, on the way of Voyager 2.
 
-    uv run --with numpy --with scipy --with soundfile python canvases/tools/make_theremin.py STEMS.npz MUSIC.wav VOYAGER_FOLDER SONG_FOLDER --zero=SECONDS --beat=SECONDS --first=SECONDS --bars=N --lead=BARS [--place=saturn|uranus]
+    uv run --with numpy --with scipy --with soundfile python canvases/tools/make_theremin.py STEMS.npz MUSIC.wav VOYAGER_FOLDER SONG_FOLDER --zero=SECONDS --beat=SECONDS --first=SECONDS --bars=N --lead=BARS [--place=saturn|uranus|jupiter]
 
 STEMS holds drums, bass, other and vocals (44.1 kHz, one channel) of MUSIC, from the same moment on. --zero is a first beat of a bar, --beat how long a beat is; the film begins
 --lead bars before that and lasts --bars bars. --place is a part of the flight and what leads there: see PLACES. VOYAGER_FOLDER is what read_voyager.py wrote.
@@ -21,12 +21,16 @@ from make_voyage import MOONS, AU, Table, unit
 RATE, HOP = 44100, 441                 # The sound is looked at 100 times a second.
 LANES = 32                             # Squares across. The middle of the sheet is between 15 and 16.
 FINE = 128                             # Places across the sheet, for its height.
-FROM, TO = -3.3, -0.92                 # Which part of the way past Saturn: asinh(time to the nearest point / time it takes to go by).
-# Where we are, what bends the sheet most, and how it looks. eyes: seconds, height, degrees down.
+# Where we are, what bends the sheet most, and how it looks. eyes: seconds, height, degrees down. view: degrees from top to bottom.
+# part: which part of the way past a planet, as asinh(time to the nearest point / time it takes to go by).
+# aside: how many degrees the planet is from the middle of the picture at the beginning and at the end; without it the view stands still.
 PLACES = {
-    "saturn": dict(leads="glides", bass_top=24, sharp=1.6, shine=3.4, drums=1.0, deep=28, tall=30, line=(0.16, 0.42, 0.72), first=(1.0, 0.62, 0.20), last=(1.0, 0.62, 0.20), eyes=[[0, 62, 10]]),
+    "saturn": dict(leads="glides", bass_top=24, sharp=1.6, shine=3.4, drums=1.0, deep=28, tall=30, view=58, planet="Saturn", part=(-3.3, -0.92), line=(0.16, 0.42, 0.72), bass=(0.28, 0.36, 1.0), first=(1.0, 0.62, 0.20), last=(1.0, 0.62, 0.20), eyes=[[0, 62, 10]]),
     # From the gold of Saturn to the pale green of Uranus. We rise when the bass leaves and the tune is alone.
-    "uranus": dict(leads="tune", bass_top=33, sharp=2.1, shine=6.0, drums=0.72, deep=13, tall=34, line=(0.12, 0.36, 0.50), first=(1.0, 0.66, 0.26), last=(0.36, 0.95, 0.90), eyes=[[0, 66, 10], [46, 66, 10], [66, 118, 17]]),
+    "uranus": dict(leads="tune", bass_top=33, sharp=2.1, shine=6.0, drums=0.72, deep=13, tall=34, view=58, line=(0.12, 0.36, 0.50), bass=(0.28, 0.36, 1.0), first=(1.0, 0.66, 0.26), last=(0.36, 0.95, 0.90), eyes=[[0, 66, 10], [46, 66, 10], [66, 118, 17]]),
+    # Voyager 2 stayed far from Jupiter, so the view is narrow. The bass slides: it is a river in a canyon, and the deep drum presses down the whole sheet.
+    "jupiter": dict(leads="bass", bass_top=24, sharp=1.8, shine=4.6, drums=0.8, deep=40, tall=30, view=38, planet="Jupiter", part=(-1.5, -0.25), aside=(-13, 7), swell=0.30,
+                    line=(0.40, 0.33, 0.30), bass=(1.0, 0.36, 0.12), first=(1.0, 0.44, 0.13), last=(1.0, 0.44, 0.13), eyes=[[0, 88, 6]], colors=dict(bass=(1.0, 0.30, 0.08), kick=(1.0, 0.93, 0.84), snare=(1.0, 0.86, 0.70), hat=(0.8, 0.66, 0.52), high=(0.40, 0.80, 1.0))),
 }
 CROSSING = (0.31, 0.46)                # Which part of the days from Saturn to Uranus the sample of that way shows.
 COLORS = dict(bass=(0.12, 0.34, 1.0), kick=(1.0, 1.0, 1.0), snare=(0.80, 0.92, 1.0), hat=(0.50, 0.74, 0.95), high=(0.16, 1.0, 0.66))
@@ -148,37 +152,39 @@ def crossing(folder, moments):
     return ["sun", "at0", "at1", "at2"], np.concatenate([sun[:, None], where / AU], 1).astype("<f4"), {}, None, lon, None
 
 
-def voyage(folder, moments):
-    """The columns of voyager.gd for the way to Saturn, one row for each moment."""
-    close, wide = Table(folder / "craft-Saturn-close.csv"), Table(folder / "craft-Saturn-wide.csv")
+def voyage(folder, moments, planet, part):
+    """The columns of voyager.gd for the way past a planet, one row for each moment."""
+    close, wide = Table(folder / f"craft-{planet}-close.csv"), Table(folder / f"craft-{planet}-wide.csv")
     t = np.linspace(close.t[0], close.t[-1], 400001)
     p, v = close.at(t)
     r = np.linalg.norm(p, axis=1)
     k = r.argmin()
     when, takes = t[k], r[k] / np.linalg.norm(v[k]) / 86400
-    near = np.linspace(FROM, TO, moments)
+    near = np.linspace(*part, moments)
     t = when + takes * np.sinh(near)
     rel = np.where(close.has(t)[:, None], close.at(t)[0], wide.at(t)[0])
-    where = Table(folder / "Saturn.csv").at(t)[0] + rel
+    where = Table(folder / f"{planet}.csv").at(t)[0] + rel
     to = -unit(rel)
     lon = np.degrees(np.unwrap(np.arctan2(to[:, 0], to[:, 2])))
     lat = np.degrees(np.arcsin(to[:, 1]))
     r = np.linalg.norm(rel, axis=1)
-    wide_ = 2 * np.degrees(np.arcsin(60268 / r))
+    wide_ = 2 * np.degrees(np.arcsin({"Saturn": 60268, "Jupiter": 71492}[planet] / r))
     for i in np.linspace(0, moments - 1, 9).astype(int):
-        print("   Saturn after %5.1f s: %7.0f km, %4.1f degrees wide, at %6.1f across and %5.1f up" % (i / 60, r[i], wide_[i], lon[i], lat[i]))
+        print("   %s after %5.1f s: %7.0f km, %4.1f degrees wide, at %6.1f across and %5.1f up" % (planet, i / 60, r[i], wide_[i], lon[i], lat[i]))
     names, columns = ["sun"], [np.linalg.norm(where, axis=1) / AU]
-    for name, group in (("at", where / AU), ("Saturn", -rel)):
+    for name, group in (("at", where / AU), (planet, -rel)):
         for axis in range(3):
             names.append(f"{name}{axis}")
             columns.append(group[:, axis])
-    names.append("near-Saturn")
+    names.append(f"near-{planet}")
     columns.append(near)
-    moons = {m: p for m, p in MOONS.items() if p == "Saturn"}
+    moons = {m: p for m, p in MOONS.items() if p == planet}
     for moon in moons:
         table = Table(folder / f"{moon}.csv")
         assert table.has(t).all(), moon
         place = table.at(t)[0] - rel
+        away = np.linalg.norm(place, axis=1)
+        print("   %s nearest after %.1f s: %.0f km" % (moon, away.argmin() / 60, away.min()))
         for axis in range(3):
             names.append(f"{moon}{axis}")
             columns.append(place[:, axis])
@@ -209,7 +215,7 @@ def main(stems, music, tables, out, **ask):
 
     def light(to, r, lane, color, strength):
         if strength > to[r, lane, 3]:
-            to[r, lane] = (*COLORS[color], strength)
+            to[r, lane] = (*place.get("colors", COLORS)[color], strength)
 
     drums = loudness(part["drums"], 0.4)
     full = np.percentile(drums, 90)
@@ -220,7 +226,8 @@ def main(stems, music, tables, out, **ask):
         usual = np.percentile(hits, 97)
         level = np.clip((hits / usual - 0.45) / 0.55, 0, 1)
         for r in range(rows):
-            s = level[r] * min(1.0, drums[min(int(r * row * 100) + 10, len(drums) - 1)] / full * 1.6)
+            here = drums[min(int(r * row * 100) + 10, len(drums) - 1)] / full
+            s = level[r] * min(1.0, here * 1.6 if place["leads"] != "bass" else (here * 1.4) ** 3)     # Where the drums come in late, what ticks before them stays dark.
             if s > 0.12:
                 count[name] = count.get(name, 0) + 1
                 for lane in lanes:
@@ -234,6 +241,8 @@ def main(stems, music, tables, out, **ask):
     low, top = np.percentile(pitch[sounding], [3, 97])
     across = np.clip((pitch - low) / (top - low), 0, 1)
     print("bass from %.1f to %.1f half tones over C1, heard %.0f%% of the time" % (low, top, sounding.mean() * 100))
+    if place["leads"] == "bass":                       # It slides from note to note: one bent line, without corners.
+        across = gaussian_filter(np.interp(np.arange(len(across)), np.flatnonzero(sounding), across[sounding]), 4.5)
     dent, lift = np.zeros((frames, FINE), "f4"), np.zeros((frames, FINE), "f4")
     span = 12.0                                         # Lanes the bass has, in the middle.
     lane_of = lambda u: LANES / 2 - span / 2 + u * span
@@ -246,14 +255,25 @@ def main(stems, music, tables, out, **ask):
             dent[i, j] += v * (1 - (c - j))
             dent[i, j + 1] += v * (c - j)
     dent = gaussian_filter(dent, (4.0, 6.5))
+    river = np.zeros((frames, FINE), "f4")
+    if place["leads"] == "bass":
+        for x in np.arange(0, frames - 1, 0.05):         # So closely that a quick slide leaves no gap.
+            k = x / 60 * 100
+            if sounding[min(int(k), len(pitch) - 1)]:
+                c = lane_of(np.interp(k, np.arange(len(across)), across)) * FINE / LANES
+                j, i, v = min(int(c), FINE - 2), int(x), min(loud[min(int(k), len(loud) - 1)] / usual, 1.2)
+                river[i, j], river[i, j + 1] = max(river[i, j], v * (1 - (c - j))), max(river[i, j + 1], v * (c - j))
+        deep_drum = strikes(part["drums"], 0, 150)
+        deep_drum = np.interp(np.arange(frames) / 60, np.arange(len(deep_drum)) / 100, deep_drum / np.percentile(deep_drum, 99.7))
+        dent = dent / dent.max() + place["swell"] * gaussian_filter(np.clip(deep_drum, 0, 1.2) * np.clip(np.interp(np.arange(frames) / 60, np.arange(len(drums)) / 100, drums) / full, 0, 1), 4.0)[:, None] * 6
     struck = strikes(part["bass"], 30, 600)
     before = -1
     for r in range(rows):
         k = min(int((r + 0.5) * row * 100), len(pitch) - 1)
         lane = int(np.clip(lane_of(across[k]), 0, LANES - 1))
-        if sounding[k] and (lane != before or at_row(struck, r) > np.percentile(struck, 98.5)):
+        if sounding[k] and (lane != before and place["leads"] != "bass" or at_row(struck, r) > np.percentile(struck, 98.5 if place["leads"] != "bass" else 97)):
             count["bass"] = count.get("bass", 0) + 1
-            for d in (0,) if place["leads"] == "tune" else (-1, 0, 1):
+            for d in (0,) if place["leads"] in ("tune", "bass") else (-1, 0, 1):
                 light(near, r, lane + d, "bass", min(1.0, 0.45 + 0.55 * loud[k] / usual) * (1.0 if d == 0 else 0.55))
         before = lane if sounding[k] else -1
 
@@ -291,6 +311,8 @@ def main(stems, music, tables, out, **ask):
                         glow[i, q] = max(glow[i, q], e * w)
         lift = gaussian_filter(glow, (2.0, 2.6))
         glow = gaussian_filter(glow, (0.7, 0.45))
+    if place["leads"] == "bass":
+        glow = gaussian_filter(river, (1.0, 0.55))
 
     # High notes, each for itself: squares further out, by pitch.
     s, f = spectrum(rest, 4096)
@@ -313,13 +335,16 @@ def main(stems, music, tables, out, **ask):
     heard = np.clip(1 + 20 * np.log10(heard / np.percentile(heard, 80) + 1e-6) / 34, 0, 1.1)
     print("squares lit:", count, "in", rows, "rows; glides:", len(tracks))
 
-    names, path, moons, takes, lon, wide = (voyage if ask.get("place", "saturn") == "saturn" else crossing)(Path(tables), frames)
+    planet = place.get("planet")
+    names, path, moons, takes, lon, wide = voyage(Path(tables), frames, planet, place["part"]) if planet else crossing(Path(tables), frames)
+    middle = float((lon[0] + lon[-1]) / 2)
+    heading = [float(lon[0] - place["aside"][0]), float(lon[-1] - place["aside"][1])] if "aside" in place else [middle, middle]
     path.tofile(out / "path.bin")
     np.stack([dent / dent.max(), lift / max(lift.max(), 1e-6), glow / max(glow.max(), 1e-6), np.repeat(heard[:, None], FINE, 1).astype("f4")], 2).astype("<f4").tofile(out / "sheet.bin")
     near.astype("<f4").tofile(out / "near.bin")
     high.astype("<f4").tofile(out / "high.bin")
-    json.dump({"length": length, "beat": beat, "rows": rows, "lanes": LANES, "fine": FINE, "frames": frames, "rate": 60, "lead": lead, "columns": names, "planets": ["Saturn"] if takes else [], "moons": moons, "takes": [takes] if takes else [], "place": place,
-               "heading": float((lon[0] + lon[-1]) / 2)}, open(out / "theremin.json", "w", encoding="utf-8"))
+    json.dump({"length": length, "beat": beat, "rows": rows, "lanes": LANES, "fine": FINE, "frames": frames, "rate": 60, "lead": lead, "columns": names, "planets": [planet] if planet else [], "moons": moons, "takes": [takes] if takes else [], "place": place,
+               "heading": heading}, open(out / "theremin.json", "w", encoding="utf-8"))
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{begin - first:.6f}", "-t", f"{length:.6f}", "-i", music, "-af", f"afade=t=in:d=0.5,afade=t=out:st={length - 1.6:.3f}:d=1.6", "-c:a", "pcm_s16le", str(out / "song.wav")], check=True)
     print("%.2f s from %d:%05.2f of the mix" % (length, begin // 60, begin % 60))
 

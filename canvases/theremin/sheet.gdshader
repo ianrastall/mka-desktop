@@ -21,6 +21,7 @@ uniform float shine = 3.4;
 uniform float heard = 1.0;       // How loud it is now.
 uniform float level = 1.0;
 uniform vec3 line_color = vec3(0.16, 0.42, 0.72);
+uniform vec3 bass_color = vec3(0.28, 0.36, 1.0);
 uniform vec3 glide_color = vec3(1.0, 0.62, 0.20);
 varying vec2 at;                 // Across, and along: at.y counts from us.
 varying float rise;
@@ -29,7 +30,7 @@ float when_(float along) { return moment + (along - ahead) / (long_ / beat); }  
 vec4 shape_at(vec2 p) {
 	float t = min(when_(p.y), moment);                    // What is further off than its moment moves with the sound of now, and flattens out.
 	vec2 uv = vec2(p.x / (lane * lanes) + 0.5, t / seconds);
-	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0) return vec4(0.0);
+	if (uv.y < 0.0) return vec4(0.0);                       // Beyond the lanes it goes on as at their edge.
 	return texture(shape, uv) * vec4(vec3(smoothstep(110.0, 0.0, p.y - ahead)), 1.0);
 }
 void vertex() {
@@ -69,7 +70,7 @@ void fragment() {
 	float near = smoothstep(20.0, 190.0, at.y);
 	float grid = beats * 0.75 + bars * 1.0 + side * 0.55 + fine * 0.30 * exp(-far / 260.0);
 	float bent = clamp(abs(rise) / 22.0, 0.0, 1.0);
-	vec3 mine = mix(line_color, rise > 0.0 ? glide_color : vec3(0.28, 0.36, 1.0), bent * 0.75);
+	vec3 mine = mix(line_color, rise > 0.0 ? glide_color : bass_color, bent * 0.75);
 	vec3 c = mine * grid * away * (0.14 + 0.50 * loud + 1.5 * bent) * mix(0.30, 1.0, near) * level;
 	c += mix(glide_color, vec3(1.0), 0.25 * s.b * step(2.0, sharp)) * min(pow(s.b, sharp) * shine, 3.4) * smoothstep(20.0, 150.0, at.y) * level;
 	c += squares(near_lights, ahead, 40.0) * level;
