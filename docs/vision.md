@@ -82,6 +82,18 @@ The video did not store guitar and synth as separate instruments: they share one
 - Sharing cue files without the music lets people pass their work on without passing on the recording. Lyrics have the same rights problem, so a shared cue file leaves them out.
 - A cue file is data only, never code. It names a canvas; the canvas is installed separately. Opening someone's music must not run their program.
 
+## Two parts: the wireframes and the films
+
+Ian, 2026-12-25: all of the work on wireframes, with the player, is the first part of the process. The other part is the more intensively detailed and controlled MP4s that Ian puts up on YouTube.
+
+| | Wireframes and player | Films |
+| --- | --- | --- |
+| Plays | Any song that has cues, live | One piece of music, chosen for it |
+| Driven by | Fixed rules | The same rules, then worked over section by section |
+| Must | Be stable and quick | Be right in every moment |
+
+*Proposed:* a film starts from a finished wireframe. What serves any song goes back into the wireframe and the player. What belongs to one film, such as the narration in O.O.B.E., stays with that film. This is the split between map and score below.
+
 ## Two steps for each wireframe
 
 Ian, 2026-12-25: a wireframe takes two steps. First it is made, with a film, and changes by the minute. Then it is consolidated: what it can do goes into the player and is hardened.
