@@ -40,9 +40,9 @@ copies from them for the canvas, in `canvases/space_time/surfaces`.
 | `8k_saturn.jpg` | 1,098,204 bytes | `0d39a4a490c87c3edabe00a3881a29bb3418364178c79c534fe0986e97e09853` |
 | `8k_saturn_ring_alpha.png` | 64,790 bytes | `f1f826933c9ff87d64ecf0518d6256b8ed990b003722794f67e96e3d2b876ae4` |
 
-`third_party/planets/maps` holds 26 more, downloaded 2026-12-24 with Ian's leave:
+`third_party/planets/maps` holds 28 more, downloaded 2026-12-24 (Mimas and Iapetus 2026-12-25) with Ian's leave:
 
-- 18 moons from NASA 3D Resources, https://github.com/nasa/NASA-3D-Resources, folder `Images and Textures`. Its README says they are free and without copyright.
+- 20 moons from NASA 3D Resources, https://github.com/nasa/NASA-3D-Resources, folder `Images and Textures`. Its README says they are free and without copyright.
 - Pluto and Ceres from https://assets.science.nasa.gov, with the credit named below.
 - Six from Solar System Scope, CC BY 4.0, with credit as above.
 
@@ -60,8 +60,10 @@ copies from them for the canvas, in `canvases/space_time/surfaces`.
 | `enceladus.jpg` | NASA 3D Resources, Saturn - Enceladus | 472,211 bytes | `4e16d38b98b788468e4f005b56d04282ccfe2f086eebfb1c0e5d20d8fd65ebef` |
 | `europa.jpg` | NASA 3D Resources, Jupiter - Europa | 610,862 bytes | `50d01ca5c01352d1c507bb17fefd1c46ba11260305656250062c6cdac89c8ebf` |
 | `ganymede.jpg` | NASA 3D Resources, Jupiter - Ganymede | 710,923 bytes | `1aa9d5a6f20e72230c13ce3d78592fc056e22f1e1ee39ea7acfa7e08d09fe173` |
+| `iapetus.jpg` | NASA 3D Resources, Saturn - Iapetus | 384,551 bytes | `9acb66830defdeffcf7938976c737d772600d9bc808e8cf45829690e8d1c7405` |
 | `io.jpg` | NASA 3D Resources, Jupiter - Io | 702,001 bytes | `fdd79a58331864ec1f93035b3ebb92767b01715d2ce75d5b73cf8537b6af3382` |
 | `mercury.jpg` | Solar System Scope, `8k_mercury.jpg` | 15,035,740 bytes | `5c8bd885ae3571c6ba2cd34b3446b9c6d767e314bf0ee8c1d5c147cadd388fc3` |
+| `mimas.jpg` | NASA 3D Resources, Saturn - Mimas | 513,028 bytes | `0836f8f98719dc1cb1ccc58b23d5f3e50cc3ba01d1a7f0535b4f7d11695a378b` |
 | `miranda.jpg` | NASA 3D Resources, Uranus - Miranda | 321,268 bytes | `844b2deb88b8dbc93142bf5b85036ce7dd45db131e6251b4e6a95e179ae44c81` |
 | `neptune.jpg` | Solar System Scope, `2k_neptune.jpg` | 241,580 bytes | `cb42ea82709741d28b0af44d8b283cbc6dbd0c521a7f0e1e1e010ade00977df6` |
 | `oberon.jpg` | NASA 3D Resources, Uranus - Oberon | 51,214 bytes | `ed29842e1b1fb96ee9626a62d4ee7bbf53756997ef33b1edda2dbead43383460` |

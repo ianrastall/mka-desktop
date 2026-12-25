@@ -17,7 +17,7 @@ The ride, the fire that follows the bass, the squares, and the times at which th
    | --- | --- | --- |
    | Uranus | Miranda, Ariel, Umbriel | yes |
    | Saturn | Tethys, Dione, Enceladus | yes |
-   | Saturn | Mimas, Iapetus | no: to be downloaded, after asking Ian |
+   | Saturn | Mimas, Iapetus | yes, since 2026-12-25; about half of Mimas was never photographed for it and has to be filled in |
 
    Four long gaps between planets stay long, as they truly are: 31:00 to 34:28, 35:00 to 41:38, 42:06 to 48:59, and 14:05 to 18:30 before Jupiter. If they feel empty, Ceres can be met between Jupiter and Mars; nothing real of that size lies between the inner planets.
 3. **Names and numbers.** A small label beside a world as we come to it: its name, how far it is, and its true width. One at a time, gone once we have passed.
