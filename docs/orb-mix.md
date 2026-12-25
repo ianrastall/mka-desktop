@@ -1,6 +1,6 @@
 # The Orb Mix: the flight of Voyager 2, played on space-time
 
-Proposed 2026-12-25, after Ian saw `Orb-sample.mp4` and said yes to planning the whole mix. Nothing here is built except Saturn's approach, which is the sample.
+Proposed 2026-12-25, after Ian saw `Orb-sample.mp4` and said yes to planning the whole mix. All parts are built (`mix/make_orb.py`) and joined into one flight. `Orb-rough.mp4` is the whole of it, small, for Ian to judge. Steps 1 to 4 below are done; 5 and 6 wait for that.
 
 The music is Ian's Orb Mix, 52:12, read only. The flight is the one Voyager 2 made, from the Earth to Neptune, each planet once, with its true distances and moons. The breaks and tempos below are measured, not checked by ear.
 

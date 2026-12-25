@@ -14,7 +14,7 @@ godot --path canvases
 
 Space pauses, the left and right arrows move five seconds, F fills the screen, and Escape closes. After `--`, `--song=FOLDER` plays another folder with a `map.json` and a `song.wav`, `--at=SECONDS` starts later, and `--measure=15` runs through the song in 15 s and prints how long frames take. `--hud=off` starts without the display.
 
-`--canvas=voyager` shows the flight of Voyager 2 instead, which has no song. `--canvas=theremin` shows space-time as a theremin; its song folder is made by `tools/make_theremin.py`.
+`--canvas=voyager` shows the flight of Voyager 2 instead, which has no song. `--canvas=theremin` shows space-time as a theremin; its song folder is made by `mix/make_orb.py`.
 
 `host.tscn` is what the player starts: it draws in a window the player gives it and takes commands from its input. `host.gd` lists them, and `experiments/godot-window` shows it at work. An exported canvas program opens it by itself.
 
@@ -27,11 +27,12 @@ uv run --offline --no-project python canvases/tests/test_host.py GODOT D:/titani
 godot --headless --path canvases -s res://tests/test_space_time.gd
 godot --headless --path canvases -s res://tests/test_journey.gd -- D:/titania/mka-desktop/build/test-song
 godot --headless --path canvases -s res://tests/test_voyager.gd
+godot --headless --path canvases -s res://tests/test_theremin.gd -- D:/titania/mka-desktop/build/orb/whole
 godot --path canvases --resolution 640x360 -s res://tests/measure_sound.gd -- D:/titania/mka-desktop/build/beasties/song 3 160
 godot --path canvases --disable-vsync --resolution 512x288 -s res://tests/measure_flashes.gd -- D:/titania/mka-desktop/build/xanadu 0 160
 ```
 
-The first line checks the commands and the clock of `host.tscn`, without a window; `GODOT` is the path of Godot itself, not of its console version. The second flies through five maps and fails on a jump, a sudden turn, a dip under the sheet or under the rings of Saturn, a world too close, or worlds out of order; `made`, `song` or `film` after `--` rides only those. The third checks where we are in the solar system and how far from each world, and that a beat lights up well ahead of us and is out when it gets here. The fourth holds the flight of Voyager 2 against the days and distances NASA gives. The fifth counts how much of the picture a hit in the sound changes. After `--` it takes a song folder, the hit to start from and how many to step over. `mix FOLDER FROM TO` rides one stretch of a long map; run the stretches of a whole mix side by side. The last draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
+The first line checks the commands and the clock of `host.tscn`, without a window; `GODOT` is the path of Godot itself, not of its console version. The second flies through five maps and fails on a jump, a sudden turn, a dip under the sheet or under the rings of Saturn, a world too close, or worlds out of order; `made`, `song` or `film` after `--` rides only those. The third checks where we are in the solar system and how far from each world, and that a beat lights up well ahead of us and is out when it gets here. The fourth holds the flight of Voyager 2 against the days and distances NASA gives. The fifth goes through a flight laid out for a mix: the beat never runs back, the view turns slowly, nothing jumps, and the planets are passed as near as they were. The sixth counts how much of the picture a hit in the sound changes. After `--` it takes a song folder, the hit to start from and how many to step over. `mix FOLDER FROM TO` rides one stretch of a long map; run the stretches of a whole mix side by side. The last draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
 
 ## Parts
 
@@ -48,7 +49,8 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `space_time/beats.gdshaderinc`, `noise.gdshaderinc` | The beats along our way, for the sheet and the rings of Saturn; noise for ground and ice |
 | `space_time/land.gd`, `sheet.gdshader` | The shape of the sheet. Both hold the same sums; change them together. |
 | `space_time/space_time.gd` | Builds the place once, then draws any moment |
-| `theremin/theremin.gd`, `sheet.gdshader` | Space-time as a theremin, on the way of Voyager 2 to Saturn |
+| `theremin/theremin.gd`, `sheet.gdshader` | Space-time as a theremin, on the flight of Voyager 2 |
+| `tools/hear.py` | Hears strikes, the line of the bass, gliding and held tones in the separated instruments of a song |
 | `voyager/voyager.gd`, `hud.gd` | The flight of Voyager 2 from the Earth to Neptune in 64 seconds, and the display over it |
 | `voyager/voyage.bin`, `voyage.json` | That flight, 60 rows a second: where everything is, seen from the craft, how fast it goes and where we look |
 | `tools/read_voyager.py`, `make_voyage.py` | Read the flight from JPL's Horizons, and make those two files from it |
@@ -57,7 +59,7 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `tools/add_sound.py` | Adds the sound of `song.wav` to `map.json`: how loud each of 16 bands is, 60 times a second. `drama.gd` reads the ups and downs of the song from it. |
 | `tools/make_sky.gd` | Makes `space_time/sky` from the star list and the Milky Way in `third_party/stars` |
 | `tools/licenses.gd` | Writes the licences of Godot and its parts for the installer |
-| `tools/film.py` | Films a ride, or a part of it, in 4K with its sound. It films pieces side by side and joins them. |
+| `tools/film.py` | Films a ride, or a part of it, in 4K or smaller, with its sound. It films pieces side by side and joins them. |
 | `tools/map_from_film.py` | Makes a song folder from the events recorded for the Xanadu film in `D:\rush-mix-viz`. It only reads that folder, and copies no lyrics. |
 
 ## What a canvas promises
@@ -134,8 +136,10 @@ A map without `sound` gets rows made from its drums and notes.
 - The sheet scrolls at the tempo of the music and nothing changes that: a line for each beat, a stronger one for each bar.
 - The drums, the bass and the high notes light squares, each in its own place and at its own moment. A square lights up 2.5 s ahead of us (high notes 4.1 s) and dims on its way here.
 - The bass presses the sheet down where its pitch is, low to the left and high to the right, as deep as it is loud. Tones that glide lift it, along the curve they glide, and shine.
-- Something else leads in each place (`PLACES` in `tools/make_theremin.py`). On the way to Uranus it is the tune: every held note is a ridge at its pitch, as long as it sounds. The drums and the bass are smaller there. At Jupiter it is the bass, which slides: a shining river in a canyon, and the deep drum presses down the whole sheet.
-- True: Saturn, its rings, its moons, the stars and the Sun, seen from where Voyager 2 was in August 1981; Jupiter and its moons in July 1979, with Ganymede going by, in a narrow view, as Voyager 2 stayed far away; and the way to Uranus, which led nearly at the middle of the Milky Way. Uranus itself was a faint star then and is left out. Only the pace is ours. Not true: the size of the sheet and that sound bends it.
+- Everything on the sheet is counted in beats, so the tempo may change. Where there is no beat it slows down and coasts, and a square strikes at its own moment, not on a line.
+- Something else leads in each part (`PARTS` in `mix/make_orb.py`). On the way to Uranus it is the tune: every held note is a ridge at its pitch, as long as it sounds. At Jupiter it is the bass, which slides: a shining river in a canyon, the deep drum presses down the whole sheet, and a long swelling sound lifts both sides. In the plane of Saturn's rings the drums bend the sheet themselves.
+- The place of the craft at each second is in `WAY`, where we look in `LOOK`, and how high, how wide and how steeply in `HEIGHT`, `VIEW` and `DOWN`.
+- True: every planet, moon and ring, the stars and the Sun, seen from where Voyager 2 was, from the Earth in 1977 to Neptune in 1989. Jupiter is seen in a narrow view, as Voyager 2 stayed far away. The pace, where we look and how wide the view is are ours. Not true: the size of the sheet and that sound bends it.
 
 ## The flight of Voyager 2
 

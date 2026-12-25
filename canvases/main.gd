@@ -46,6 +46,7 @@ func _ready() -> void:
 	time = float(args.get("at", "0"))
 	for t in args.get("shots", "").split(",", false):
 		shots.append(float(t))
+	get_window().unfocusable = busy()
 	if shots.size():
 		take_shots()
 		return
@@ -112,8 +113,13 @@ func report() -> void:
 	get_tree().quit()
 
 
+## At work by itself. Then it takes no keys, and leaves them to the window someone is typing in.
+func busy() -> bool:
+	return filming or shots.size() > 0 or args.has("measure")
+
+
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not filming:
+	if event is InputEventKey and event.pressed and not busy():
 		match event.keycode:
 			KEY_ESCAPE:
 				get_tree().quit()

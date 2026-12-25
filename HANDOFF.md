@@ -16,13 +16,23 @@ Version 0.6.0 is the first working player of the second version: it opens an MKA
 
 ## Canvases
 
-The plan for the whole Orb Mix is in `docs/orb-mix.md`: proposed; Ian said yes to its next step, the sample of the way to Uranus.
+The whole Orb Mix is laid out as one flight of Voyager 2, and filmed small for Ian to judge: `Orb-rough.mp4` in this folder, 52:11, 1280x720, 30 frames a second, 1.4 GB; Git ignores it. The plan and what is left are in `docs/orb-mix.md`. It is made with:
+
+```powershell
+uv run --with numpy --with scipy python mix/make_orb.py build/orb/mix/stems "D:/..Video/Orb Mix.wav" build/voyager build/orb/whole
+python canvases/tools/film.py GODOT build/orb/whole Orb-rough.mp4 --canvas=theremin --to=3131 --size=1280x720 --rate=30 --crf=23 --keep=build/orb/film-rough
+```
+
+- The stems, 27 pieces of 120 s, come from `build/orb/mix/split.py`: about 27 minutes on the processor. The layout takes about 40 s when only the look or the flight changed; a part whose hearing changed is heard again. The film took 22 minutes.
+- Checked on the film (`build/orb/mix/check_film.py`): 93,930 frames, sound 0.0 ms off at three places, no lone jumps, at most 20% of the picture changes within two frames (49:13). Each square strikes at the moment its own drum was heard, not on the grid. In the film the lights come 33 to 60 ms after the sound in the 15 of 35 stretches of 40 s where the match with the full mix is clear; a frame is 33 ms here. On the way to Jupiter and at Jupiter it is too weak to tell.
+- In 4K a frame takes 3.19 ms in the middle and 5.00 (99%); the graphics 2.85 and 4.92, the script 0.30 and 0.73 (GTX 1660 Ti, 13,396 frames over the whole mix). One frame took 138.5 ms; a run before the second half had its lights had none over 6.25. Why is not known.
+- The keys of the stand (`main.gd`) are off while it takes pictures, measures or films. The space key in its window could start the clock again and spoil a picture.
 
 After watching songs 1 to 5 of the mix on 2026-12-25 Ian found them boring, and the ride wrong for this music: the rendering was stopped after song 9. The ride is a picture of the solar system without a use yet, and the mix waits for a picture of its own. Show a short sample before filming hours.
 
 Ian then asked for a simple short that looks like the display of a journey from the Earth to Neptune. It is `Voyager.mp4` in this folder: the flight of Voyager 2, 64 seconds, 4K, no sound. He then had everything taken out of the display that is not strictly necessary: it shows the planet, its distance and the speed. `canvases/README.md` says what in it is true. To watch it live, add `-- --canvas=voyager` to Godot; to film it: `python canvases/tools/film.py GODOT build/voyager Voyager.mp4 --canvas=voyager --to=64 --crf=18 --keep=build/film-voyager-3`. In 4K a frame takes 6.94 ms in the middle, 8.84 (99%), 10.88 at most; the graphics 1.95 and 7.03, the script 0.10 (GTX 1660 Ti, 2,167 frames over the whole flight).
 
-On 2026-12-25 Ian changed the music from the Beastie Boys mix to the Orb Mix (`D:\..Video\Orb Mix.wav`, 52:12, read only), and asked for what the Rush video had: a strong anchor that scrolls at the tempo, squares that light up on their own cues, and the surroundings played like a theremin. `Orb-sample.mp4` in this folder is a sample of that, 18:17 to 19:36 of the mix, 4K with sound; Git ignores it. `canvases/README.md`, "Space-time as a theremin", says how it works. Tempo there: 117.69, steady to within 30 ms. The lights are 4 to 17 ms behind the sound, by stretches of 8 s. At most 13.3% of the picture changes within four frames. It has no test of its own yet, and its frame times are not measured. It was made with:
+On 2026-12-25 Ian changed the music from the Beastie Boys mix to the Orb Mix (`D:\..Video\Orb Mix.wav`, 52:12, read only), and asked for what the Rush video had: a strong anchor that scrolls at the tempo, squares that light up on their own cues, and the surroundings played like a theremin. `Orb-sample.mp4` in this folder is a sample of that, 18:17 to 19:36 of the mix, 4K with sound; Git ignores it. `canvases/README.md`, "Space-time as a theremin", says how it works. Tempo there: 117.69, steady to within 30 ms. The lights are 4 to 17 ms behind the sound, by stretches of 8 s. At most 13.3% of the picture changes within four frames. It was made with `canvases/tools/make_theremin.py`, which `mix/make_orb.py` replaces (in Git at `fd40295`):
 
 ```powershell
 uv run --with numpy --with scipy --with soundfile python canvases/tools/make_theremin.py build/orb/stems.npz build/orb/part.wav build/voyager build/orb/song --first=1085 --zero=1110.86 --beat=0.509814 --bars=39 --lead=7
