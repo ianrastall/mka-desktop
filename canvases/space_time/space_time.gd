@@ -13,15 +13,17 @@ const SCALE := Flight.SCALE   # How much larger than it is worked out everything
 const NEAR_MOONS := 7.5e6    # Kilometers.
 const GUY_TALL := 0.24       # His height, in radii of the moon he stands on. A true one could not be seen.
 const SEEN := 450.0          # Seconds before we are at a world, and after it, that it is looked for in the sky.
-const EYES := 170.0           # Height of the eyes above the sheet.
+const EYES := 360.0           # Height of the eyes above the sheet.
 const GRID := 7680.0         # The picture is counted from a corner this far apart, so that a long way loses no fineness.
 const WELLS := 64            # As many as sheet.gdshader takes.
 const VIEW := 24000.0 * SCALE        # How far the sheet is seen.
 const FAR := 90000.0 * SCALE         # How far a small body is seen.
 const OUT := 60000.0 * SCALE         # What is further away than this is drawn here, as large as it looks from there.
+const LEADS := 1.6            # A row lights up as far ahead as we go in so many seconds.
+const LIT_WITHIN := 0.62     # The lights are never further from the middle of the picture than this, in radians.
 const ROWS := 15             # Rows of lit squares a second,
-const KEPT := 64             # how many are in sight,
-const PAST := 26             # and how many of those have been heard. lights.gdshaderinc has the same numbers.
+const KEPT := 72             # how many are in sight,
+const PAST := 40             # and how many of those have been heard. lights.gdshaderinc has the same numbers.
 const DAY := 70.0            # Seconds in which the Earth turns once.
 const RINGED := ["Jupiter", "Saturn", "Uranus", "Neptune"]
 
@@ -100,6 +102,24 @@ func lay_out_sound() -> void:
 			rows[i * (L + 1) + lane] = most
 			sum += most
 		loudness[i] = sum / L / 255
+	# A quiet part is not to go dark: against the loudest within some seconds, what sounds is raised, by as much as double.
+	var peaks := PackedFloat32Array()
+	peaks.resize(many)
+	for i in many:
+		var most := 0
+		for lane in L:
+			most = maxi(most, rows[i * (L + 1) + lane])
+		peaks[i] = most / 255.0
+	var held := 0.0
+	for i in many:
+		held = maxf(peaks[i], held * 0.985)
+		peaks[i] = held
+	held = 0.0
+	for i in range(many - 1, -1, -1):
+		held = maxf(peaks[i], held * 0.985)
+		var gain := clampf(0.95 / maxf(held, 0.05), 1.0, 2.2)
+		for lane in L:
+			rows[i * (L + 1) + lane] = mini(255, int(rows[i * (L + 1) + lane] * gain))
 	for b in map.big:
 		var i := int(b.time * ROWS)
 		for k in 2:
@@ -503,6 +523,39 @@ static func belt_mesh(shells: Array) -> ArrayMesh:
 
 # ---------------------------------------------------------------- every frame
 
+## How high the ground under us lies that carries the lights: the sheet, or the rings of Saturn while we are over them.
+func floor_at(t: float) -> float:
+	return lerpf(flight.relief(flight.at_x(t), flight.at_z(t), flight.leg_at(t)), flight.height(t), over_rings(t))
+
+
+## Where the lights are, seen from us. It is the middle of a second and a half, so that the view does not fall when we are thrown.
+func lights_from(t: float, downhill: float) -> Vector3:
+	var sum := Vector3.ZERO
+	for k in 7:
+		var at := maxf(t + (k - 3) * 0.25, 0.0)
+		var soon := at + 0.55 * LEADS
+		var x := flight.at_x(soon)
+		var z := flight.at_z(soon)
+		var there := flight.leg_at(soon)      # The sheet is counted with other wells after a world. We go over to that by degrees.
+		var under := floor_at(soon)
+		if there + 1 < flight.legs.size():
+			var left := smoothstep(flight.legs[there].to - 1.5, flight.legs[there].to, soon) * (1.0 - over_rings(soon))
+			under = lerpf(under, flight.relief(x, z, there + 1), left)
+		sum += Vector3(x - flight.at_x(at), minf(under, flight.height(soon)) - flight.height(at) - EYES + downhill * 300.0, z - flight.at_z(at)).normalized() * (4 - absi(k - 3))
+	return sum.normalized()
+
+
+## 1 while we are over the rings of Saturn.
+func over_rings(t: float) -> float:
+	var i := flight.leg_at(t)
+	var most := 0.0
+	for k in [i - 1, i]:
+		if k >= 0 and flight.legs[k].rings:
+			var w := flight.legs[k]
+			most = maxf(most, smoothstep(w.from - 4.0, w.from, t) * (1 - smoothstep(w.to, w.to + 3.0, t)))
+	return most
+
+
 func show_at(t: float) -> void:
 	var began := Time.get_ticks_usec()
 	now = solar.journey.at(t)
@@ -530,18 +583,26 @@ func show_at(t: float) -> void:
 	var downhill := (Land.fall(away, solar.start) - slope) / 300
 	var look := Vector3(flat_.x, 0, flat_.y) + Vector3.UP * (way.y / maxf(0.2, Vector2(way.x, way.z).length()) * (0.75 if way.y > 0 else 1.0) + downhill)
 	look = look.normalized()
-	for k in [i - 1, i]:
-		if k < 0:
+	for k in [i - 1, i, i + 1]:            # The next may begin before the last is left.
+		if k < 0 or k >= flight.legs.size():
 			continue
 		var w := flight.legs[k]
 		var held := smoothstep(w.from - 3.0, w.from + 2.5, t) * (1 - smoothstep(w.to - 2.6, w.to + 0.8, t))
 		if held <= 0:
 			continue
 		var it := world_of(k)
+		if it.is_empty() and not w.sun:        # Nothing is there: we look along our way, where the lights are.
+			continue
 		var to := Vector3(w.x - x, ((it.y if it else -w.depth * 0.5) - flight.height(t)) * 0.75, w.z - z)
 		to.y -= to.length() * 0.10             # The ground just ahead, where the squares light up, stays in the picture.
 		var off := look.angle_to(to)
 		look = look.slerp(to.normalized(), clampf((0.80 if w.sun else 0.72) / maxf(off, 0.05), 0, 0.70) * held).normalized()
+	# Whatever else there is, the lights stay in the picture: we look no further away from them than this.
+	var lit := lights_from(t, downhill)
+	var turned_off := look.angle_to(lit)
+	if turned_off > 0.05:
+		var kept := -0.08 * log(exp(-turned_off / 0.08) + exp(-LIT_WITHIN / 0.08))      # It nears the limit softly.
+		look = look.slerp(lit, clampf(1.0 - kept / turned_off, 0.0, 1.0)).normalized()
 	var stunt := flight.stunt_at(t)
 	var stand := Basis.looking_at(look, up)
 	var eye: Vector3 = Vector3(us.x, flight.height(t) + EYES, us.y) + stand * stunt.beside
@@ -574,7 +635,7 @@ func show_at(t: float) -> void:
 		wave = Vector4(flight.at_x(w.from) - zero_x, flight.at_z(w.from) - zero_z, t - w.from, 0.35 + 2.2 * maxf(0.0, flight.drama.change(w.from)))      # Where the song kicks in, a great one.
 	sheet_look.set_shader_parameter("ripple", wave)
 
-	show_sound(t, us, flat_, color, shown * lerpf(0.55, 1.25, full) * heard)
+	show_sound(t, us, flat_, color, shown * lerpf(0.95, 1.30, full) * heard)
 	var to_sun := show_sun(t, x, z, eye, slope, shown)
 	sky_look.set_shader_parameter("full", full * heard)
 	sky_look.set_shader_parameter("kick", kick)
@@ -655,7 +716,7 @@ func show_sound(t: float, us: Vector2, way: Vector2, color: Color, shown: float)
 	var later := flight.ahead_at(t + 0.9)
 	var bend := Vector2(way.x, way.y).angle_to(Vector2(later.x, later.z)) / (flight.speed_at(t) * 0.9)
 	var i := flight.leg_at(t)
-	var high := maxf(0, flight.height(t) - flight.relief(flight.at_x(t), flight.at_z(t), i))
+	var high := maxf(0, flight.height(t) - floor_at(t))
 	# On the sheet the squares lie still: each row is as long as the way we go while it sounds. We ride towards them.
 	var pace := 0.0
 	for k in 6:
@@ -668,13 +729,13 @@ func show_sound(t: float, us: Vector2, way: Vector2, color: Color, shown: float)
 		m.set_shader_parameter("way", way)
 		m.set_shader_parameter("bend", -bend)
 		m.set_shader_parameter("slot", slot)
-		m.set_shader_parameter("lane", 350.0 * larger)
+		m.set_shader_parameter("lane", 600.0 * larger)
 		m.set_shader_parameter("row", pace / ROWS * larger)
-		m.set_shader_parameter("ahead", pace * 0.65 * larger)
-		m.set_shader_parameter("reach", 4000.0 * SCALE * larger)
+		m.set_shader_parameter("ahead", pace * LEADS * larger)
+		m.set_shader_parameter("reach", pace * LEADS * 1.7 * larger)
 		m.set_shader_parameter("color_low", Vector3(1.0, 0.30, 0.04))
 		m.set_shader_parameter("color_high", Vector3(color.r, color.g, color.b))
-		m.set_shader_parameter("squares", shown)
+		m.set_shader_parameter("squares", shown * (1.0 - over_rings(t)) if m == sheet_look else shown)      # Not on both at once.
 		m.set_shader_parameter("over", high + EYES)
 
 

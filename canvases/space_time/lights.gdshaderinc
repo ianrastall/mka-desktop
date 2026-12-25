@@ -1,5 +1,6 @@
-// The lit squares: the sound, on the way before us. A row lights up well ahead of us, at the moment it is heard, and we ride
-// towards it; it goes out before we reach it. Further off, what is to come glows faintly. For the sheet and the rings of Saturn.
+// The lit squares: the sound, on the way before us. They are what the viewer looks at. A row lights up far ahead of us, at the
+// moment it is heard, and comes towards us, bright all the way; it is dimming as it nears us
+// and out when it gets here. Further off, what is to come glows faintly. For the sheet and the rings of Saturn.
 uniform sampler2D sound : filter_nearest, repeat_disable;   // A column for each lane, a line for each row: first the PAST rows already heard, then those to come.
 uniform vec2 us;                 // Where we are, on the sheet,
 uniform vec2 way;                // which way we go,
@@ -13,8 +14,8 @@ uniform vec3 color_low;
 uniform vec3 color_high;
 uniform float over = 14.0;       // How high we are over them. Right under us they would fill half the picture and flash by.
 uniform float squares = 1.0;     // How bright they are.
-const float ROWS = 64.0;
-const float PAST = 26.0;
+const float ROWS = 72.0;
+const float PAST = 40.0;
 
 // Along the way we go and across it, for a place on the sheet. It follows the bend.
 vec2 on_way(vec2 at) {
@@ -44,12 +45,12 @@ vec3 lights(vec2 at) {
 	float gap = mix(edge.x * edge.y, 0.81, smoothstep(0.25, 0.8, max(px.x, px.y)));
 	float rim = 1.0 - smoothstep(0.05, 0.16, min(m.x, m.y));
 	float to_come = id.x - slot;             // In rows: 0 when we hear it, less than that afterwards.
-	float lit = to_come > 0.0 ? 0.05 + 0.10 * exp(-to_come / 10.0) : 0.0;
-	lit = mix(lit, 0.85 + 1.35 * exp(min(to_come, 0.0) / 3.0), smoothstep(0.9, 0.0, to_come));
-	lit *= to_come > 0.0 ? 1.0 : 0.42 + 1.6 * beat * beat;
-	// Right under us they would fill half the picture and flash by, so they are gone before that.
-	float low = smoothstep(0.07, 0.30, w.x / ahead) * smoothstep(1.4, 4.0, w.x / max(over, 1.0));
-	float fade = lit * exp(-pow(max(w.x, 0.0) / reach, 2.0) * 2.0) * mix(low, smoothstep(0.15, 0.55, w.x / ahead), smoothstep(300.0, 1200.0, over));
+	float lit = to_come > 0.0 ? 0.04 + 0.10 * exp(-to_come / 8.0) : 0.0;
+	lit = mix(lit, 1.0 + 1.2 * exp(min(to_come, 0.0) / 4.0), smoothstep(0.9, 0.0, to_come));
+	lit *= to_come > 0.0 ? 1.0 : 0.72 + 0.75 * beat * beat;
+	// They dim on the second half of the way to us, and under us there are none: there they would fill half the picture and flash by.
+	float low = smoothstep(0.05, 0.50, w.x / ahead) * smoothstep(0.8, 3.0, w.x / max(over, 1.0));
+	float fade = lit * low * smoothstep(reach * 1.2, reach * 0.8, w.x);
 	vec3 c = mix(color_low, color_high, smoothstep(0.1, 0.75, abs(floor(q.y) - 7.5) / 8.0));
-	return (c * (0.35 + 0.55 * rim) + c * c * v * v * 0.9) * v * v * gap * fade * squares;
+	return (c * (0.50 + 0.60 * rim) + c * c * v * v * 0.9) * v * v * gap * fade * squares;
 }

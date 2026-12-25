@@ -25,19 +25,20 @@ The journey through the Beastie Boys mix is built, from Neptune to the Sun and o
 ```
 
 - The installed player does not have it yet.
-- This is the eighth version of the ride, made on 2026-12-24. Of the seventh Ian said that the lyrics made it too literal and that distances and sizes felt wrong, and asked for far more speed and for more of the surroundings to serve the beat.
+- This is the ninth version of the ride, made on 2026-12-24. Of the eighth Ian said that it looks good, but that the squares of light must light up far further forward and dim as they reach us, since they are what the viewer looks at. He is not sure that the display is still needed: H turns it off.
 - The planets and moons stand where JPL's Horizons puts them at noon on 24 December 2026 (`canvases/space_time/journey.gd`). Every world is passed at about the same height, 20,000 km (`HEIGHT` in `solar.gd`), so they look as large against each other as they are. Before, small ones were passed much nearer.
 - We come from the heliopause at 120 au and go back out to it. The most is 1,460 times the speed of light. Neptune to Uranus is 26.4 au in six and a half minutes. Each planet is met once on the way in; on the way out the Earth and Jupiter.
 - Moons in it: Triton; Titania, Oberon; Titan, Rhea; Ganymede, Callisto, Europa, Io; ours. `order_moons()` keeps their planet out of our way.
 - The wells, worlds, rings, rocks, stars, dust, Van Allen belts and corona answer the drums: `canvases/README.md`, "How Space-time answers a song".
 - Of 41 kick-ins in the mix, we land on 32. Of 44 falls, 32 throw us. Of 138 landings, 135 are on a measure; of 40 in Xanadu, 38. There are 46 rolls and loops.
-- The view turns 10 degrees a second in the middle, 90% of the time under 24. It is tipped more than 60 degrees for 5.4% of the ride. The planets are in the picture for 66 to 92% of the time we are at them, the moons for 47 to 62%.
+- The view turns 10 degrees a second in the middle, 90% of the time under 22. It is tipped more than 60 degrees for 4.8% of the ride. From one frame to the next its turning changes by at most 9 degrees a second, against 115 before. The planets are in the picture for 62 to 92% of the time we are at them, the moons for 46 to 58%.
 - The picture shows no words; `--words=on` does. The lyrics are Ian's own texts for the 12 songs that have words, in `lyrics/`, timed by `mix/time_words.py`. Sabrosa and Shambala are instrumentals and show nothing. Where a chorus repeats the same words, the lines are pinned in `mix/line_times.py` from where the voice sets in. The times were checked against the separated voices, not by ear.
 - A tiny man waves from Ganymede, Io and Mercury (`choose_guy()` in `space_time.gd`): a wish of a friend of Ian's.
 - All tests of the ride pass: the mix in seven parts, the made-up song, Xanadu and the song without a map of its own. So do those of the display and of the host.
-- Of 993 drum hits in the mix, 911 can be seen in the squares of light (593 of 625 on the sheet, 318 of 368 in the air), against 944 in the seventh version. The view follows the worlds more, and the squares are then at its edge. The rest of the surroundings is not counted in this.
+- The squares of light fill 4.5% of the picture in the middle, against 3.0% in the eighth version. Of 1,190 moments, one every two seconds, they fill less than 1.5% of it in 84, against 361, and less than 0.5% in 28, against 193. Those left are mostly in loops, where we look at the sky, and at the Sun.
+- Of 993 drum hits in the mix, 898 can be seen in the squares of light (575 of 625 on the sheet, 323 of 368 in the air), against 911 in the eighth version.
 - The floor is half see-through: `solid` in `sheet.gdshader` sets it. Rings, air and comet tails still end where they pass behind the floor.
-- Flashing: 13 of 149,452 frames change more than a quarter of the picture, against 91 in the sixth version. The most is 38%, at 38:24, as we swing round the Sun; the others are at 26 to 28%.
+- Flashing: 2 of 149,452 frames change more than a quarter of the picture, both at 38:24 (34%), as we swing round the Sun. The eighth version had 13.
 - The authenticity check has begun (2026-12-24): sunlight, sky, poles, spins, colors, rings and comets are corrected. `docs/solar-system.md` says what was wrong and what is left.
 - Seven Godot windows drawing at once made the graphics card drop one of them ("device lost", nvlddmkm event 153). With four the same stretch runs through. A single ride has never done it.
 
@@ -54,10 +55,10 @@ GeForce GTX 1660 Ti, 3840 x 2160, the Godot 4.8 editor program, a whole song run
 
 | Song | Frame, middle | 99% under | Longest | Graphics | Script |
 | --- | --- | --- | --- | --- | --- |
-| Beastie Boys mix, 41:31, in 20 s | 7.14 ms | 8.33 ms | 40.82 ms | 6.59 ms | 0.66 ms |
-| Xanadu, in 20 s | 7.31 ms | 8.88 ms | 19.21 ms | 6.75 ms | 0.50 ms |
+| Beastie Boys mix, 41:31, in 20 s | 7.41 ms | 8.33 ms | 15.75 ms | 6.86 ms | 0.74 ms |
+| Xanadu, in 20 s | 7.58 ms | 9.09 ms | 14.97 ms | 7.03 ms | 0.60 ms |
 
-These are of the eighth version, with the display on. Each run has one or a few long frames, of 19 to 41 ms, in which neither the graphics card nor the script took longer than usual; the cause is not known. The same run an hour before had 19.92 ms at the longest. The seventh took 6.94 ms in the middle. A frame has 16.67 ms at 60 Hz. The card slows as it warms, so compare versions turn about, in the same minutes.
+These are of the ninth version, with the display on. The eighth took 7.14 ms and 7.31 ms in the middle, and had single frames of 19 to 41 ms whose cause is not known; there were none in these two runs. A frame has 16.67 ms at 60 Hz. The card slows as it warms, so compare versions turn about, in the same minutes.
 
 Getting the mix ready takes 7 s for the flight alone and up to 12 s with every test running at once, and Xanadu about 3 s: the flight is worked out as a whole before the song begins. The player should do this while something else is shown.
 

@@ -119,6 +119,7 @@ func _input(event: InputEvent) -> void:
 				get_window().mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
 			KEY_H:
 				hud.visible = not hud.visible
+				hud.show_at(time)          # So that it is right while paused, too.
 			KEY_SPACE:
 				player.stream_paused = not player.stream_paused
 				set_process(not player.stream_paused)

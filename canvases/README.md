@@ -125,7 +125,7 @@ A map may hold `route`, for a journey through a whole mix; `flight.gd` describes
 
 | In the map | In the picture |
 | --- | --- |
-| Sound | Squares of light on the sheet, in 16 lanes: bass in the middle, high notes at the edges, left and right as in the recording. A row lights up about a second of travel ahead of us, at the moment it is heard; we ride towards it, and it goes out before we reach it. Beyond, what is to come glows faintly. All that is lit beats with what sounds now in its lane. |
+| Sound | Squares of light on the sheet, in 16 lanes: bass in the middle, high notes at the edges, left and right as in the recording. They are what the viewer looks at. A row lights up 1.6 seconds of travel ahead of us, at the moment it is heard, and comes towards us; it dims over the second half of the way and is out when it reaches us. Beyond, what is to come glows faintly. A quiet part is raised, by up to 2.2 times, so that it does not go dark. The view never looks far away from them (`LIT_WITHIN` in `space_time.gd`), but in rolls and loops. Over the rings of Saturn they lie on the rings. |
 | How full the song is | How fast we are, how long and slow the flights are, and how bright the sheet, the squares and the dust are. A quiet part floats long and dim; a full one is fast, tight and bright. |
 | It kicks in | We land on that beat where the flight allows it, the speed steps up, and a larger ripple runs over the sheet |
 | It falls back | We are thrown into a long, slow flight |

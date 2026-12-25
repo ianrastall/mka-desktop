@@ -81,7 +81,7 @@ void fragment() {
 	float step_ = 520.0, px = max(fwidth(deep) / step_, 1e-4), off = abs(fract(deep / step_ - 0.5) - 0.5), wide = max(0.035, px * 1.2);
 	float contour = smoothstep(wide * 0.5 + px * 0.7, wide * 0.5 - px * 0.2, off) * min(1.0, 0.035 / wide + 0.12) * smoothstep(1.4, 0.5, px);
 	float rim = smoothstep(0.04, 0.10, pit) * smoothstep(0.34, 0.20, pit);
-	c += (mine * 0.10 * smoothstep(0.03, 0.12, pit) + mix(mine, color_low, 0.55) * kick * 1.45 * smoothstep(0.16, 0.42, pit) + mix(mine, vec3(1.0), 0.35) * snare * 1.3 * rim) * contour * away * level;
+	c += (mine * 0.10 * smoothstep(0.03, 0.12, pit) + mix(mine, color_low, 0.55) * kick * 1.1 * smoothstep(0.16, 0.42, pit) + mix(mine, vec3(1.0), 0.35) * snare * 1.0 * rim) * contour * away * level;
 	float ring = distance(at, ripple.xy) - ripple.z * 7500.0;      // Where we landed, a wave runs out.
 	c += mine * exp(-ring * ring / 40000.0) * ripple.w * exp(-ripple.z * 1.6) * smoothstep(300.0, 2700.0, far);
 	ALBEDO = c * solid + lights(at) * level;
