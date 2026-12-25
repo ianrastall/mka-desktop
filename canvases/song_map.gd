@@ -9,7 +9,7 @@ var length := 0.0
 var measures := PackedFloat64Array()
 var sections: Array[Dictionary] = []   # start, end, level (0 quietest part of this song, 1 loudest), voice, alike
 var drums: Array[Dictionary] = []      # time, kind, strength
-var notes: Array[Dictionary] = []      # time, length, pitch (0 lowest for its instrument, 1 highest), strength, instrument
+var notes: Array[Dictionary] = []      # time, length, pitch (0 lowest for its instrument, 1 highest), tone (as in MIDI), strength, instrument
 var voice: Array[Vector2] = []
 var big: Array[Dictionary] = []        # time, strength
 var beats := PackedFloat64Array()
@@ -59,7 +59,7 @@ static func from(data: Dictionary) -> SongMap:
 		span[str(n[4])] = Vector2(minf(s.x, float(n[2])), maxf(s.y, float(n[2])))
 	for n in data.get("notes", []):
 		var s: Vector2 = span[str(n[4])]
-		map.notes.append({time = float(n[0]), length = float(n[1]), pitch = (float(n[2]) - s.x) / maxf(1, s.y - s.x), strength = float(n[3]), instrument = str(n[4])})
+		map.notes.append({time = float(n[0]), length = float(n[1]), pitch = (float(n[2]) - s.x) / maxf(1, s.y - s.x), tone = float(n[2]), strength = float(n[3]), instrument = str(n[4])})
 	for v in data.get("voice", []):
 		map.voice.append(Vector2(v[0], v[1]))
 	for b in data.get("big", []):

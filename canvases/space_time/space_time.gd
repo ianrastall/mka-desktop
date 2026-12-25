@@ -17,6 +17,7 @@ const WELLS := 64            # As many as sheet.gdshader takes.
 const VIEW := 24000.0 * SCALE        # How far the sheet is seen.
 const OUT := 60000.0 * SCALE         # What is further away than this is drawn here, as large as it looks from there.
 const LEADS := 1.6            # A beat strikes in the lines as far ahead as we go in so many seconds.
+const BASS := 52.0            # Notes under this one, the E below middle C, are the bass.
 const PLACES := 256           # Into how many places the way to there is cut.
 const LOOKS := 0.88           # We look where we shall be in so many seconds: among the lights.
 const LIT_WITHIN := 0.62     # The lights are never further from the middle of the picture than this, in radians.
@@ -402,11 +403,11 @@ func show_beats(t: float, us: Vector2, way: Vector2, heard: float) -> void:
 	var pace := pace_at(t)
 	var reach := pace * LEADS * 1.35
 	var struck: Array[Dictionary] = []
-	for list in [map.drums, map.notes]:       # Where no drum plays, the notes take their place, softly.
+	for list in [map.drums, map.notes]:       # Where no drum plays, the bass strikes as the kick does, and the higher notes softly.
 		var n := SongMap.first(list, t + 0.0001) - 1
 		while n >= 0 and t - list[n].time < LEADS * 1.5:
 			if list == map.drums or not drums_near(list[n].time):
-				struck.append({time = list[n].time, strength = list[n].strength, kind = list[n].kind} if list == map.drums else {time = list[n].time, strength = 0.8, kind = "note"})
+				struck.append({time = list[n].time, strength = list[n].strength, kind = list[n].kind} if list == map.drums else {time = list[n].time, strength = 0.8, kind = "kick" if list[n].tone < BASS else "note"})
 			n -= 1
 	for d in struck:
 		if d.time > silent.x and d.time < silent.y:
