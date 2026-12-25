@@ -4,7 +4,7 @@
 
 A canvas shows any moment by itself, so each piece is filmed on its own and the pieces join without a seam. 60 frames a second.
 The pieces stay in build/film, so that a film that was stopped goes on where it was: empty that folder after a change to the ride.
-Needs ffmpeg, and about 12 GB for the pieces being worked on. Never more than four at once: the graphics card gave up on seven.
+Needs ffmpeg, and about 12 GB for the pieces being worked on. Three at once is as many as a graphics card with 6 GB holds in 4K: with four all of them crawl.
 """
 import subprocess
 import sys
@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 RATE = 60
-PIECE = 600                      # Frames. An AVI file may not grow past 4 GB, and ten seconds in 4K are about two.
+PIECE = 900                      # Frames. An AVI file may not grow past 4 GB, and fifteen seconds in 4K are up to three.
 
 
 def main(godot, song, out, **ask):

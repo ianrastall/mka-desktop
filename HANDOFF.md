@@ -33,7 +33,7 @@ The journey through the Beastie Boys mix is built, from Neptune to the Sun and o
 - Of 41 kick-ins in the mix, we land on 32. Of 44 falls, 32 throw us. Of 138 landings, 135 are on a measure; of 40 in Xanadu, 38. There are 46 rolls and loops.
 - The view turns 10 degrees a second in the middle, 90% of the time under 22. It is tipped more than 60 degrees for 4.8% of the ride. The planets are in the picture for 61 to 92% of the time we are at them, the moons for 46 to 59%. The eyes are 950 above the sheet, not 360, or the outer columns would lie behind the slope.
 - The picture shows no words and no figures.
-- `mix/film_mix.py` films the mix in 4K, 60 frames a second, one video for each song, `Space-time 01 ....mp4` and so on in this folder, and puts the whole together if there is room on the disk. Git ignores them. It goes on where it was if it is stopped. Ten seconds take about a minute.
+- `mix/film_mix.py` films the mix in 4K, 60 frames a second, one video for each song, `Space-time 01 ....mp4` and so on in this folder, and puts the whole together if there is room on the disk. Git ignores them. It goes on where it was if it is stopped. Fifteen seconds take a little under two minutes, so the whole mix about five hours.
 - A tiny man waves from Ganymede, Io and Mercury (`choose_guy()` in `space_time.gd`): a wish of a friend of Ian's.
 - All tests of the ride pass: the mix in seven parts, the made-up song, Xanadu and the song without a map of its own. So do those of the journey and of the host.
 - The lights fill 5.4% of the picture in the middle. Of 1,190 moments, one every two seconds, they fill less than 1.5% of it in 70 and less than 0.5% in 33: in loops, at the Sun, and where nothing plays. With the four columns it was 3.7%, 162 and 47.
