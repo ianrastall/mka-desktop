@@ -39,7 +39,7 @@ They use one map with beats, drums, notes, voice, sections and big moments. No c
 - Outside big moments, no more than about a quarter of the picture changes brightness at once. This was measured on frames 1/15 s apart.
 - The quiet part is dark, and the loud part bursts.
 
-The nose of the jet is there because the idea is a point of view. There is no rider, pilot or story.
+The nose of the jet in the sketch is out: no vehicle is ever seen (Ian, 2026-12-24). There is no rider, pilot or story. Newer ideas for Clouds are in [clouds.md](clouds.md).
 
 ## Not settled
 

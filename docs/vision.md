@@ -82,6 +82,24 @@ The video did not store guitar and synth as separate instruments: they share one
 - Sharing cue files without the music lets people pass their work on without passing on the recording. Lyrics have the same rights problem, so a shared cue file leaves them out.
 - A cue file is data only, never code. It names a canvas; the canvas is installed separately. Opening someone's music must not run their program.
 
+## Two steps for each wireframe
+
+Ian, 2026-12-25: a wireframe takes two steps. First it is made, with a film, and changes by the minute. Then it is consolidated: what it can do goes into the player and is hardened.
+
+| Run | Step one, made | Step two, in the player |
+| --- | --- | --- |
+| 1. Tube City | Yes, in the Rush Mix video | No |
+| 2. The solar system | First version being filmed; the second is planned in [orb-ride-2.md](orb-ride-2.md) and ends this step | An early state only, in 0.6.0 |
+| 3. Clouds, the jet in the storm | Ideas in [clouds.md](clouds.md) | |
+
+*Proposed* for step two of the second run:
+
+1. The player shows the ride as filmed. `canvases/host.gd` does not load the music painted on the way (`music_way.gd`), and the cue file has no place for the bass line or the colors.
+2. A song can say which canvas it wants. The host knows only one.
+3. What hears the music (`canvases/tools/hear.py`, `mix/make_orb_ride.py`) moves to MKA Studio and works for any song, not for one mix.
+4. Hardening: broken and foreign cue files, long play, two screens, the start of the next song without a gap, speed measured again, then the installer.
+5. Tube City becomes a canvas by the same way in.
+
 ## Canvases
 
 Decided by Ian on 2026-12-23: at least five new wireframe maps to use as canvases, on top of Tube City. Planning them comes before making them.
