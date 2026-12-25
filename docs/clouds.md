@@ -1,6 +1,6 @@
 # Clouds: a jet through a storm
 
-The third wireframe. The idea is Ian's: the view from a fighter jet zooming through storm-ridden clouds (2026-12-23, and again 2026-12-25). Ian's too: the music should be able to play its surroundings. Everything below is *proposed*. Nothing is built.
+The third wireframe. The idea is Ian's: the view from a fighter jet zooming through storm-ridden clouds (2026-12-23, and again 2026-12-25). Ian's too: the music should be able to play its surroundings. **Decided** by Ian on 2026-12-25: the music plays the whole storm, not only a part of it. How it does so, below, is *proposed*. Nothing is built.
 
 ## In one sentence
 
