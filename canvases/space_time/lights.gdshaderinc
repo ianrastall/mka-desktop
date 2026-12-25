@@ -16,7 +16,7 @@ uniform float over = 14.0;       // How high we are over them. Right under us th
 uniform float squares = 1.0;     // How bright they are.
 // If the map says who is on, there are four columns instead, one for each man, and a light in his for every beat that he is on.
 uniform bool by_man = false;
-uniform sampler2D men : filter_nearest, repeat_disable;     // One line for each beat, a channel for each man.
+uniform sampler2D men : filter_nearest, repeat_disable;     // One line for each beat, a channel for each man: how much he is on, and beside it from which side his light comes in.
 uniform vec3 men_colors[4];
 uniform float beats_gone = 0.0;  // The moment, counted in beats.
 const float BEATS_KEPT = 24.0;
@@ -39,7 +39,9 @@ vec3 lights_by_man(vec2 w) {
 	float back = id.x - floor(beats_gone) + BEATS_PAST;
 	if (back < 0.0 || back >= BEATS_KEPT || id.y < 0.0 || id.y > 3.0) return vec3(0.0);
 	int man = int(id.y);
-	bool here = texelFetch(men, ivec2(0, int(back)), 0)[man] > 0.5;
+	float share = texelFetch(men, ivec2(0, int(back)), 0)[man];
+	float side = texelFetch(men, ivec2(1, int(back)), 0)[man];
+	bool here = share > 0.1;
 	// A gap between the beats, wide enough to count them, and a narrow one between the men.
 	vec2 m = min(f, 1.0 - f), wide = vec2(0.09, 0.035);
 	vec2 edge = smoothstep(wide, wide + px, m);
@@ -53,7 +55,15 @@ vec3 lights_by_man(vec2 w) {
 	float fade = lit * smoothstep(0.04, 0.45, w.x / ahead) * smoothstep(0.8, 3.0, w.x / max(over, 1.0)) * smoothstep(reach * 1.2, reach * 0.8, w.x);
 	vec3 c = men_colors[man];
 	// Where a man is not on, a faint outline keeps his place, so that the four columns can be told.
-	float much = here ? 0.62 + 0.75 * rim : 0.32 * (1.0 - smoothstep(0.02, 0.035, inside));
+	// The one who leads fills his square. One who answers or joins in has a bright frame and less within, the less there is of him.
+	float outline = 0.32 * (1.0 - smoothstep(0.02, 0.035, inside));
+	float much = here ? mix(0.10, 0.62, smoothstep(0.35, 1.0, share)) + 0.75 * rim * mix(0.75, 1.0, share) : outline;
+	// When he takes over or joins in, his light runs in from the side of the man before him, within the first half of the beat.
+	if (here && side > 0.2) {
+		float along = side < 0.6 ? f.y : 1.0 - f.y, gone = clamp(-to_come * 2.2 + 0.12, 0.0, 1.0) * 1.15;
+		float front = smoothstep(gone, gone - 0.12, along);
+		much = mix(outline, much + 0.9 * smoothstep(0.22, 0.0, abs(along - gone + 0.06)) * step(gone, 1.12), front);
+	}
 	return c * much * gap * fade * squares;
 }
 vec3 lights(vec2 at) {

@@ -73,6 +73,7 @@ After the sixth version (Ian, 2026-12-24): "It's fantastic", and then:
 - Why this picture belongs to this music is answered if the picture is impressive enough.
 - No display at all: "We first must do without the HUD, period."
 - Each set of lights is four columns, one for each man: Ad-Rock turquoise, Mike D red, MCA violet, Mix Master Mike green, from left to right. Each beat that one of them is on gets that light. With who is on when worked out, the video can be rendered.
+- The lights show everybody who is on at a beat, and not only the one who leads the line. The interplay between the men is animated too.
 - The distances need to be correct. That means far more travel between planets, and covering much less of the system at a time.
 
 `canvases/README.md` says how that is done and what is true in it. The skating report, `Solar System Gravity Skateboarding Physics.docx`, is used only for this: a landing is fixed by the beat, and the arc is worked out backwards from it.

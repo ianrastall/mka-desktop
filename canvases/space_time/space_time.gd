@@ -61,7 +61,8 @@ const BEATS_AHEAD := 3        # A beat lights up a measure of travel ahead of us
 const BEATS_KEPT := 24        # Beats in sight, and how many of those have been heard. lights.gdshaderinc has the same numbers.
 const BEATS_PAST := 8
 var beats := PackedFloat64Array()       # When each beat begins, also where nothing beats for a while.
-var on := PackedByteArray()             # Four for each beat: who is on.
+var on := PackedByteArray()             # Four for each beat: how much each man is on, 255 for the one who leads.
+var from_side := PackedByteArray()      # And from which side his light comes in: 1 left, 2 right, 0 all at once.
 var men_picture: ImageTexture
 var loudness := PackedFloat32Array()
 var colors: Array[Color] = []           # Of each section
@@ -95,7 +96,7 @@ func color_sections() -> void:
 
 
 func lay_out_beats() -> void:
-	men_picture = ImageTexture.create_from_image(Image.create_empty(1, BEATS_KEPT, false, Image.FORMAT_RGBA8))
+	men_picture = ImageTexture.create_from_image(Image.create_empty(2, BEATS_KEPT, false, Image.FORMAT_RGBA8))
 	if map.turns.is_empty() or map.beats.size() < 16:
 		return
 	var usual := 0.6
@@ -108,6 +109,14 @@ func lay_out_beats() -> void:
 			usual = lerpf(usual, clampf(gap / parts, 0.3, 1.2), 0.2)
 		beats.append(map.beats[k])
 	on.resize(beats.size() * 4)
+	from_side.resize(on.size())
+	if not map.men.is_empty():            # Heard beat by beat, also who answers and who joins in.
+		for w in map.men:
+			var k := beat_index(w[0])
+			for man in 4:
+				on[k * 4 + man] = maxi(on[k * 4 + man], roundi(255 * clampf(w[man + 1], 0, 1)))
+		pass_on()
+		return
 	var names := MEN.keys()
 	for w in map.turns:
 		var man := names.find(w.name)
@@ -117,6 +126,26 @@ func lay_out_beats() -> void:
 			if shared > 0.3 * (beats[k + 1] - beats[k]):       # He is on this beat, and does not only run over into it.
 				on[k * 4 + man] = 255
 			k += 1
+	pass_on()
+
+
+## The beat that begins nearest to a moment.
+func beat_index(t: float) -> int:
+	var k := clampi(beats.bsearch(t), 1, beats.size() - 1)
+	return k if beats[k] - t < t - beats[k - 1] else k - 1
+
+
+## When one man takes over from another or joins him, his light comes in from the side of the one who was on.
+func pass_on() -> void:
+	for k in range(1, beats.size()):
+		for man in 4:
+			if on[k * 4 + man] == 0 or on[k * 4 - 4 + man] > 0:
+				continue
+			var nearest := 9
+			for other in 4:
+				if on[k * 4 - 4 + other] > 0 and absi(other - man) < nearest:
+					nearest = absi(other - man)
+					from_side[k * 4 + man] = 1 if other < man else 2
 
 
 ## Which beat it is, and how much of it has gone.
@@ -789,11 +818,14 @@ func show_sound(t: float, us: Vector2, way: Vector2, color: Color, shown: float)
 	var lasts := (beat_time(b + 4) - beat_time(b - 4)) / 8        # A beat now: the middle of eight.
 	var from := int(floorf(b)) - BEATS_PAST
 	var lit := PackedByteArray()
-	lit.resize(4 * BEATS_KEPT)
-	for k in BEATS_KEPT * 4:
-		if from * 4 + k >= 0 and from * 4 + k < on.size():
-			lit[k] = on[from * 4 + k]
-	men_picture.update(Image.create_from_data(1, BEATS_KEPT, false, Image.FORMAT_RGBA8, lit))
+	lit.resize(8 * BEATS_KEPT)
+	for k in BEATS_KEPT:
+		for man in 4:
+			var at := (from + k) * 4 + man
+			if at >= 0 and at < on.size():
+				lit[k * 8 + man] = on[at]
+				lit[k * 8 + 4 + man] = from_side[at] * 100
+	men_picture.update(Image.create_from_data(2, BEATS_KEPT, false, Image.FORMAT_RGBA8, lit))
 	for m: ShaderMaterial in looks:
 		m.set_shader_parameter("men", men_picture)
 		m.set_shader_parameter("men_colors", MEN.values())

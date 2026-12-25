@@ -7,8 +7,9 @@ there, and read if it is: then its letters count, and not those below. It holds 
 
 One letter for each line of a song, in the order of the texts in lyrics/, and none of the words:
 A Ad-Rock, D Mike D, M MCA, B Mike D and MCA, * all three, G the DJ, as for a voice that he plays from a record.
-KNOWN songs are as the texts name them. The others were heard: a computer learned the three voices from the known songs and from
-those in which they call each other by name. On songs it had not heard it was right in about 85 of 100 lines, so expect wrong ones.
+KNOWN songs are as the texts name them. The others were heard, by the print of the voice (see hear_men.py), by how high it is, MCA
+the deepest and Ad-Rock the highest, and by who is called on. On known songs, without being told, that was right in 87 to 100 of
+100 lines, so expect some wrong ones. This says who leads a line. Who else is on in it, beat by beat, hear_men.py adds.
 Wherever the music plays and nobody raps for a measure or longer, Mix Master Mike is on.
 """
 import json
@@ -22,15 +23,15 @@ NAMES = {"A": ["Ad-Rock"], "D": ["Mike D"], "M": ["MCA"], "B": ["Mike D", "MCA"]
 KNOWN = {1, 11, 14}
 LINES = {
     1: "* AAAAA DDDD MMMM *** DDDD MMMM AAAA ***** MMMM AAAA DDDD ***",
-    2: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-    3: "BBBB BBBB MMMMMMDMMMDMMDMDMMM BBBBBBB MMDDDDDDMMMMMM BBBB MMDDDMMDDDDMMMDDDMMDD DDDDDDD",
-    4: "DDDMDDDMDMDMDM ** AAAAA MMMMMMMMMM DDAAAAAAMM MMMAMMDMMMAAAMMMM",
-    5: "** AAADDDDMAAMM * MMMMAMMDDDAAA *** AAMMMMDDAAAM ***********",
-    6: "********** AAAAAAAA MMMM DDDD ** AAAA MMMM DDDD AA ****** MMMM DDDD * AAAAA MMM **********",
+    2: "D" * 40,
+    3: "BBBBBBBBMDMMDMDMMMDMMDMDMDMBBBBBBBMMDDDDDDMMMMMMBBBBDMDDMDMMDDMDMDMDMDMDDDDDDDDD",
+    4: "AADMDDAMDMDMMA**AAMMMMMMMMMMMMDDDDDDDDDMMMMMAMMDMMMMDDMAMM",
+    5: "**AADDDDDMDAMM*MMDMAMMDDDAAM***AAMMMMDDAAMM***********",
+    6: "**********DDDDMMAAMMMMDDDA**AAAAMMMMDDDDAA******MMMMDDDD*MAAAMMMM**********",
     7: "GGGGGGGGGG",
-    8: "MMMMMMMMM DDDDDD AAAAAA MMMMMMMM DDDDDD MMMMMMM AAAAAAAA DDDDDD MMMDMAA*",
+    8: "AMMMMMMMMDDDDDDAAAAAAMMMMMMDMDDDDDAMMMMMMMAAAAAAAADDDDDDDMADDDA*",
     9: "AAAA DDDD MMMM AAAA DDDD MMMM",
-    10: "AA DDDDD M DD MM A MMMMM AA DD AA DD MMMMM A M * MMMMDDMMM AAA MMM DADAMA*",
+    10: "AADADDDMDDMMAMAAMAAADDDADDMMMDDAM*MMMMDDMMMAAAMMMDMDMMD*",
     11: "GGGGGG AAAAAAAAAAAAAAAAA DDDDDDDDDDDDDDDDDDDDD MMMMMMMMMMMMMMMMMMMMMMM",
     14: "M" * 48,
 }
@@ -51,6 +52,12 @@ def read_list(path):
     return found
 
 
+def letters_of(by_hand=None):
+    """The letters of each song: from the list, if there is one, and else from LINES."""
+    lines = read_list(Path(by_hand)) if by_hand else LINES
+    return {k: v.replace(" ", "") for k, v in lines.items()}
+
+
 def write_list(path, stems, titles):
     out = ["Who is on, line by line. Change the letter after the time, save the file, and leave the rest as it is.", "",
            "A  Ad-Rock", "D  Mike D", "M  MCA", "B  Mike D and MCA", "*  all three", "G  Mix Master Mike", ""]
@@ -68,16 +75,13 @@ def write_list(path, stems, titles):
 def main(stems, folder, by_hand=None):
     path = Path(folder) / "map.json"
     song = json.loads(path.read_text(encoding="utf-8"))
-    lines = LINES
-    if by_hand:
-        by_hand = Path(by_hand)
-        if not by_hand.exists():
-            write_list(by_hand, stems, list(dict.fromkeys(s["name"] for s in song["sections"])))
-        lines = read_list(by_hand)
+    if by_hand and not Path(by_hand).exists():
+        write_list(Path(by_hand), stems, list(dict.fromkeys(s["name"] for s in song["sections"])))
+    lines = letters_of(by_hand)
     turns, wrong = [], []
     for k in range(14):
         rows = json.loads((Path(stems) / f"timed-{k:02}.json").read_text(encoding="utf-8"))
-        letters = lines.get(k + 1, "").replace(" ", "")
+        letters = lines.get(k + 1, "")
         if len(rows) != len(letters):
             wrong.append("song %d has %d lines and %d letters" % (k + 1, len(rows), len(letters)))
             continue
@@ -101,6 +105,7 @@ def main(stems, folder, by_hand=None):
             free.append([round(beat[0] - 0.02, 3), round(a, 3), "Mix Master Mike"])
         end = max(end, b)
     song["turns"] = sorted(turns + free)
+    song.pop("men", None)              # Heard with the lines as they were: hear_men.py does it again.
     path.write_text(json.dumps(song), encoding="utf-8", newline="\n")
     print({name: "%.0f s" % sum(b - a for a, b, n in song["turns"] if n == name) for names in "ADMG" for name in NAMES[names]}, len(song["turns"]), "turns")
 

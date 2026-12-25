@@ -46,6 +46,16 @@ func beats() -> void:
 			lit.append([k / 4, k % 4])
 	check(lit == [[4, 0], [5, 0], [6, 1], [6, 2], [7, 2], [40, 3], [41, 3]], "who is on at which beat: %s" % str(lit))
 	check(absf(canvas.beat_at(3.25) - 6.5) < 0.001 and absf(canvas.beat_time(6.5) - 3.25) < 0.001, "which beat it is")
+	check(canvas.from_side[6 * 4 + 1] == 1 and canvas.from_side[4 * 4] == 0 and canvas.from_side[7 * 4 + 2] == 0, "a light comes in from the side of the man before")
+	canvas.free()
+	# Heard beat by beat: one leads, another answers.
+	data.men = [[2.0, 1, 0, 0, 0], [2.49, 0.6, 0, 1, 0], [3.0, 0, 0, 0, 1]]
+	canvas = Canvas.new()
+	canvas.map = SongMap.from(data)
+	canvas.lay_out_beats()
+	var row: PackedByteArray = canvas.on.slice(16, 28)
+	check(row == PackedByteArray([255, 0, 0, 0, 153, 0, 255, 0, 0, 0, 0, 255]), "who leads and who answers: %s" % str(row))
+	check(canvas.from_side[5 * 4 + 2] == 1 and canvas.from_side[5 * 4] == 0 and canvas.from_side[6 * 4 + 3] == 1, "and from where they come")
 	canvas.free()
 	finished += 1
 
