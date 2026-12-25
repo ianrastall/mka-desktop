@@ -10,6 +10,7 @@ const PENALTY := 0.16        # What a new stretch must be worth.
 var stretches: Array[Dictionary] = []      # from, to, level
 var turns: Array[Dictionary] = []          # time, change: more than 0 where it kicks in, less where it falls away
 var silences: Array[Vector2] = []          # Where there is nothing: from, to. Then nothing happens in the picture either.
+var tunes: Array[bool] = []            # Whether something soft is played in each of them.
 var begins := 0.0                          # When the music starts, if it does not at once.
 var beats := PackedFloat64Array()          # The measures, and times between them where a song has none.
 var _levels := PackedFloat32Array()        # Ten a second.
@@ -156,6 +157,9 @@ func find_silences(map: SongMap) -> void:
 				silences.append(Vector2(from, k) / 10.0)
 			from = -1
 	silences = silences.filter(func(s): return s.y - s.x > 2.6)
+	for s in silences:             # Soft, but something is played all along: then it is not dark.
+		var notes := map.notes.filter(func(x): return x.time > s.x and x.time < s.y).size()
+		tunes.append(s.x > 0 and notes > 1.5 * (s.y - s.x))
 
 
 ## 1 where there is nothing. It comes slowly, and is over at once when the music is back.
@@ -164,6 +168,14 @@ func still(t: float) -> float:
 		if t > s.x - 0.5 and t < s.y + 0.3:
 			return smoothstep(s.x - 0.5, s.x + 1.2, t) * (1 - smoothstep(s.y - 0.1, s.y + 0.3, t))
 	return 0.0
+
+
+## The same for what is lit: where something soft is played, it is dimmed and not out.
+func dark(t: float) -> float:
+	for k in silences.size():
+		if tunes[k] and t > silences[k].x - 0.5 and t < silences[k].y + 0.3:
+			return 0.12 * still(t)
+	return still(t)
 
 
 ## It steps up at once, on the beat, and falls more slowly.

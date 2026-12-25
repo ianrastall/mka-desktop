@@ -10,9 +10,8 @@ The music of the journey through the solar system. The recordings stay out of Gi
 | `hear_words.py` | `lyrics.lrc` in the song folder: the words with their times, heard in the separated voices by Whisper on this computer. Several minutes a song. The words are the writers' own, so the file stays out of Git. |
 | `time_words.py` | The same `lyrics.lrc`, with the real words where there are any: plain texts in `lyrics/`, one for each song, which Git ignores. What was heard shows roughly where a line is, then Whisper is given the right words and places each one. About a minute a song. |
 | `line_times.py` | Nothing by itself: the lines that `time_words.py` has to be told where to put. |
-| `turns.py` | `turns` in `map.json`: who is on when, from one letter for each line of each song. Run it after `make_map.py`. Three songs are as the texts name the men; the others were heard and may be wrong in places. Corrections belong in `Who-is-on.txt` in the project root, which it writes and then reads, and which Git ignores. |
-| `hear_men.py` | `men` in `map.json`: on every beat, who leads, who answers and who joins in. It listens to the separated voice with a model of voice prints, `voxceleb_resnet34_LM.onnx` of WeSpeaker, 26.5 MB, from Hugging Face. Run it after `turns.py`, each time. |
 | `lyrics_file.py` | Nothing by itself: it writes `lyrics.lrc` for both. |
+| `film_mix.py` | One video in 4K for each song, and the whole mix from those. It goes on where it was if it is stopped. |
 
 Each script says at its top how to run it. The song folder also needs the mix as a 16-bit `song.wav`. Then `canvases/tools/add_sound.py SONG_FOLDER` adds the sound to the map; the squares of light need it.
 

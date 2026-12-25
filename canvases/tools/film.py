@@ -1,6 +1,6 @@
 """Films a ride, in pieces side by side, and puts the song under it.
 
-    python canvases/tools/film.py GODOT SONG_FOLDER OUT.mp4 [--from=0] [--to=SECONDS] [--size=3840x2160] [--at-once=3] [--keep=FOLDER]
+    python canvases/tools/film.py GODOT SONG_FOLDER OUT.mp4 [--from=0] [--to=SECONDS] [--size=3840x2160] [--at-once=3] [--crf=20] [--keep=FOLDER]
 
 A canvas shows any moment by itself, so each piece is filmed on its own and the pieces join without a seam. 60 frames a second.
 The pieces stay in build/film, so that a film that was stopped goes on where it was: empty that folder after a change to the ride.
@@ -36,7 +36,7 @@ def main(godot, song, out, **ask):
         wrong = [line for line in (log.stdout + log.stderr).splitlines() if "ERROR" in line and "leaked" not in line]
         part = folder / f"{k:03}.part.mp4"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-an", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-frames:v", str(n), "-c:v", "libx264", "-preset", "faster",
-                        "-crf", "17", "-g", "60", "-threads", "5", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", str(part)], check=True)
+                        "-crf", ask.get("crf", "20"), "-g", "60", "-threads", "5", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", str(part)], check=True)
         got = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height,nb_frames", "-of", "csv=p=0", str(part)], capture_output=True, text=True).stdout.strip()
         if got != "%s,%d" % (size.replace("x", ","), n):
             wrong.append(f"it is {got}, not {size} and {n} frames")

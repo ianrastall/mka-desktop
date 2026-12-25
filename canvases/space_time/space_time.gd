@@ -8,6 +8,7 @@ extends Node3D
 const Flight := preload("res://space_time/flight.gd")
 const Land := preload("res://space_time/land.gd")
 const Solar := preload("res://space_time/solar.gd")
+const Pattern := preload("res://space_time/pattern.gd")
 
 const SCALE := Flight.SCALE   # How much larger than it is worked out everything is.
 const GUY_TALL := 0.24       # His height, in radii of the moon he stands on. A true one could not be seen.
@@ -55,15 +56,11 @@ var guy_stands: Array[Dictionary] = []  # world, spot (on its surface, before it
 var with_guy := true
 var rows := PackedByteArray()           # The sound in rows of 17: the lanes, and a big moment in the last one.
 var sound_picture: ImageTexture
-# Four columns, one for each man, and in them a light for every beat that he is on. From left to right (Ian, 2026-12-24).
-const MEN := {"Ad-Rock": Vector3(0.0, 0.80, 0.78), "Mike D": Vector3(1.0, 0.03, 0.03), "MCA": Vector3(0.46, 0.08, 1.0), "Mix Master Mike": Vector3(0.05, 0.85, 0.06)}
-const BEATS_AHEAD := 3        # A beat lights up a measure of travel ahead of us.
-const BEATS_KEPT := 24        # Beats in sight, and how many of those have been heard. lights.gdshaderinc has the same numbers.
-const BEATS_PAST := 8
-var beats := PackedFloat64Array()       # When each beat begins, also where nothing beats for a while.
-var on := PackedByteArray()             # Four for each beat: how much each man is on, 255 for the one who leads.
-var from_side := PackedByteArray()      # And from which side his light comes in: 1 left, 2 right, 0 all at once.
-var men_picture: ImageTexture
+const BEATS_AHEAD := 3        # A light comes on a measure of travel ahead of us.
+const LIGHTS_KEPT := 48       # Rows of lights in sight, half a beat each, and how many of those have been heard. lights.gdshaderinc has the same numbers.
+const LIGHTS_PAST := 16
+var pattern: Pattern
+var lights_picture: ImageTexture
 var loudness := PackedFloat32Array()
 var colors: Array[Color] = []           # Of each section
 var now := {}                           # Where we truly are at the moment shown: see journey.gd.
@@ -75,7 +72,8 @@ func prepare(song: SongMap) -> void:
 	solar = Solar.new(flight)
 	color_sections()
 	lay_out_sound()
-	lay_out_beats()
+	pattern = Pattern.new(map, flight.drama)
+	lights_picture = ImageTexture.create_from_image(Image.create_empty(Pattern.ACROSS, LIGHTS_KEPT, false, Image.FORMAT_RGBA8))
 	choose_comets()
 	build()
 	choose_guy()
@@ -93,70 +91,6 @@ func color_sections() -> void:
 		var hue: float = lerpf(0.61, 0.50, s.level / 0.5) if s.level < 0.5 else lerpf(0.50, 0.92, (s.level - 0.5) / 0.5)
 		hue += (kinds.find(s.alike) % 4) * 0.05
 		colors.append(Color.from_hsv(fposmod(hue, 1.0), 0.88, 1.0))
-
-
-func lay_out_beats() -> void:
-	men_picture = ImageTexture.create_from_image(Image.create_empty(2, BEATS_KEPT, false, Image.FORMAT_RGBA8))
-	if map.turns.is_empty() or map.beats.size() < 16:
-		return
-	var usual := 0.6
-	for k in map.beats.size():
-		if k:                          # Where the beat rests, its length goes on.
-			var gap := map.beats[k] - map.beats[k - 1]
-			var parts := maxi(1, roundi(gap / usual)) if gap > usual * 1.7 else 1
-			for p in range(1, parts):
-				beats.append(map.beats[k - 1] + gap * p / parts)
-			usual = lerpf(usual, clampf(gap / parts, 0.3, 1.2), 0.2)
-		beats.append(map.beats[k])
-	on.resize(beats.size() * 4)
-	from_side.resize(on.size())
-	if not map.men.is_empty():            # Heard beat by beat, also who answers and who joins in.
-		for w in map.men:
-			var k := beat_index(w[0])
-			for man in 4:
-				on[k * 4 + man] = maxi(on[k * 4 + man], roundi(255 * clampf(w[man + 1], 0, 1)))
-		pass_on()
-		return
-	var names := MEN.keys()
-	for w in map.turns:
-		var man := names.find(w.name)
-		var k := maxi(0, beats.bsearch(w.from) - 1)
-		while man >= 0 and k + 1 < beats.size() and beats[k] < w.to:
-			var shared: float = minf(w.to, beats[k + 1]) - maxf(w.from, beats[k])
-			if shared > 0.3 * (beats[k + 1] - beats[k]):       # He is on this beat, and does not only run over into it.
-				on[k * 4 + man] = 255
-			k += 1
-	pass_on()
-
-
-## The beat that begins nearest to a moment.
-func beat_index(t: float) -> int:
-	var k := clampi(beats.bsearch(t), 1, beats.size() - 1)
-	return k if beats[k] - t < t - beats[k - 1] else k - 1
-
-
-## When one man takes over from another or joins him, his light comes in from the side of the one who was on.
-func pass_on() -> void:
-	for k in range(1, beats.size()):
-		for man in 4:
-			if on[k * 4 + man] == 0 or on[k * 4 - 4 + man] > 0:
-				continue
-			var nearest := 9
-			for other in 4:
-				if on[k * 4 - 4 + other] > 0 and absi(other - man) < nearest:
-					nearest = absi(other - man)
-					from_side[k * 4 + man] = 1 if other < man else 2
-
-
-## Which beat it is, and how much of it has gone.
-func beat_at(t: float) -> float:
-	var k := clampi(beats.bsearch(t, false) - 1, 0, beats.size() - 2)
-	return k + (t - beats[k]) / (beats[k + 1] - beats[k])
-
-
-func beat_time(b: float) -> float:
-	var k := clampi(int(floorf(b)), 0, beats.size() - 2)
-	return lerpf(beats[k], beats[k + 1], b - k)
 
 
 func lay_out_sound() -> void:
@@ -639,7 +573,7 @@ func show_at(t: float) -> void:
 	var us := Vector2(x - zero_x, z - zero_z)
 	var slope := solar.fall(x, z)          # Heights are counted from the slope towards the Sun where we are.
 	var shown := smoothstep(-0.5, 3.0, t) * (1 - smoothstep(map.length - 7.0, map.length - 0.3, t))
-	var heard := 1.0 - flight.drama.still(t)      # Where there is nothing to hear, nothing lights up.
+	var heard := 1.0 - flight.drama.dark(t)      # Where there is nothing to hear, nothing lights up.
 	var kick := beat(t, "kick", 0.16) * heard
 	var snare := beat(t, "snare", 0.13) * heard
 	var high := last_high(t)                  # The last high sound: which one, and how much of it is left.
@@ -708,7 +642,7 @@ func show_at(t: float) -> void:
 		wave = Vector4(flight.at_x(w.from) - zero_x, flight.at_z(w.from) - zero_z, t - w.from, 0.35 + 2.2 * maxf(0.0, flight.drama.change(w.from)))      # Where the song kicks in, a great one.
 	sheet_look.set_shader_parameter("ripple", wave)
 
-	show_sound(t, us, flat_, color, shown * lerpf(0.95, 1.30, full) * heard)
+	show_sound(t, us, flat_, color, shown * lerpf(0.95, 1.30, full) * heard, kick)
 	var to_sun := show_sun(t, x, z, eye, slope, shown)
 	sky_look.set_shader_parameter("full", full * heard)
 	sky_look.set_shader_parameter("kick", kick)
@@ -773,7 +707,7 @@ func wells_near(x: float, z: float, i: int) -> PackedVector4Array:
 	return out
 
 
-func show_sound(t: float, us: Vector2, way: Vector2, color: Color, shown: float) -> void:
+func show_sound(t: float, us: Vector2, way: Vector2, color: Color, shown: float, kick: float) -> void:
 	const W := SongMap.LANES + 1
 	var slot := t * ROWS
 	var first := int(floorf(slot)) - PAST
@@ -799,43 +733,32 @@ func show_sound(t: float, us: Vector2, way: Vector2, color: Color, shown: float)
 	var looks: Array = [sheet_look] + worlds.filter(func(w): return w.it.name == "Saturn").map(func(w): return w.ring)
 	for m: ShaderMaterial in looks:
 		m.set_shader_parameter("sound", sound_picture)
-		m.set_shader_parameter("by_man", not beats.is_empty())
 		m.set_shader_parameter("us", us)
 		m.set_shader_parameter("way", way)
 		m.set_shader_parameter("bend", -bend)
 		m.set_shader_parameter("slot", slot)
-		m.set_shader_parameter("lane", 600.0 * larger)
-		m.set_shader_parameter("row", pace / ROWS * larger)
-		m.set_shader_parameter("ahead", pace * LEADS * larger)
-		m.set_shader_parameter("reach", pace * LEADS * 1.7 * larger)
 		m.set_shader_parameter("color_low", Vector3(1.0, 0.30, 0.04))
 		m.set_shader_parameter("color_high", Vector3(color.r, color.g, color.b))
 		m.set_shader_parameter("squares", shown * (1.0 - over_rings(t)) if m == sheet_look else shown)      # Not on both at once.
 		m.set_shader_parameter("over", high + EYES)
-	if beats.is_empty():
-		return
-	var b := beat_at(t)
-	var lasts := (beat_time(b + 4) - beat_time(b - 4)) / 8        # A beat now: the middle of eight.
-	var from := int(floorf(b)) - BEATS_PAST
+	const A := Pattern.ACROSS * 4
+	var b := pattern.beat_at(t)
+	var lasts := (pattern.time_of(b + 4) - pattern.time_of(b - 4)) / 8        # A beat now: the middle of eight.
+	var begins := int(floorf(b * Pattern.EACH)) - LIGHTS_PAST
 	var lit := PackedByteArray()
-	lit.resize(8 * BEATS_KEPT)
-	for k in BEATS_KEPT:
-		for man in 4:
-			var at := (from + k) * 4 + man
-			if at >= 0 and at < on.size():
-				lit[k * 8 + man] = on[at]
-				lit[k * 8 + 4 + man] = from_side[at] * 100
-	men_picture.update(Image.create_from_data(2, BEATS_KEPT, false, Image.FORMAT_RGBA8, lit))
+	lit.resize(A * maxi(0, -begins))
+	lit.append_array(pattern.rows.slice(maxi(0, begins) * A, (begins + LIGHTS_KEPT) * A))
+	lit.resize(A * LIGHTS_KEPT)
+	lights_picture.update(Image.create_from_data(Pattern.ACROSS, LIGHTS_KEPT, false, Image.FORMAT_RGBA8, lit))
 	for m: ShaderMaterial in looks:
-		m.set_shader_parameter("men", men_picture)
-		m.set_shader_parameter("men_colors", MEN.values())
-		m.set_shader_parameter("beats_gone", b)
-		m.set_shader_parameter("lane", 1700.0 * larger)
+		m.set_shader_parameter("lit", lights_picture)
+		m.set_shader_parameter("gone", b * Pattern.EACH)
+		m.set_shader_parameter("pulse", kick)
+		m.set_shader_parameter("lane", 6800.0 / Pattern.ACROSS * larger)
 		var long := pace * lasts * larger * (1.0 if m == sheet_look else 0.45)      # The rings are flat, and further off a light on them is only a line.
-		m.set_shader_parameter("row", long)
+		m.set_shader_parameter("row", long / Pattern.EACH)
 		m.set_shader_parameter("ahead", long * BEATS_AHEAD)
 		m.set_shader_parameter("reach", long * BEATS_AHEAD * 2.0)
-
 
 ## The Sun ahead: a star at the outer edge, and the greater part of the sky at the end. Gives back where its light comes from.
 func show_sun(t: float, x: float, z: float, eye: Vector3, slope: float, shown: float) -> Vector3:

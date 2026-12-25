@@ -13,8 +13,6 @@ var notes: Array[Dictionary] = []      # time, length, pitch (0 lowest for its i
 var voice: Array[Vector2] = []
 var big: Array[Dictionary] = []        # time, strength
 var beats := PackedFloat64Array()
-var turns: Array[Dictionary] = []      # from, to, name: who is on when, if the map says so
-var men: Array[PackedFloat64Array] = []   # time, then how much of each of the four is on at that beat, if the map says so
 var route: Array[Dictionary] = []      # at, and what is there: see flight.gd. Empty when the canvas may choose.
 var sound := PackedByteArray()         # How strong each part of the sound is: LANES bytes for each row, RATE rows a second.
 var error := ""
@@ -40,10 +38,6 @@ static func from(data: Dictionary) -> SongMap:
 		map.measures.append(float(t))
 	for t in data.get("beats", []):
 		map.beats.append(float(t))
-	for w in data.get("turns", []):
-		map.turns.append({from = float(w[0]), to = float(w[1]), name = str(w[2])})
-	for w in data.get("men", []):
-		map.men.append(PackedFloat64Array(w))
 	var low := INF
 	var high := -INF
 	for s in data.get("sections", []):

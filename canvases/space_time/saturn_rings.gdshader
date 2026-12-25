@@ -57,7 +57,7 @@ void fragment() {
 	light += (light * 1.2 + color_high * 0.30) * tone * tone * squares * smoothstep(0.5, 1.6, distance(at, eye)) * smoothstep(0.02, 0.4, ring.a);
 	// The ice is darker while we are over it, and darkest beside the squares, or they could not be told from it.
 	vec3 lamps = lights(world_at);
-	light = light * mix(0.5, 1.0, through) * (1.0 - 0.8 * clamp(max(max(lamps.r, lamps.g), lamps.b) * 1.5, 0.0, 1.0)) + lamps * (by_man ? 2.0 : 1.3) * smoothstep(0.02, 0.3, ring.a);
+	light = light * mix(0.5, 1.0, through) * (1.0 - 0.8 * clamp(max(max(lamps.r, lamps.g), lamps.b) * 1.5, 0.0, 1.0)) + lamps * 2.0 * smoothstep(0.02, 0.3, ring.a);
 	ALBEDO = light * level;
 	ALPHA = ring.a * close * mix(1.0, smoothstep(60.0, 4500.0, abs(eye.y) * size), through);
 }

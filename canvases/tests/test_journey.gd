@@ -1,8 +1,10 @@
 extends SceneTree
-## Tests where we are and who is on: godot --headless --path canvases -s res://tests/test_journey.gd -- SONG_FOLDER ...
+## Tests where we are and the lights before us: godot --headless --path canvases -s res://tests/test_journey.gd -- SONG_FOLDER ...
 ## Each folder must hold a map.json.
 
 const Canvas := preload("res://space_time/space_time.gd")
+const Pattern := preload("res://space_time/pattern.gd")
+const Flight := preload("res://space_time/flight.gd")
 const Journey := Canvas.Solar.Journey
 
 var failed := 0
@@ -21,7 +23,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	await process_frame
-	beats()
+	lights()
 	places()
 	for folder in OS.get_cmdline_user_args():
 		ride(folder)
@@ -30,33 +32,32 @@ func run() -> void:
 	quit(mini(failed, 1))
 
 
-## A light for each beat that a man is on, and none for one that he only runs over into.
-func beats() -> void:
-	var data := {length = 40.0, beats = [], turns = [[2.0, 3.0, "Ad-Rock"], [3.0, 4.1, "MCA"], [3.0, 3.5, "Mike D"], [20.0, 21.0, "Mix Master Mike"], [5.0, 6.0, "Somebody"]]}
-	for n in 60:
-		if n < 20 or n > 30:           # The beat rests for a while.
+## The lights: the beat goes on where it rests, nothing is lit where nothing plays, a fuller part has more light than a calm one, and one
+## that returns looks as it did. Every moment has them on the row that belongs to it.
+func lights() -> void:
+	var data := {length = 80.0, beats = [], sections = [], drums = []}
+	for n in 160:
+		if n < 60 or n > 70:           # The beat rests for a while.
 			data.beats.append(n * 0.5)
-	var canvas: Node3D = Canvas.new()
-	canvas.map = SongMap.from(data)
-	canvas.lay_out_beats()
-	check(canvas.beats.size() == 60, "the beat goes on where it rests: %d" % canvas.beats.size())
-	var lit := []
-	for k in canvas.on.size():
-		if canvas.on[k]:
-			lit.append([k / 4, k % 4])
-	check(lit == [[4, 0], [5, 0], [6, 1], [6, 2], [7, 2], [40, 3], [41, 3]], "who is on at which beat: %s" % str(lit))
-	check(absf(canvas.beat_at(3.25) - 6.5) < 0.001 and absf(canvas.beat_time(6.5) - 3.25) < 0.001, "which beat it is")
-	check(canvas.from_side[6 * 4 + 1] == 1 and canvas.from_side[4 * 4] == 0 and canvas.from_side[7 * 4 + 2] == 0, "a light comes in from the side of the man before")
-	canvas.free()
-	# Heard beat by beat: one leads, another answers.
-	data.men = [[2.0, 1, 0, 0, 0], [2.49, 0.6, 0, 1, 0], [3.0, 0, 0, 0, 1]]
-	canvas = Canvas.new()
-	canvas.map = SongMap.from(data)
-	canvas.lay_out_beats()
-	var row: PackedByteArray = canvas.on.slice(16, 28)
-	check(row == PackedByteArray([255, 0, 0, 0, 153, 0, 255, 0, 0, 0, 0, 255]), "who leads and who answers: %s" % str(row))
-	check(canvas.from_side[5 * 4 + 2] == 1 and canvas.from_side[5 * 4] == 0 and canvas.from_side[6 * 4 + 3] == 1, "and from where they come")
-	canvas.free()
+	for n in 4:
+		data.sections.append({start = n * 20.0, end = n * 20.0 + 20.0, intensity = 0.2 if n % 2 == 0 else 0.9, alike = "ab"[n % 2]})
+		for k in (0 if n % 2 == 0 else 40):
+			data.drums.append([n * 20.0 + k * 0.5, "kick" if k % 2 == 0 else "snare", 0.9])
+	var map := SongMap.from(data)
+	var p := Pattern.new(map, Flight.new(map).drama)
+	check(absf(p.beat_at(3.25) - 6.5) < 0.001 and absf(p.time_of(6.5) - 3.25) < 0.001 and absf(p.beat_at(32.5) - 65) < 0.01, "which beat it is")
+	var much := func(from: float, to: float) -> float:
+		var sum := 0.0
+		for row in range(p.row_of(from), p.row_of(to)):
+			for c in Pattern.ACROSS:
+				sum += p.rows[(row * Pattern.ACROSS + c) * 4 + 3] / 255.0
+		return sum / (p.row_of(to) - p.row_of(from)) / Pattern.ACROSS
+	var full: float = much.call(22.0, 37.0)
+	var calm: float = much.call(4.0, 15.0)
+	check(full > calm * 1.3 and full > 0.25, "a full part has more light: %.2f, and a calm one %.2f" % [full, calm])
+	var a: int = p.row_of(24.0) * Pattern.ACROSS * 4
+	var b: int = p.row_of(64.0) * Pattern.ACROSS * 4
+	check(p.rows.slice(a, a + 640) == p.rows.slice(b, b + 640), "a part that returns looks as it did")
 	finished += 1
 
 
@@ -146,6 +147,6 @@ func ride(folder: String) -> void:
 		check(is_finite(now.quick) and now.quick >= 0, "%s: %s km/s at %.1f s" % [folder, now.quick, t])
 		fastest = maxf(fastest, now.quick / Journey.LIGHT)
 		t += 0.37
-	print("%s: at most %.0f times the speed of light, %d beats" % [folder.get_file(), fastest, canvas.beats.size()])
+	print("%s: at most %.0f times the speed of light, %d beats" % [folder.get_file(), fastest, canvas.pattern.beats.size()])
 	canvas.free()
 	finished += 1
