@@ -16,7 +16,7 @@ Version 0.6.0 is the first working player of the second version: it opens an MKA
 
 ## Canvases
 
-The plan for the whole Orb Mix is in `docs/orb-mix.md`: proposed, not yet approved.
+The plan for the whole Orb Mix is in `docs/orb-mix.md`: proposed; Ian said yes to its next step, the sample of the way to Uranus.
 
 After watching songs 1 to 5 of the mix on 2026-12-25 Ian found them boring, and the ride wrong for this music: the rendering was stopped after song 9. The ride is a picture of the solar system without a use yet, and the mix waits for a picture of its own. Show a short sample before filming hours.
 
@@ -26,6 +26,12 @@ On 2026-12-25 Ian changed the music from the Beastie Boys mix to the Orb Mix (`D
 
 ```powershell
 uv run --with numpy --with scipy --with soundfile python canvases/tools/make_theremin.py build/orb/stems.npz build/orb/part.wav build/voyager build/orb/song --first=1085 --zero=1110.86 --beat=0.509814 --bars=39 --lead=7
+```
+
+`Orb-sample-2.mp4` is the second sample, 30:16 to 31:35 of the mix, on the long way to Uranus; Ian asked for it on 2026-12-25. Its stems come from `build/orb/split.py build/orb/u`. The song folder of the first sample is now `build/orb/saturn`. Its lights are 17 to 21 ms behind the sound up to 0:46; after that, and for the ridges of the tune, this was not measured. At most 11.7% of the picture changes within four frames. It was made with:
+
+```powershell
+uv run --with numpy --with scipy --with soundfile python canvases/tools/make_theremin.py build/orb/u/stems.npz build/orb/u/part.wav build/voyager build/orb/uranus --place=uranus --first=1790 --zero=1815.96 --beat=0.521853 --bars=38 --lead=0
 ```
 
 On 2026-12-24 Ian asked for Space-time to be the solar system itself. That is built: `canvases/README.md` says what is true in it and what is not. The two films in this folder show the ride from before that.

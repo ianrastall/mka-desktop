@@ -16,6 +16,8 @@ uniform float lane = 12.0;
 uniform float lanes = 32.0;
 uniform float deep = 28.0;
 uniform float tall = 30.0;
+uniform float sharp = 1.6;       // How narrow the shining line is.
+uniform float shine = 3.4;
 uniform float heard = 1.0;       // How loud it is now.
 uniform float level = 1.0;
 uniform vec3 line_color = vec3(0.16, 0.42, 0.72);
@@ -69,7 +71,7 @@ void fragment() {
 	float bent = clamp(abs(rise) / 22.0, 0.0, 1.0);
 	vec3 mine = mix(line_color, rise > 0.0 ? glide_color : vec3(0.28, 0.36, 1.0), bent * 0.75);
 	vec3 c = mine * grid * away * (0.14 + 0.50 * loud + 1.5 * bent) * mix(0.30, 1.0, near) * level;
-	c += glide_color * pow(s.b, 1.6) * 3.4 * smoothstep(20.0, 150.0, at.y) * level;
+	c += mix(glide_color, vec3(1.0), 0.25 * s.b * step(2.0, sharp)) * min(pow(s.b, sharp) * shine, 3.4) * smoothstep(20.0, 150.0, at.y) * level;
 	c += squares(near_lights, ahead, 40.0) * level;
 	c += squares(high_lights, ahead_high, 160.0) * 1.3 * level;
 	float floor_ = 0.62 * exp(-far / 700.0);

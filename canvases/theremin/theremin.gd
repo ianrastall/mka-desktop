@@ -1,11 +1,9 @@
 extends "res://voyager/voyager.gd"
-## Space-time played like a theremin, on the way of Voyager 2 to Saturn.
+## Space-time played like a theremin, on the way of Voyager 2.
 ##
 ## The sheet scrolls at the beat and nothing changes that. The drums, the bass and the high notes light squares of their own.
-## The bass presses the sheet down where its pitch is, and what glides lifts it. tools/make_theremin.py hears all that and makes the song folder.
+## The bass presses the sheet down where its pitch is, and what glides or is held lifts it. tools/make_theremin.py hears all that and makes the song folder.
 
-const EYES := 62.0               # Over the sheet.
-const DOWN := 10.0               # Degrees we look down.
 const VIEW := 58.0
 const AHEAD := 320.0             # Where a row comes to its moment,
 const LONG := 64.0               # and how far one beat's line is from the next.
@@ -42,9 +40,22 @@ func open(folder: String) -> void:
 	add_child(sheet)
 	var ahead := Vector3(sin(deg_to_rad(about.heading)), 0, cos(deg_to_rad(about.heading)))
 	sheet.basis = Basis.looking_at(ahead)
-	sheet.position = Vector3(0, -EYES, 0)
-	camera.basis = Basis.looking_at(ahead) * Basis(Vector3.RIGHT, -deg_to_rad(DOWN))
 	camera.fov = VIEW
+	for it: Array in [["deep", about.place.deep], ["tall", about.place.tall], ["sharp", about.place.sharp], ["shine", about.place.shine], ["line_color", color(about.place.line)]]:
+		sheet_look.set_shader_parameter(it[0], it[1])
+
+
+static func color(c: Array) -> Vector3:
+	return Vector3(c[0], c[1], c[2])
+
+
+## How high we are over the sheet, and how many degrees we look down.
+func eyes(t: float) -> Vector2:
+	var stops: Array = about.place.eyes
+	var now := Vector2(stops[0][1], stops[0][2])
+	for i in range(1, stops.size()):
+		now = now.lerp(Vector2(stops[i][1], stops[i][2]), smoothstep(stops[i - 1][0], stops[i][0], t))
+	return now
 
 
 static func texture(bytes: PackedByteArray, across: int, along: int) -> ImageTexture:
@@ -80,7 +91,11 @@ static func strip() -> ArrayMesh:
 func show_at(t: float) -> void:
 	var began := Time.get_ticks_usec()
 	var shown := smoothstep(0.0, 1.5, t) * (1.0 - smoothstep(length - 1.6, length - 0.1, t))
+	var from := eyes(t)
+	sheet.position = Vector3(0, -from.x, 0)
+	camera.basis = sheet.basis * Basis(Vector3.RIGHT, -deg_to_rad(from.y))
 	show_sky(t, shown)
+	sheet_look.set_shader_parameter("glide_color", color(about.place.first).lerp(color(about.place.last), smoothstep(0.1, 0.9, t / length)))
 	sheet_look.set_shader_parameter("moment", t)
 	sheet_look.set_shader_parameter("level", shown)
 	sheet_look.set_shader_parameter("heard", heard[clampi(int(t * 60), 0, heard.size() - 1)])

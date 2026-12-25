@@ -1,9 +1,9 @@
-"""Listens to a stretch of music and lays it out for the theremin canvas, with the way of Voyager 2 to Saturn under it.
+"""Listens to a stretch of music and lays it out for the theremin canvas, on the way of Voyager 2.
 
-    uv run --with numpy --with scipy --with soundfile python canvases/tools/make_theremin.py STEMS.npz MUSIC.wav VOYAGER_FOLDER SONG_FOLDER --zero=SECONDS --beat=SECONDS --first=SECONDS --bars=N --lead=BARS
+    uv run --with numpy --with scipy --with soundfile python canvases/tools/make_theremin.py STEMS.npz MUSIC.wav VOYAGER_FOLDER SONG_FOLDER --zero=SECONDS --beat=SECONDS --first=SECONDS --bars=N --lead=BARS [--place=saturn|uranus]
 
 STEMS holds drums, bass, other and vocals (44.1 kHz, one channel) of MUSIC, from the same moment on. --zero is a first beat of a bar, --beat how long a beat is; the film begins
---lead bars before that and lasts --bars bars. VOYAGER_FOLDER is what read_voyager.py wrote.
+--lead bars before that and lasts --bars bars. --place is a part of the flight and what leads there: see PLACES. VOYAGER_FOLDER is what read_voyager.py wrote.
 
 Nothing of the recording but song.wav itself goes into SONG_FOLDER. Keep that folder out of Git.
 """
@@ -22,6 +22,13 @@ RATE, HOP = 44100, 441                 # The sound is looked at 100 times a seco
 LANES = 32                             # Squares across. The middle of the sheet is between 15 and 16.
 FINE = 128                             # Places across the sheet, for its height.
 FROM, TO = -3.3, -0.92                 # Which part of the way past Saturn: asinh(time to the nearest point / time it takes to go by).
+# Where we are, what bends the sheet most, and how it looks. eyes: seconds, height, degrees down.
+PLACES = {
+    "saturn": dict(leads="glides", bass_top=24, sharp=1.6, shine=3.4, drums=1.0, deep=28, tall=30, line=(0.16, 0.42, 0.72), first=(1.0, 0.62, 0.20), last=(1.0, 0.62, 0.20), eyes=[[0, 62, 10]]),
+    # From the gold of Saturn to the pale green of Uranus. We rise when the bass leaves and the tune is alone.
+    "uranus": dict(leads="tune", bass_top=33, sharp=2.1, shine=6.0, drums=0.72, deep=13, tall=34, line=(0.12, 0.36, 0.50), first=(1.0, 0.66, 0.26), last=(0.36, 0.95, 0.90), eyes=[[0, 66, 10], [46, 66, 10], [66, 118, 17]]),
+}
+CROSSING = (0.31, 0.46)                # Which part of the days from Saturn to Uranus the sample of that way shows.
 COLORS = dict(bass=(0.12, 0.34, 1.0), kick=(1.0, 1.0, 1.0), snare=(0.80, 0.92, 1.0), hat=(0.50, 0.74, 0.95), high=(0.16, 1.0, 0.66))
 
 
@@ -42,10 +49,10 @@ def loudness(x, seconds=0.05):
     return np.sqrt(np.maximum(uniform_filter1d(x.astype("f8") ** 2, n)[::HOP], 0))
 
 
-def bass_line(x):
+def bass_line(x, top):
     """The pitch of the bass at every moment, in half tones over 32.7 Hz, and how loud it is."""
     s, f = spectrum(x, 8192)
-    tones = np.arange(0, 24, 0.25)
+    tones = np.arange(0, top, 0.25)
     hz = 32.703 * 2 ** (tones / 12)
     s = np.log1p(s)
     score = np.zeros((len(s), len(hz)), "f4")
@@ -96,6 +103,51 @@ def swoops(x):
     return good
 
 
+def held(x):
+    """Tones that are held: lists of (first moment, last moment, half tones over 100 Hz, strength at each moment)."""
+    s, f = spectrum(x, 8192)
+    tones = np.arange(9, 42)                            # 168 to 1070 Hz
+    s = 20 * np.log10(s + 1e-4)
+    level = np.stack([s[:, (f > 100 * 2 ** ((k - 0.45) / 12)) & (f < 100 * 2 ** ((k + 0.45) / 12))].max(1) for k in tones], 1)
+    level = uniform_filter1d(level, 9, axis=0)
+    beside = np.maximum(np.pad(level, ((0, 0), (1, 0)), constant_values=-99)[:, :-1], np.pad(level, ((0, 0), (0, 1)), constant_values=-99)[:, 1:])
+    top = np.percentile(level, 99.5)
+    notes = []
+    for k in range(len(tones)):
+        good = (level[:, k] > beside[:, k] + 2.0) & (level[:, k] > top - 19)
+        good = median_filter(good.astype("u1"), 21).astype(bool)
+        edges = np.flatnonzero(np.diff(np.r_[0, good.astype(int), 0]))
+        for a, b in zip(edges[::2], edges[1::2]):
+            jumps = level[a:b, k] - np.r_[np.repeat(level[a, k], 12), level[a:b, k]][:b - a]     # A tone struck again is a new one.
+            cuts = [a]
+            for i in np.flatnonzero(jumps > 7):
+                if i + a - cuts[-1] > 40:
+                    cuts.append(int(i + a))
+            for c, d in zip(cuts, cuts[1:] + [b]):
+                if d - c >= 32:
+                    notes.append((c, d, float(tones[k]), np.clip(1 + (level[c:d, k] - top) / 24, 0, 1.1)))
+    # What sounds along an octave or a twelfth over another tone, and is weaker, is its overtone.
+    keep = []
+    for n in notes:
+        under = [m for m in notes if n[2] - m[2] in (12, 19, 24) and abs(m[0] - n[0]) < 12 and m[3].mean() > n[3].mean()]
+        if not under:
+            keep.append(n)
+    return keep
+
+
+def crossing(folder, moments):
+    """The same columns as voyage(), between Saturn and Uranus, where there is nothing but the stars and the Sun behind us."""
+    a, b = [(lambda c: c.t[np.linalg.norm(c.p, axis=1).argmin()])(Table(folder / f"craft-{n}-close.csv")) for n in ("Saturn", "Uranus")]
+    t = a + (b - a) * np.linspace(*CROSSING, moments)
+    where = Table(folder / "craft.csv").at(t)[0]
+    to = unit(Table(folder / "Uranus.csv").at(t)[0] - where)
+    lon = np.degrees(np.unwrap(np.arctan2(to[:, 0], to[:, 2])))
+    sun = np.linalg.norm(where, axis=1) / AU
+    far = np.linalg.norm(Table(folder / "Uranus.csv").at(t)[0] - where, axis=1) / AU
+    print("   %.1f to %.1f au from the Sun, Uranus %.1f to %.1f au ahead, at %.1f and %.1f across" % (sun[0], sun[-1], far[0], far[-1], lon[0], lon[-1]))
+    return ["sun", "at0", "at1", "at2"], np.concatenate([sun[:, None], where / AU], 1).astype("<f4"), {}, None, lon, None
+
+
 def voyage(folder, moments):
     """The columns of voyager.gd for the way to Saturn, one row for each moment."""
     close, wide = Table(folder / "craft-Saturn-close.csv"), Table(folder / "craft-Saturn-wide.csv")
@@ -137,6 +189,7 @@ def main(stems, music, tables, out, **ask):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     zero, beat, first, bars, lead = float(ask["zero"]), float(ask["beat"]), float(ask["first"]), int(ask["bars"]), int(ask["lead"])
+    place = PLACES[ask.get("place", "saturn")]
     begin, length = zero - lead * 4 * beat, bars * 4 * beat
     z = np.load(stems)
     a = round((begin - first) * RATE)
@@ -161,6 +214,7 @@ def main(stems, music, tables, out, **ask):
     drums = loudness(part["drums"], 0.4)
     full = np.percentile(drums, 90)
     for name, low, top, lanes in (("kick", 0, 150, (6, 7)), ("snare", 200, 3000, (3, 4)), ("hat", 6000, 16000, (1,))):
+        lanes = lanes[:1] if place["leads"] == "tune" else lanes
         x = strikes(part["drums"], low, top)
         hits = np.array([at_row(x, r) for r in range(rows)])
         usual = np.percentile(hits, 97)
@@ -170,11 +224,11 @@ def main(stems, music, tables, out, **ask):
             if s > 0.12:
                 count[name] = count.get(name, 0) + 1
                 for lane in lanes:
-                    light(near, r, lane, name, 0.35 + 0.65 * s)
-                    light(near, r, LANES - 1 - lane, name, 0.35 + 0.65 * s)
+                    light(near, r, lane, name, (0.35 + 0.65 * s) * place["drums"])
+                    light(near, r, LANES - 1 - lane, name, (0.35 + 0.65 * s) * place["drums"])
 
     # The bass presses the sheet down where its pitch is: low to the left, high to the right.
-    pitch, loud = bass_line(part["bass"])
+    pitch, loud = bass_line(part["bass"], place["bass_top"])
     usual = np.percentile(loud, 95)
     sounding = loud > usual * 0.25
     low, top = np.percentile(pitch[sounding], [3, 97])
@@ -199,13 +253,13 @@ def main(stems, music, tables, out, **ask):
         lane = int(np.clip(lane_of(across[k]), 0, LANES - 1))
         if sounding[k] and (lane != before or at_row(struck, r) > np.percentile(struck, 98.5)):
             count["bass"] = count.get("bass", 0) + 1
-            for d in (-1, 0, 1):
+            for d in (0,) if place["leads"] == "tune" else (-1, 0, 1):
                 light(near, r, lane + d, "bass", min(1.0, 0.45 + 0.55 * loud[k] / usual) * (1.0 if d == 0 else 0.55))
         before = lane if sounding[k] else -1
 
     # What glides lifts it.
     rest = part["other"] + part["vocals"]
-    tracks = swoops(rest)
+    tracks = swoops(rest) if place["leads"] == "glides" else []
     top_v = np.percentile(np.concatenate([v for _, _, v in tracks]), 90) if tracks else 0.0
     glow = np.zeros((frames, FINE), "f4")
     for t, p, v in tracks:
@@ -223,6 +277,20 @@ def main(stems, music, tables, out, **ask):
                 glow[i, q] = max(glow[i, q], e * w)
     lift = gaussian_filter(glow, (3.5, 5.0))
     glow = gaussian_filter(glow, (0.8, 0.6))
+    if place["leads"] == "tune":                        # Each held tone is a ridge at its pitch, as long as it sounds.
+        tracks = held(part["other"])
+        for a, b, tone, v in tracks:
+            x = np.arange(a * 0.6, b * 0.6)
+            v = np.interp(x, np.arange(a, b) * 0.6, uniform_filter1d(v, 25)) * np.minimum(1, (b * 0.6 - x) / 12)
+            v *= 1 + 0.5 * np.exp(-(x - x[0]) / 14)     # It is struck, and then held.
+            c = np.interp(tone, [9, 36], [FINE * 0.14, FINE * 0.86])
+            j = int(c)
+            for i, e in zip(x.astype(int), v):
+                if i < frames:
+                    for q, w in ((j, 1 - (c - j)), (j + 1, c - j)):
+                        glow[i, q] = max(glow[i, q], e * w)
+        lift = gaussian_filter(glow, (2.0, 2.6))
+        glow = gaussian_filter(glow, (0.7, 0.45))
 
     # High notes, each for itself: squares further out, by pitch.
     s, f = spectrum(rest, 4096)
@@ -245,12 +313,12 @@ def main(stems, music, tables, out, **ask):
     heard = np.clip(1 + 20 * np.log10(heard / np.percentile(heard, 80) + 1e-6) / 34, 0, 1.1)
     print("squares lit:", count, "in", rows, "rows; glides:", len(tracks))
 
-    names, path, moons, takes, lon, wide = voyage(Path(tables), frames)
+    names, path, moons, takes, lon, wide = (voyage if ask.get("place", "saturn") == "saturn" else crossing)(Path(tables), frames)
     path.tofile(out / "path.bin")
     np.stack([dent / dent.max(), lift / max(lift.max(), 1e-6), glow / max(glow.max(), 1e-6), np.repeat(heard[:, None], FINE, 1).astype("f4")], 2).astype("<f4").tofile(out / "sheet.bin")
     near.astype("<f4").tofile(out / "near.bin")
     high.astype("<f4").tofile(out / "high.bin")
-    json.dump({"length": length, "beat": beat, "rows": rows, "lanes": LANES, "fine": FINE, "frames": frames, "rate": 60, "lead": lead, "columns": names, "planets": ["Saturn"], "moons": moons, "takes": [takes],
+    json.dump({"length": length, "beat": beat, "rows": rows, "lanes": LANES, "fine": FINE, "frames": frames, "rate": 60, "lead": lead, "columns": names, "planets": ["Saturn"] if takes else [], "moons": moons, "takes": [takes] if takes else [], "place": place,
                "heading": float((lon[0] + lon[-1]) / 2)}, open(out / "theremin.json", "w", encoding="utf-8"))
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{begin - first:.6f}", "-t", f"{length:.6f}", "-i", music, "-af", f"afade=t=in:d=0.5,afade=t=out:st={length - 1.6:.3f}:d=1.6", "-c:a", "pcm_s16le", str(out / "song.wav")], check=True)
     print("%.2f s from %d:%05.2f of the mix" % (length, begin // 60, begin % 60))
