@@ -5,6 +5,7 @@ extends Node
 
 const Canvas := preload("res://space_time/space_time.gd")
 const Voyager := preload("res://voyager/voyager.gd")      # Has no song: --canvas=voyager
+const Theremin := preload("res://theremin/theremin.gd")   # Has a song folder of its own kind: --canvas=theremin
 
 var args := {}
 var canvas: Node3D
@@ -28,16 +29,20 @@ func _ready() -> void:
 		var size: PackedStringArray = args.window.split("x")
 		get_window().size = Vector2i(int(size[0]), int(size[1]))
 	var alone: bool = args.get("canvas", "") == "voyager"
+	var theremin: bool = args.get("canvas", "") == "theremin"
 	var map: SongMap = null
-	if not alone:
+	if not (alone or theremin):
 		map = SongMap.read(folder.path_join("map.json"))
 		if map.error:
 			push_error(map.error)
 			get_tree().quit(1)
 			return
-	canvas = Voyager.new() if alone else Canvas.new()
+	canvas = Theremin.new() if theremin else Voyager.new() if alone else Canvas.new()
 	add_child(canvas)
-	canvas.prepare(map)
+	if theremin:
+		canvas.open(folder)
+	else:
+		canvas.prepare(map)
 	time = float(args.get("at", "0"))
 	for t in args.get("shots", "").split(",", false):
 		shots.append(float(t))

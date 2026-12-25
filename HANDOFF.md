@@ -20,6 +20,12 @@ After watching songs 1 to 5 of the mix on 2026-12-25 Ian found them boring, and 
 
 Ian then asked for a simple short that looks like the display of a journey from the Earth to Neptune. It is `Voyager.mp4` in this folder: the flight of Voyager 2, 64 seconds, 4K, no sound. He then had everything taken out of the display that is not strictly necessary: it shows the planet, its distance and the speed. `canvases/README.md` says what in it is true. To watch it live, add `-- --canvas=voyager` to Godot; to film it: `python canvases/tools/film.py GODOT build/voyager Voyager.mp4 --canvas=voyager --to=64 --crf=18 --keep=build/film-voyager-3`. In 4K a frame takes 6.94 ms in the middle, 8.84 (99%), 10.88 at most; the graphics 1.95 and 7.03, the script 0.10 (GTX 1660 Ti, 2,167 frames over the whole flight).
 
+On 2026-12-25 Ian changed the music from the Beastie Boys mix to the Orb Mix (`D:\..Video\Orb Mix.wav`, 52:12, read only), and asked for what the Rush video had: a strong anchor that scrolls at the tempo, squares that light up on their own cues, and the surroundings played like a theremin. `Orb-sample.mp4` in this folder is a sample of that, 18:17 to 19:36 of the mix, 4K with sound; Git ignores it. `canvases/README.md`, "Space-time as a theremin", says how it works. Tempo there: 117.69, steady to within 30 ms. The lights are 4 to 17 ms behind the sound, by stretches of 8 s. At most 13.3% of the picture changes within four frames. It has no test of its own yet, and its frame times are not measured. It was made with:
+
+```powershell
+uv run --with numpy --with scipy --with soundfile python canvases/tools/make_theremin.py build/orb/stems.npz build/orb/part.wav build/voyager build/orb/song --first=1085 --zero=1110.86 --beat=0.509814 --bars=39 --lead=7
+```
+
 On 2026-12-24 Ian asked for Space-time to be the solar system itself. That is built: `canvases/README.md` says what is true in it and what is not. The two films in this folder show the ride from before that.
 
 The journey through the Beastie Boys mix is built, from Neptune to the Sun and out again: `docs/solar-system.md`. `Beastie-Boys-Mix.wav` in this folder is the new mix, `Solar-system.jpg` a sheet of pictures along the way; Git ignores both. To watch it, with the song folder made as `mix/README.md` says:

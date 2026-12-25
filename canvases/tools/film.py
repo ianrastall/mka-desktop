@@ -1,6 +1,6 @@
 """Films a ride, in pieces side by side, and puts the song under it.
 
-    python canvases/tools/film.py GODOT SONG_FOLDER OUT.mp4 [--canvas=voyager] [--from=0] [--to=SECONDS] [--size=3840x2160] [--at-once=3] [--crf=20] [--keep=FOLDER]
+    python canvases/tools/film.py GODOT SONG_FOLDER OUT.mp4 [--canvas=voyager|theremin] [--from=0] [--to=SECONDS] [--size=3840x2160] [--at-once=3] [--crf=20] [--keep=FOLDER]
 
 A canvas shows any moment by itself, so each piece is filmed on its own and the pieces join without a seam. 60 frames a second.
 The flight of Voyager 2 (--canvas=voyager) has no song: then any folder will do, and the film has no sound.
@@ -54,7 +54,7 @@ def main(godot, song, out, **ask):
     names = folder / "list.txt"
     names.write_text("".join(f"file '{k:03}.mp4'\n" for k in range(count)), encoding="utf-8")
     joined = ["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(names)]
-    if canvas:
+    if ask.get("canvas") == "voyager":
         subprocess.run([*joined, "-c", "copy", "-movflags", "+faststart", str(out)], check=True)
         print("%s, %d frames, %.0f s" % (out.name, frames, time.time() - start))
         return

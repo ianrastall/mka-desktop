@@ -9,7 +9,6 @@ const Ride := preload("res://space_time/space_time.gd")
 const Hud := preload("res://voyager/hud.gd")
 const AU := 1.495978707e8
 const SUN := 695700.0
-const UNIT := 1000.0             # Kilometers to one of the picture.
 const OUT := 40000.0             # Nothing is drawn further away than this. It is drawn smaller instead.
 const RINGED := {"Jupiter": 1, "Saturn": 2, "Uranus": 3, "Neptune": 4}
 const DIM := {"Neptune": 0.33, "Uranus": 0.75, "Saturn": 0.85}      # Or their day sides would be plain white.
@@ -26,6 +25,7 @@ var sky_look := ShaderMaterial.new()
 var worlds: Array[Dictionary] = []      # name, planet, km, node, looks (materials), spin, axis, near (km away), way
 var hud := Hud.new()
 var spent := 0.0
+var unit := 1000.0               # Kilometers to one of the picture.
 
 
 func prepare(_song: SongMap = null) -> void:
@@ -187,6 +187,13 @@ func show_at(t: float) -> void:
 	camera.basis = Basis.looking_at(look, place(t, "up"))
 	camera.fov = value(t, "view")
 	var shown := smoothstep(0.0, 1.2, t) * (1.0 - smoothstep(length - 1.1, length - 0.1, t))
+	show_sky(t, shown)
+	hud.show_at(t, shown)
+	spent = (Time.get_ticks_usec() - began) / 1000.0
+
+
+## The Sun, the stars, the planets and their moons as they are at a moment.
+func show_sky(t: float, shown: float) -> void:
 	var to_sun := -place(t, "at").normalized()
 	var size := maxf(asin(SUN / AU / value(t, "sun")), 0.0008)
 	for m: ShaderMaterial in [sky_look, stars_look]:
@@ -201,7 +208,7 @@ func show_at(t: float) -> void:
 		if w.near < 1.0:                   # A moon that we are not near enough to.
 			continue
 		w.way = there / w.near
-		var away: float = minf(w.near / UNIT, OUT)
+		var away: float = minf(w.near / unit, OUT)
 		var large: float = w.km / w.near * away
 		if w.km / w.near < 0.0002:
 			continue
@@ -219,8 +226,6 @@ func show_at(t: float) -> void:
 			m.set_shader_parameter("turned", fposmod(turned, TAU))
 			m.set_shader_parameter("level", shown * (1.5 if m.shader.resource_path.ends_with("saturn_rings.gdshader") else 1.0))      # Theirs are dimmed for the ride.
 			m.set_shader_parameter("size", large)
-	hud.show_at(t, shown)
-	spent = (Time.get_ticks_usec() - began) / 1000.0
 
 
 ## Days it takes to go by a planet.

@@ -14,7 +14,7 @@ godot --path canvases
 
 Space pauses, the left and right arrows move five seconds, F fills the screen, and Escape closes. After `--`, `--song=FOLDER` plays another folder with a `map.json` and a `song.wav`, `--at=SECONDS` starts later, and `--measure=15` runs through the song in 15 s and prints how long frames take. `--hud=off` starts without the display.
 
-`--canvas=voyager` shows the flight of Voyager 2 instead, which has no song.
+`--canvas=voyager` shows the flight of Voyager 2 instead, which has no song. `--canvas=theremin` shows space-time as a theremin; its song folder is made by `tools/make_theremin.py`.
 
 `host.tscn` is what the player starts: it draws in a window the player gives it and takes commands from its input. `host.gd` lists them, and `experiments/godot-window` shows it at work. An exported canvas program opens it by itself.
 
@@ -48,6 +48,7 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `space_time/beats.gdshaderinc`, `noise.gdshaderinc` | The beats along our way, for the sheet and the rings of Saturn; noise for ground and ice |
 | `space_time/land.gd`, `sheet.gdshader` | The shape of the sheet. Both hold the same sums; change them together. |
 | `space_time/space_time.gd` | Builds the place once, then draws any moment |
+| `theremin/theremin.gd`, `sheet.gdshader` | Space-time as a theremin, on the way of Voyager 2 to Saturn |
 | `voyager/voyager.gd`, `hud.gd` | The flight of Voyager 2 from the Earth to Neptune in 64 seconds, and the display over it |
 | `voyager/voyage.bin`, `voyage.json` | That flight, 60 rows a second: where everything is, seen from the craft, how fast it goes and where we look |
 | `tools/read_voyager.py`, `make_voyage.py` | Read the flight from JPL's Horizons, and make those two files from it |
@@ -127,6 +128,13 @@ A map may hold `route`, for a journey through a whole mix; `flight.gd` describes
 | How far through the song | How close the Sun is, and how fast we are |
 
 A map without `sound` gets rows made from its drums and notes.
+
+## Space-time as a theremin
+
+- The sheet scrolls at the tempo of the music and nothing changes that: a line for each beat, a stronger one for each bar.
+- The drums, the bass and the high notes light squares, each in its own place and at its own moment. A square lights up 2.5 s ahead of us (high notes 4.1 s) and dims on its way here.
+- The bass presses the sheet down where its pitch is, low to the left and high to the right, as deep as it is loud. Tones that glide lift it, along the curve they glide, and shine.
+- True: Saturn, its rings, its moons, the stars and the Sun, seen from where Voyager 2 was in August 1981. Only the pace is ours. Not true: the size of the sheet and that sound bends it.
 
 ## The flight of Voyager 2
 
