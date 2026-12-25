@@ -8,23 +8,18 @@ extends Node3D
 const Flight := preload("res://space_time/flight.gd")
 const Land := preload("res://space_time/land.gd")
 const Solar := preload("res://space_time/solar.gd")
-const Pattern := preload("res://space_time/pattern.gd")
 
 const SCALE := Flight.SCALE   # How much larger than it is worked out everything is.
-const GUY_TALL := 0.24       # His height, in radii of the moon he stands on. A true one could not be seen.
 const SEEN := 450.0          # Seconds before we are at a world, and after it, that it is looked for in the sky.
 const EYES := 950.0           # Height of the eyes above the sheet.
 const GRID := 7680.0         # The picture is counted from a corner this far apart, so that a long way loses no fineness.
 const WELLS := 64            # As many as sheet.gdshader takes.
 const VIEW := 24000.0 * SCALE        # How far the sheet is seen.
-const FAR := 90000.0 * SCALE         # How far a small body is seen.
 const OUT := 60000.0 * SCALE         # What is further away than this is drawn here, as large as it looks from there.
-const LEADS := 1.6            # A row lights up as far ahead as we go in so many seconds.
+const LEADS := 1.6            # A beat strikes in the lines as far ahead as we go in so many seconds.
+const PLACES := 256           # Into how many places the way to there is cut.
 const LOOKS := 0.88           # We look where we shall be in so many seconds: among the lights.
 const LIT_WITHIN := 0.62     # The lights are never further from the middle of the picture than this, in radians.
-const ROWS := 15             # Rows of lit squares a second,
-const KEPT := 72             # how many are in sight,
-const PAST := 40             # and how many of those have been heard. lights.gdshaderinc has the same numbers.
 const DAY := 70.0            # Seconds in which the Earth turns once.
 const RINGED := ["Jupiter", "Saturn", "Uranus", "Neptune"]
 
@@ -41,27 +36,11 @@ var sheet := MeshInstance3D.new()
 var sheet_look := ShaderMaterial.new()
 var sky_look := ShaderMaterial.new()
 var heaven := Basis()                   # How the stars, and the poles of the worlds, lie in the picture.
-var rock_look := ShaderMaterial.new()
-var dust_look := ShaderMaterial.new()
 var stars := MeshInstance3D.new()
 var stars_look := ShaderMaterial.new()
-var worlds: Array[Dictionary] = []      # it (from solar.gd), node, look, air, ring, belts
-var patches: Array[MultiMeshInstance3D] = []
-var comet := MultiMesh.new()
-var comet_look := ShaderMaterial.new()
-var comets: Array[Dictionary] = []      # time, side: when one flies beside us
-var guy := MeshInstance3D.new()          # A friend's wish: a man who stands on a moon now and then, far off, smiles and waves.
-var guy_look := ShaderMaterial.new()
-var guy_stands: Array[Dictionary] = []  # world, spot (on its surface, before it turns), from, to
-var with_guy := true
-var rows := PackedByteArray()           # The sound in rows of 17: the lanes, and a big moment in the last one.
-var sound_picture: ImageTexture
-const BEATS_AHEAD := 3        # A light comes on a measure of travel ahead of us.
-const LIGHTS_KEPT := 48       # Rows of lights in sight, half a beat each, and how many of those have been heard. lights.gdshaderinc has the same numbers.
-const LIGHTS_PAST := 16
-var pattern: Pattern
-var lights_picture: ImageTexture
-var loudness := PackedFloat32Array()
+var worlds: Array[Dictionary] = []      # it (from solar.gd), node, look, air, ring
+var beats_picture: ImageTexture
+var beats_now: Image                    # What is in it at the moment shown.
 var colors: Array[Color] = []           # Of each section
 var now := {}                           # Where we truly are at the moment shown: see journey.gd.
 
@@ -71,12 +50,8 @@ func prepare(song: SongMap) -> void:
 	flight = Flight.new(map)
 	solar = Solar.new(flight)
 	color_sections()
-	lay_out_sound()
-	pattern = Pattern.new(map, flight.drama)
-	lights_picture = ImageTexture.create_from_image(Image.create_empty(Pattern.ACROSS, LIGHTS_KEPT, false, Image.FORMAT_RGBA8))
-	choose_comets()
+	beats_picture = ImageTexture.create_from_image(Image.create_empty(PLACES, 1, false, Image.FORMAT_RGB8))
 	build()
-	choose_guy()
 
 
 # ---------------------------------------------------------------- once for each song
@@ -93,86 +68,6 @@ func color_sections() -> void:
 		colors.append(Color.from_hsv(fposmod(hue, 1.0), 0.88, 1.0))
 
 
-func lay_out_sound() -> void:
-	const L := SongMap.LANES
-	var each := SongMap.RATE / ROWS
-	var given := map.sound.size() / L
-	var many := int(map.length * ROWS) + ROWS
-	rows.resize(many * (L + 1))
-	loudness.resize(many)
-	for i in many:
-		var sum := 0.0
-		for lane in L:
-			var most := 0
-			for k in range(i * each, mini((i + 1) * each, given)):
-				most = maxi(most, map.sound[k * L + lane])
-			rows[i * (L + 1) + lane] = most
-			sum += most
-		loudness[i] = sum / L / 255
-	# A quiet part is not to go dark: against the loudest within some seconds, what sounds is raised, by as much as double.
-	var peaks := PackedFloat32Array()
-	peaks.resize(many)
-	for i in many:
-		var most := 0
-		for lane in L:
-			most = maxi(most, rows[i * (L + 1) + lane])
-		peaks[i] = most / 255.0
-	var held := 0.0
-	for i in many:
-		held = maxf(peaks[i], held * 0.985)
-		peaks[i] = held
-	held = 0.0
-	for i in range(many - 1, -1, -1):
-		held = maxf(peaks[i], held * 0.985)
-		var gain := clampf(0.95 / maxf(held, 0.05), 1.0, 2.2)
-		for lane in L:
-			rows[i * (L + 1) + lane] = mini(255, int(rows[i * (L + 1) + lane] * gain))
-	for b in map.big:
-		var i := int(b.time * ROWS)
-		for k in 2:
-			if i + k < many:
-				rows[(i + k) * (L + 1) + L] = int(255 * clampf(b.strength, 0.5, 1.0))
-	sound_picture = ImageTexture.create_from_image(Image.create_empty(L + 1, KEPT, false, Image.FORMAT_R8))
-
-
-## On the ground of a moon we come past, or of Mercury, where the edge of it stands clear in the picture. Not on each of them.
-func choose_guy() -> void:
-	var last := -1000.0
-	for w in worlds:
-		var it: Dictionary = w.it
-		if it.name == "" or w.air or it.name in ["Mars", "Deimos"] or it.from - last < 90.0 or solar.journey.stops.all(func(o): return o.name != it.name or o.size <= 0):
-			continue
-		var best := {}
-		for k in 14:
-			var t: float = it.from - 4.0 + (it.to - it.from + 6.0) * k / 13.0
-			show_at(t)
-			if not w.node.visible or flight.stunt_at(t).kind:
-				continue
-			var to_us: Vector3 = camera.position - w.node.position
-			var radius: float = w.node.basis.x.length()
-			var way := to_us.normalized()
-			var up := (camera.basis.y - way * camera.basis.y.dot(way)).normalized()
-			var edge := acos(clampf(radius / to_us.length(), 0.0, 1.0))
-			for turn: float in [0.0, -0.35, 0.35, -0.7, 0.7, -1.05, 1.05]:
-				var out := up.rotated(way, turn)
-				var spot := (way * cos(edge - 0.05) + out * sin(edge - 0.05)).normalized()
-				var at: Vector3 = w.node.position + spot * radius
-				var seen := camera.transform.affine_inverse() * at
-				var high := -seen.z * tan(deg_to_rad(camera.fov) / 2)
-				if seen.z >= 0 or spot.dot(w.look.get_shader_parameter("to_sun")) < 0.25:
-					continue
-				var place := Vector2(seen.x / high / (16.0 / 9.0), seen.y / high)
-				var tall := radius * GUY_TALL / high / 2          # Against the height of the picture.
-				if absf(place.x) > 0.86 or place.y > 0.46 or place.y < -0.55 or tall < 0.008:
-					continue
-				var worth := 1.0 - absf(turn) * 0.8 - absf(place.x) * 0.3 - absf(tall - 0.016) * 12.0
-				if best.is_empty() or worth > best.worth:
-					best = {worth = worth, world = w, time = t, spot = Basis(Vector3.UP, turned(it, t)).inverse() * (w.node.basis.orthonormalized().inverse() * spot)}
-		if best:
-			guy_stands.append(best)
-			last = it.from
-
-
 func axis_of(it: Dictionary) -> Basis:
 	return heaven * it.axis if it.get("with_stars", false) else it.axis
 
@@ -185,16 +80,6 @@ func turned(it: Dictionary, t: float) -> float:
 				var to: Vector3 = axis_of(it).inverse() * Vector3(w.it.x - it.x, 0, w.it.z - it.z)
 				return fposmod(atan2(to.x, to.z), TAU)
 	return fposmod(t / DAY * TAU / it.spin, TAU)
-
-
-## We overtake a comet now and then, near enough to the Sun to have a tail.
-func choose_comets() -> void:
-	var last := -60.0
-	for i in range(1, flight.flights.size() - 1):
-		var f := flight.flights[i]
-		if f.to - f.from > 4.0 and f.full > 0.5 and f.from - last > 150 and f.from < flight.sun_time and solar.au_at(f.from) < 6.0:
-			comets.append({time = f.from + 1.5, side = -signf(flight.legs[i - 1].sense), flight = i})
-			last = f.from
 
 
 func shader(path: String) -> ShaderMaterial:
@@ -210,9 +95,6 @@ func picture(name_: String) -> Texture2D:
 func build() -> void:
 	sheet_look = shader("sheet")
 	sky_look = shader("sky")
-	rock_look = shader("rock")
-	dust_look = shader("dust")
-	comet_look = shader("comet")
 	sheet.mesh = disc()
 	sheet.custom_aabb = AABB(Vector3.ONE * -4e5, Vector3.ONE * 8e5)
 	sheet.material_override = sheet_look
@@ -265,25 +147,6 @@ func build() -> void:
 					w.after = maxf(w.after, between)
 				else:
 					w.until = minf(w.until, between)
-	make_rocks()
-	make_dust()
-	guy.mesh = QuadMesh.new()
-	guy.mesh.size = Vector2(1.3, 1.3)
-	guy.mesh.center_offset = Vector3(0, 0.63, 0)      # He stands on his feet.
-	guy_look = shader("guy")
-	guy.material_override = guy_look
-	guy.visible = false
-	add_child(guy)
-	comet.transform_format = MultiMesh.TRANSFORM_3D
-	comet.use_colors = true
-	comet.use_custom_data = true
-	comet.mesh = tail()
-	comet.instance_count = 3
-	comet.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = comet
-	node.material_override = comet_look
-	add_child(node)
 
 
 ## The sheet: a disc round us, finer the nearer it is.
@@ -322,20 +185,6 @@ static func mesh_of(places: PackedVector3Array, order: PackedInt32Array, normals
 	return mesh
 
 
-## A flat strip from its head at z = 0 to the end of its tail at z = 1.
-static func tail() -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 9:
-		for x in 2:
-			tool.set_uv(Vector2(x, i / 8.0))
-			tool.add_vertex(Vector3(x * 2 - 1, 0, i / 8.0))
-	for i in 8:
-		for k in [0, 1, 2, 1, 3, 2]:
-			tool.add_index(i * 2 + k)
-	return tool.commit()
-
-
 ## A flat ring round a planet, in radii of the planet, fine enough that its edge is round from close by.
 static func ring_mesh(inner: float, outer: float) -> ArrayMesh:
 	const N := 720
@@ -351,95 +200,6 @@ static func ring_mesh(inner: float, outer: float) -> ArrayMesh:
 			var b := ((i + 1) % N) * (ACROSS + 1) + k
 			order.append_array([a, a + 1, b, a + 1, b + 1, b])
 	return mesh_of(places, order)
-
-
-## A ball of rock with craters in it.
-static func rock_mesh(seed_: int) -> ArrayMesh:
-	const ROUND := 26
-	const UP := 14
-	var rough := FastNoiseLite.new()
-	rough.seed = seed_
-	rough.frequency = 0.9
-	rough.fractal_octaves = 3
-	var dice := RandomNumberGenerator.new()
-	dice.seed = seed_
-	var craters: Array[Vector4] = []
-	for i in 9:
-		var c := Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized()
-		craters.append(Vector4(c.x, c.y, c.z, dice.randf_range(0.25, 0.7)))
-	var places := PackedVector3Array()
-	var order := PackedInt32Array()
-	for k in UP + 1:
-		for i in ROUND + 1:
-			var lat := PI * k / UP
-			var p := Vector3(sin(lat) * sin(i * TAU / ROUND), cos(lat), sin(lat) * cos(i * TAU / ROUND))
-			var r := 1.0 + rough.get_noise_3dv(p) * 0.42
-			for c in craters:
-				var d := p.distance_to(Vector3(c.x, c.y, c.z)) / c.w
-				r -= c.w * (0.20 * maxf(0, 1 - d * d) - 0.07 * exp(-pow((d - 1) * 4, 2)))
-			places.append(p * r)
-	for k in UP:
-		for i in ROUND:
-			var a := k * (ROUND + 1) + i
-			order.append_array([a, a + 1, a + ROUND + 1, a + 1, a + ROUND + 2, a + ROUND + 1])
-	var normals := PackedVector3Array()
-	normals.resize(places.size())
-	for i in range(0, order.size(), 3):
-		var n := (places[order[i + 2]] - places[order[i]]).cross(places[order[i + 1]] - places[order[i]])
-		for k in 3:
-			normals[order[i + k]] += n
-	for k in UP + 1:                   # The first and the last of each round are one place.
-		var both := normals[k * (ROUND + 1)] + normals[k * (ROUND + 1) + ROUND]
-		normals[k * (ROUND + 1)] = both
-		normals[k * (ROUND + 1) + ROUND] = both
-	for i in normals.size():
-		normals[i] = normals[i].normalized() if normals[i].length() > 1e-9 else places[i].normalized()
-		if normals[i].dot(places[i]) < 0:
-			normals[i] = -normals[i]
-	return mesh_of(places, order, normals)
-
-
-func make_rocks() -> void:
-	var kinds: Array[ArrayMesh] = []
-	for i in 4:
-		kinds.append(rock_mesh(i + 1))
-	for n in solar.patches.size():
-		var patch := solar.patches[n]
-		var m := MultiMesh.new()
-		m.transform_format = MultiMesh.TRANSFORM_3D
-		m.use_colors = true
-		m.mesh = kinds[n % kinds.size()]
-		m.instance_count = patch.places.size()
-		for i in patch.places.size():
-			m.set_instance_transform(i, patch.places[i])
-			m.set_instance_color(i, patch.colors[i])
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = m
-		node.material_override = rock_look
-		node.visible = false
-		patches.append(node)
-		add_child(node)
-
-
-func make_dust() -> void:
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 5
-	var m := MultiMesh.new()
-	m.transform_format = MultiMesh.TRANSFORM_3D
-	m.use_custom_data = true
-	var strip := QuadMesh.new()
-	strip.orientation = PlaneMesh.FACE_Y
-	strip.size = Vector2.ONE
-	m.mesh = strip
-	m.instance_count = 450
-	for i in m.instance_count:
-		m.set_instance_transform(i, Transform3D.IDENTITY)
-		m.set_instance_custom_data(i, Color(dice.randf(), dice.randf(), dice.randf(), pow(dice.randf(), 2) + 0.15))
-	m.custom_aabb = AABB(Vector3.ONE * -1e6, Vector3.ONE * 2e6)
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = m
-	node.material_override = dust_look
-	add_child(node)
 
 
 func make_world(it: Dictionary) -> void:
@@ -462,7 +222,7 @@ func make_world(it: Dictionary) -> void:
 	node.mesh = ball
 	node.material_override = look
 	add_child(node)
-	var world := {it = it, node = node, look = look, air = null, ring = null, belts = null, at = Vector3.ZERO, looks = 0.0, after = it.from - SEEN, until = it.to + SEEN}
+	var world := {it = it, node = node, look = look, air = null, ring = null, at = Vector3.ZERO, looks = 0.0, after = it.from - SEEN, until = it.to + SEEN}
 	if it.name == "Earth":
 		look.set_shader_parameter("earth", true)
 		look.set_shader_parameter("clouds", picture("clouds.jpg"))
@@ -492,40 +252,7 @@ func make_world(it: Dictionary) -> void:
 			world.ring.set_shader_parameter("color", Color(0.46, 0.44, 0.43))
 		ring.material_override = world.ring
 		node.add_child(ring)
-	if it.name == "Earth":         # The Van Allen belts, round the magnetic poles.
-		var belts := MeshInstance3D.new()
-		belts.mesh = belt_mesh([2.0, 4.8])
-		belts.basis = Basis(Vector3.RIGHT, deg_to_rad(9.4))
-		world.belts = shader("belts")
-		belts.material_override = world.belts
-		node.add_child(belts)
 	worlds.append(world)
-
-
-## The shells that charged particles are held in by a magnet: r = L cos2 of the latitude, in radii of the planet.
-static func belt_mesh(shells: Array) -> ArrayMesh:
-	const ROUND := 72
-	const UP := 48
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for n in shells.size():
-		var far: float = shells[n]
-		var most := acos(1.0 / sqrt(far))
-		for i in ROUND + 1:
-			for k in UP + 1:
-				var lat := lerpf(-most, most, k / float(UP))
-				var lon := i * TAU / ROUND
-				var r := far * cos(lat) * cos(lat)
-				tool.set_uv(Vector2(i / float(ROUND), lat / most))
-				tool.set_color(Color(n, 0, 0))
-				tool.add_vertex(Vector3(sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat)) * r)
-		var first := n * (ROUND + 1) * (UP + 1)
-		for i in ROUND:
-			for k in UP:
-				var a := first + i * (UP + 1) + k
-				for v: int in [a, a + 1, a + UP + 1, a + 1, a + UP + 2, a + UP + 1]:
-					tool.add_index(v)
-	return tool.commit()
 
 
 # ---------------------------------------------------------------- every frame
@@ -574,9 +301,6 @@ func show_at(t: float) -> void:
 	var slope := solar.fall(x, z)          # Heights are counted from the slope towards the Sun where we are.
 	var shown := smoothstep(-0.5, 3.0, t) * (1 - smoothstep(map.length - 7.0, map.length - 0.3, t))
 	var heard := 1.0 - flight.drama.dark(t)      # Where there is nothing to hear, nothing lights up.
-	var kick := beat(t, "kick", 0.16) * heard
-	var snare := beat(t, "snare", 0.13) * heard
-	var high := last_high(t)                  # The last high sound: which one, and how much of it is left.
 	var speed := flight.speed_at(t)
 	var rush := smoothstep(0.0, 3.0, log(maxf(1.0, now.quick / Solar.Journey.LIGHT)) / log(10.0))     # 1 at a thousand times the speed of light.
 	var full := flight.drama.at(t)            # How full the song is: it dims and lights everything.
@@ -601,7 +325,7 @@ func show_at(t: float) -> void:
 		if it.is_empty() and not w.sun:        # Nothing is there: we look along our way, where the lights are.
 			continue
 		var to := Vector3(w.x - x, ((it.y if it else -w.depth * 0.5) - flight.height(t)) * 0.75, w.z - z)
-		to.y -= to.length() * 0.10             # The ground just ahead, where the squares light up, stays in the picture.
+		to.y -= to.length() * 0.10             # The ground just ahead, where the beats light up, stays in the picture.
 		var off := look.angle_to(to)
 		look = look.slerp(to.normalized(), clampf((0.80 if w.sun else 0.72) / maxf(off, 0.05), 0, 0.70) * held).normalized()
 	# Whatever else there is, the lights stay in the picture: we look no further away from them than this.
@@ -615,7 +339,7 @@ func show_at(t: float) -> void:
 	var eye: Vector3 = Vector3(us.x, flight.height(t) + EYES, us.y) + stand * stunt.beside
 	eye.y -= landed(t)
 	camera.transform = Transform3D(stand * stunt.turn, eye)
-	camera.fov = lerpf(60, 84, smoothstep(500, 2100, speed / SCALE)) + 1.1 * kick * shown * lerpf(0.3, 1.3, full) + 9.0 * rush * shown * heard
+	camera.fov = lerpf(60, 84, smoothstep(500, 2100, speed / SCALE)) + 9.0 * rush * shown * heard
 
 	# The sheet.
 	sheet.position = Vector3(us.x, 0, us.y)
@@ -627,9 +351,6 @@ func show_at(t: float) -> void:
 	sheet_look.set_shader_parameter("sun_far", solar.from_sun(x, z))
 	sheet_look.set_shader_parameter("smear", (flat_ * speed / 60 * 0.6).abs())
 	sheet_look.set_shader_parameter("level", shown * lerpf(0.35, 1.15, full) * lerpf(0.15, 1.0, heard))
-	sheet_look.set_shader_parameter("loud", clampf(maxf(kick, snare * 0.8), 0, 1))
-	sheet_look.set_shader_parameter("kick", kick)
-	sheet_look.set_shader_parameter("snare", snare)
 	var n := flight.section_at(t)
 	var color := colors[n]
 	var old := colors[maxi(0, n - 1)]
@@ -642,44 +363,10 @@ func show_at(t: float) -> void:
 		wave = Vector4(flight.at_x(w.from) - zero_x, flight.at_z(w.from) - zero_z, t - w.from, 0.35 + 2.2 * maxf(0.0, flight.drama.change(w.from)))      # Where the song kicks in, a great one.
 	sheet_look.set_shader_parameter("ripple", wave)
 
-	show_sound(t, us, flat_, color, shown * lerpf(0.95, 1.30, full) * heard, kick)
+	show_beats(t, us, flat_, heard)
 	var to_sun := show_sun(t, x, z, eye, slope, shown)
-	sky_look.set_shader_parameter("full", full * heard)
-	sky_look.set_shader_parameter("kick", kick)
-	stars_look.set_shader_parameter("which", high.x)
-	stars_look.set_shader_parameter("hit", high.y * heard * lerpf(0.5, 1.0, full))
-	var thrown := Vector3(color.r, color.g, color.b).lerp(Vector3(1.0, 0.45, 0.12), 0.35)      # The color of the light that the sheet throws.
-	show_worlds(t, x, z, slope, to_sun, shown, thrown, kick, snare, full * heard)
-	show_rocks(x, z, slope, to_sun, shown)
-	rock_look.set_shader_parameter("hit", thrown * maxf(snare, 0.7 * kick) * 0.9 * shown)
-	show_comet(t, eye, shown)
-	show_guy(t, shown)
-	dust_look.set_shader_parameter("place", Vector3(fposmod(x, 900), fposmod(flight.height(t) + slope, 900), fposmod(z, 900)))
-	dust_look.set_shader_parameter("moves", Vector3(way.x, way.y + downhill, way.z) * speed / 60)
-	dust_look.set_shader_parameter("level", shown * lerpf(0.4, 1.3, full) * heard * (1.0 + 1.3 * snare + 0.8 * rush))
-	dust_look.set_shader_parameter("tint", Vector3(0.75, 0.80, 0.90).lerp(Vector3(color.r, color.g, color.b), 0.7 * clampf(snare, 0, 1)))
-	dust_look.set_shader_parameter("longer", 1.0 + 1.6 * rush)
+	show_worlds(t, x, z, slope, to_sun, shown)
 	spent = (Time.get_ticks_usec() - began) / 1000.0
-
-
-## The last snare, fill or crash: its number, and how much of it is left.
-func last_high(t: float) -> Vector2:
-	var i := SongMap.first(map.drums, t + 0.0001) - 1
-	while i >= 0 and map.drums[i].kind == "kick":
-		i -= 1
-	return Vector2(i % 1000, map.drums[i].strength * exp(-(t - map.drums[i].time) / 0.16)) if i >= 0 else Vector2.ZERO
-
-
-## How strongly a drum sounds now.
-func beat(t: float, kind: String, lasts: float) -> float:
-	var most := 0.0
-	var i := SongMap.first(map.drums, t + 0.0001) - 1
-	while i >= 0 and t - map.drums[i].time < lasts * 4:
-		var d := map.drums[i]
-		if d.kind == kind or kind == "snare" and d.kind == "crash":
-			most = maxf(most, d.strength * exp(-(t - d.time) / lasts))
-		i -= 1
-	return most
 
 
 ## How far a landing presses us down.
@@ -707,58 +394,69 @@ func wells_near(x: float, z: float, i: int) -> PackedVector4Array:
 	return out
 
 
-func show_sound(t: float, us: Vector2, way: Vector2, color: Color, shown: float, kick: float) -> void:
-	const W := SongMap.LANES + 1
-	var slot := t * ROWS
-	var first := int(floorf(slot)) - PAST
+## What the drums have struck in the last moments. Each strike lights the lines at a place well ahead of us. The place lies still on
+## the sheet, so the light comes towards us, and it is dimming before it gets here.
+func show_beats(t: float, us: Vector2, way: Vector2, heard: float) -> void:
+	var sums := PackedVector3Array()
+	sums.resize(PLACES)
+	var pace := pace_at(t)
+	var reach := pace * LEADS * 1.35
+	var struck: Array[Dictionary] = []
+	for list in [map.drums, map.notes]:       # Where no drum plays, the notes take their place, softly.
+		var n := SongMap.first(list, t + 0.0001) - 1
+		while n >= 0 and t - list[n].time < LEADS * 1.5:
+			if list == map.drums or not drums_near(list[n].time):
+				struck.append({time = list[n].time, strength = list[n].strength, kind = list[n].kind} if list == map.drums else {time = list[n].time, strength = 0.8, kind = "note"})
+			n -= 1
+	for d in struck:
+		if d.time > silent.x and d.time < silent.y:
+			continue
+		var gone := Vector2(flight.at_x(t) - flight.at_x(d.time), flight.at_z(t) - flight.at_z(d.time)).length()
+		var first := pace_at(d.time) * LEADS            # How far ahead of us it struck,
+		var place := first - gone                       # and where that is now.
+		var wide := maxf(pace * 0.05, 520.0)
+		if place < -wide * 2.0:
+			continue
+		var bright: float = d.strength * (0.75 + 0.75 * exp(-(t - d.time) / 0.10)) * smoothstep(0.03, 0.45, place / first)
+		var kind := Vector3(1, 0, 0) if d.kind == "kick" else Vector3(0, 0, 1.0) if d.kind == "note" else Vector3(0, 0, 0.6) if d.kind == "other" else Vector3(0, 1, 0)
+		for k in range(maxi(0, int((place - wide * 2.0) / reach * PLACES)), mini(PLACES, int((place + wide * 2.0) / reach * PLACES) + 1)):
+			var off := ((k + 0.5) / PLACES * reach - place) / wide
+			sums[k] = sums[k].max(kind * bright * exp(-off * off))
 	var bytes := PackedByteArray()
-	bytes.resize(W * KEPT)
-	for k in KEPT:
-		var row := first + k
-		if row >= 0 and (row + 1) * W <= rows.size() and (row < silent.x * ROWS or row > silent.y * ROWS):
-			for lane in W:
-				bytes[k * W + lane] = rows[row * W + lane]
-	sound_picture.update(Image.create_from_data(W, KEPT, false, Image.FORMAT_R8, bytes))
+	bytes.resize(PLACES * 3)
+	for k in PLACES:
+		for c in 3:
+			bytes[k * 3 + c] = int(clampf(sums[k][c] / 1.5, 0.0, 1.0) * 255.0)
+	beats_now = Image.create_from_data(PLACES, 1, false, Image.FORMAT_RGB8, bytes)
+	beats_picture.update(beats_now)
 	# Our way bends as the next second of it does.
 	var later := flight.ahead_at(t + 0.9)
-	var bend := Vector2(way.x, way.y).angle_to(Vector2(later.x, later.z)) / (flight.speed_at(t) * 0.9)
-	var i := flight.leg_at(t)
-	var high := maxf(0, flight.height(t) - floor_at(t))
-	# On the sheet the squares lie still: each row is as long as the way we go while it sounds. We ride towards them.
-	var pace := 0.0
-	for k in 6:
-		pace += flight.speed_at(t + k * 0.22) / 6
-	pace = clampf(pace, 500 * SCALE, 2600 * SCALE)
-	var larger := 1.0 + high / (500.0 * SCALE)       # Seen from high up they are larger, so that they stay as clear.
-	var looks: Array = [sheet_look] + worlds.filter(func(w): return w.it.name == "Saturn").map(func(w): return w.ring)
-	for m: ShaderMaterial in looks:
-		m.set_shader_parameter("sound", sound_picture)
+	var looks: Array[ShaderMaterial] = [sheet_look]
+	for w in worlds:
+		if w.it.name == "Saturn":
+			looks.append(w.ring)
+	for m in looks:
+		m.set_shader_parameter("beats", beats_picture)
+		m.set_shader_parameter("struck", heard)
+		m.set_shader_parameter("reach", reach)
 		m.set_shader_parameter("us", us)
 		m.set_shader_parameter("way", way)
-		m.set_shader_parameter("bend", -bend)
-		m.set_shader_parameter("slot", slot)
-		m.set_shader_parameter("color_low", Vector3(1.0, 0.30, 0.04))
-		m.set_shader_parameter("color_high", Vector3(color.r, color.g, color.b))
-		m.set_shader_parameter("squares", shown * (1.0 - over_rings(t)) if m == sheet_look else shown)      # Not on both at once.
-		m.set_shader_parameter("over", high + EYES)
-	const A := Pattern.ACROSS * 4
-	var b := pattern.beat_at(t)
-	var lasts := (pattern.time_of(b + 4) - pattern.time_of(b - 4)) / 8        # A beat now: the middle of eight.
-	var begins := int(floorf(b * Pattern.EACH)) - LIGHTS_PAST
-	var lit := PackedByteArray()
-	lit.resize(A * maxi(0, -begins))
-	lit.append_array(pattern.rows.slice(maxi(0, begins) * A, (begins + LIGHTS_KEPT) * A))
-	lit.resize(A * LIGHTS_KEPT)
-	lights_picture.update(Image.create_from_data(Pattern.ACROSS, LIGHTS_KEPT, false, Image.FORMAT_RGBA8, lit))
-	for m: ShaderMaterial in looks:
-		m.set_shader_parameter("lit", lights_picture)
-		m.set_shader_parameter("gone", b * Pattern.EACH)
-		m.set_shader_parameter("pulse", kick)
-		m.set_shader_parameter("lane", 6800.0 / Pattern.ACROSS * larger)
-		var long := pace * lasts * larger * (1.0 if m == sheet_look else 0.45)      # The rings are flat, and further off a light on them is only a line.
-		m.set_shader_parameter("row", long / Pattern.EACH)
-		m.set_shader_parameter("ahead", long * BEATS_AHEAD)
-		m.set_shader_parameter("reach", long * BEATS_AHEAD * 2.0)
+		m.set_shader_parameter("bend", -way.angle_to(Vector2(later.x, later.z)) / (flight.speed_at(t) * 0.9))
+
+
+## Whether a drum strikes within two seconds of a moment.
+func drums_near(t: float) -> bool:
+	var n := SongMap.first(map.drums, t - 2.0)
+	return n < map.drums.size() and map.drums[n].time < t + 2.0
+
+
+## How fast we go in the next second.
+func pace_at(t: float) -> float:
+	var sum := 0.0
+	for k in 6:
+		sum += flight.speed_at(t + k * 0.22) / 6
+	return clampf(sum, 500 * SCALE, 2600 * SCALE)
+
 
 ## The Sun ahead: a star at the outer edge, and the greater part of the sky at the end. Gives back where its light comes from.
 func show_sun(t: float, x: float, z: float, eye: Vector3, slope: float, shown: float) -> Vector3:
@@ -795,9 +493,7 @@ static func facing(z: Vector3) -> Basis:
 	return Basis(x, z.cross(x), z)
 
 
-func show_worlds(t: float, x: float, z: float, slope: float, to_sun: Vector3, shown: float, thrown: Vector3, kick: float, snare: float, full: float) -> void:
-	var lamps: Array[Vector4] = []
-	var tints: Array[Vector3] = []
+func show_worlds(t: float, x: float, z: float, slope: float, to_sun: Vector3, shown: float) -> void:
 	var journey := solar.journey
 	var systems := [Solar.system_of(journey.stops[now.n].name), Solar.system_of(journey.stops[now.n + 1].name)]
 	for w in worlds:
@@ -828,20 +524,11 @@ func show_worlds(t: float, x: float, z: float, slope: float, to_sun: Vector3, sh
 			continue
 		w.node.visible = true
 		w.node.transform = Transform3D(axis_of(it) * Basis.from_scale(it.shape * size), w.at)
-		for m: ShaderMaterial in [w.look, w.air, w.ring, w.belts]:
+		for m: ShaderMaterial in [w.look, w.air, w.ring]:
 			if m:
 				m.set_shader_parameter("to_sun", to_sun)
 				m.set_shader_parameter("turned", turned(it, t))
 				m.set_shader_parameter("level", level)
-		# The sheet lights them from below. One that fills the picture answers less, or all of it would flash.
-		var calm := lerpf(1.0, 0.28, smoothstep(0.12, 0.6, size / away))
-		w.look.set_shader_parameter("music", thrown * (0.10 * full + 0.75 * kick * calm))
-		if w.air:
-			w.air.set_shader_parameter("level", level * (0.9 + 0.7 * kick * calm))
-		if w.ring and it.name != "Saturn":
-			w.ring.set_shader_parameter("level", level * (1.0 + 2.5 * snare))
-		if w.belts:
-			w.belts.set_shader_parameter("level", level * (0.55 + 1.3 * kick))
 		if w.ring and it.name == "Saturn":
 			var leg: Dictionary = flight.legs[it.leg]
 			w.ring.set_shader_parameter("size", size)
@@ -849,82 +536,7 @@ func show_worlds(t: float, x: float, z: float, slope: float, to_sun: Vector3, sh
 			if w.ring.render_priority != over:        # While we are over them they always lie over the sheet, or the two would change places from one frame to the next.
 				w.ring.render_priority = over
 			w.ring.set_shader_parameter("through", 1.0 - smoothstep(leg.from - 6, leg.from - 4, t) * (1 - smoothstep(leg.to + 1, leg.to + 3, t)) if leg.rings else 1.0)
-		if w.belts:
-			w.belts.set_shader_parameter("now", t)
-		if far < 14000 * SCALE and lamps.size() < 3:
-			lamps.append(Vector4(w.at.x, w.at.z, size, y))
-			var c: Color = it.look[1]
-			tints.append(Vector3(c.r, c.g, c.b) * shown * close * smoothstep(14000 * SCALE, 9000 * SCALE, far) * (Vector3(0.35, 0.5, 0.8) if it.name in ["Earth", "Neptune", "Uranus"] else Vector3(0.8, 0.62, 0.45)))
-	lamps.resize(3)
-	tints.resize(3)
-	sheet_look.set_shader_parameter("shine", PackedVector4Array(lamps))
-	sheet_look.set_shader_parameter("shine_color", PackedVector3Array(tints))
 	sheet_look.set_shader_parameter("to_sun", to_sun)
-
-
-func show_rocks(x: float, z: float, slope: float, to_sun: Vector3, shown: float) -> void:
-	for n in patches.size():
-		var p := solar.patches[n]
-		var node := patches[n]
-		node.visible = absf(p.x - x) < 23000 * SCALE and absf(p.z - z) < 23000 * SCALE
-		if node.visible:
-			node.position = Vector3(p.x - zero_x, solar.fall(p.x, p.z) - slope, p.z - zero_z)
-	rock_look.set_shader_parameter("to_sun", to_sun)
-	rock_look.set_shader_parameter("level", shown)
-
-
-## He stands where he is and the moon turns with him. When he is behind its edge we do not see him.
-func show_guy(t: float, shown: float) -> void:
-	guy.visible = false
-	for g in guy_stands:
-		var w: Dictionary = g.world
-		if not with_guy or not w.node.visible or t < w.it.from - 25.0 or t > w.it.to + 20.0:
-			continue
-		var radius: float = w.node.basis.x.length()
-		var up: Vector3 = (w.node.basis.orthonormalized() * (Basis(Vector3.UP, turned(w.it, t)) * g.spot)).normalized()
-		var at: Vector3 = w.node.position + up * radius
-		var to_us := camera.position - at
-		if to_us.dot(up) < -0.06 * radius or (to_us - up * to_us.dot(up)).length() < 1.0:
-			continue
-		var z := (to_us - up * to_us.dot(up)).normalized()
-		var right := up.cross(z)
-		var light: Vector3 = w.look.get_shader_parameter("to_sun")
-		guy.transform = Transform3D(Basis(right, up, z).scaled_local(Vector3.ONE * radius * GUY_TALL), at)
-		guy_look.set_shader_parameter("time", t)
-		guy_look.set_shader_parameter("from_side", light.dot(right))
-		guy_look.set_shader_parameter("level", shown * smoothstep(-0.05, 0.25, light.dot(up)))
-		guy.visible = true
-		return
-
-
-func show_comet(t: float, eye: Vector3, shown: float) -> void:
-	comet.visible_instance_count = 0
-	for c in comets:
-		var since: float = t - c.time
-		if since < -2.5 or since > 7:
-			continue
-		var f := flight.flights[c.flight]
-		var way := Vector3(sin(f.heading), 0, cos(f.heading))
-		var side: Vector3 = Vector3(-way.z, 0, way.x) * c.side
-		var from := Vector3(flight.at_x(t) - zero_x, flight.height(t) + 90, flight.at_z(t) - zero_z)
-		var at: Vector3 = from + way * 1150 * (5.4 - since) + side * (620 + 60 * maxf(0, 4 - since))
-		var out := Vector3(at.x + zero_x - solar.sun_x, 0, at.z + zero_z - solar.sun_z).normalized()
-		var strength := smoothstep(-2.5, -1.2, since) * (1 - smoothstep(5, 7, since)) * shown
-		# The gas is blown straight away from the Sun; the dust lags behind on its own way.
-		for k in 2:
-			var axis: Vector3 = (out + Vector3.UP * 0.10 + (side * 0.22 - way * 0.1 if k else Vector3.ZERO)).normalized()
-			var x: Vector3 = axis.cross(eye - at).normalized()
-			var long := 4200.0 if k == 0 else 2600.0
-			comet.set_instance_transform(k, Transform3D(Basis(x * long * (0.05 if k == 0 else 0.13), axis.cross(x), axis * long), at))
-			comet.set_instance_color(k, Color(0.35, 0.60, 1.0, strength * 0.8) if k == 0 else Color(1.0, 0.86, 0.62, strength * 0.55))
-			comet.set_instance_custom_data(k, Color(0, 0, 0, 0))
-		var facing := camera.basis
-		comet.set_instance_transform(2, Transform3D(Basis(facing.x * 120, facing.z * 120, facing.y * 240), at - facing.y * 120))
-		comet.set_instance_color(2, Color(0.65, 1.0, 0.85, strength))
-		comet.set_instance_custom_data(2, Color(1, 0, 0, 0))
-		comet.visible_instance_count = 3
-	comet_look.set_shader_parameter("level", 1.0)
-	comet_look.set_shader_parameter("turning", t * 0.05)
 
 
 # ---------------------------------------------------------------- for the display

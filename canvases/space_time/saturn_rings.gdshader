@@ -6,7 +6,7 @@ uniform vec3 to_sun = vec3(0.0, 0.0, 1.0);
 uniform float turned = 0.0;
 uniform float level = 1.0;
 #include "noise.gdshaderinc"
-#include "lights.gdshaderinc"
+#include "beats.gdshaderinc"
 uniform float size = 1000.0;
 uniform float through = 0.0;     // 1 when we fly through them and not over them: then they thin out before us.
 varying vec2 world_at;
@@ -47,17 +47,10 @@ void fragment() {
 		float s = i == 0 ? 0.045 : 0.21, wide = length(fwidth(g)) * s, show = smoothstep(0.8, 0.15, wide);
 		light *= 1.0 + (noise(vec3(g * s, 1.0)) - 0.5) * 0.55 * show;
 	}
-	// Seen from further off they are a record: every groove has its tone, bass inside and high outside.
-	int groove = int(clamp((r - 1.24) / 1.03, 0.0, 0.999) * 8.0);
-	float tone = 0.0;
-	for (int i = 0; i < 2; i++) {
-		int l = i == 0 ? 7 - groove : 8 + groove;
-		tone = max(tone, mix(texelFetch(sound, ivec2(l, int(PAST) - 1), 0).r, texelFetch(sound, ivec2(l, int(PAST)), 0).r, smoothstep(0.0, 0.5, fract(slot))));
-	}
-	light += (light * 1.2 + color_high * 0.30) * tone * tone * squares * smoothstep(0.5, 1.6, distance(at, eye)) * smoothstep(0.02, 0.4, ring.a);
-	// The ice is darker while we are over it, and darkest beside the squares, or they could not be told from it.
-	vec3 lamps = lights(world_at);
-	light = light * mix(0.5, 1.0, through) * (1.0 - 0.8 * clamp(max(max(lamps.r, lamps.g), lamps.b) * 1.5, 0.0, 1.0)) + lamps * 2.0 * smoothstep(0.02, 0.3, ring.a);
+	// While we are over them they hide the sheet, and the beats run through their own narrow rings.
+	vec2 w = on_way(world_at);
+	vec3 hit = beats_at(w);
+	light *= mix(0.62, 1.0, through) + (hit.r * 1.0 + hit.g * 0.7) * exp(-w.y * w.y / 6.0e7) * struck * (1.0 - through);
 	ALBEDO = light * level;
 	ALPHA = ring.a * close * mix(1.0, smoothstep(60.0, 4500.0, abs(eye.y) * size), through);
 }

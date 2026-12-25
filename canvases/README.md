@@ -28,7 +28,7 @@ godot --path canvases --resolution 640x360 -s res://tests/measure_sound.gd -- D:
 godot --path canvases --disable-vsync --resolution 512x288 -s res://tests/measure_flashes.gd -- D:/titania/mka-desktop/build/xanadu 0 160
 ```
 
-The first line checks the commands and the clock of `host.tscn`, without a window; `GODOT` is the path of Godot itself, not of its console version. The second flies through five maps and fails on a jump, a sudden turn, a dip under the sheet or under the rings of Saturn, a world or a rock too close, or worlds out of order; `made`, `song` or `film` after `--` rides only those. The third checks where we are in the solar system and how far from each world, and the lights before us. The fourth counts how much of the picture a hit in the sound changes. After `--` it takes a song folder, the hit to start from and how many to step over. `mix FOLDER FROM TO` rides one stretch of a long map; run the stretches of a whole mix side by side. The last draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
+The first line checks the commands and the clock of `host.tscn`, without a window; `GODOT` is the path of Godot itself, not of its console version. The second flies through five maps and fails on a jump, a sudden turn, a dip under the sheet or under the rings of Saturn, a world too close, or worlds out of order; `made`, `song` or `film` after `--` rides only those. The third checks where we are in the solar system and how far from each world, and that a beat lights up well ahead of us and is out when it gets here. The fourth counts how much of the picture a hit in the sound changes. After `--` it takes a song folder, the hit to start from and how many to step over. `mix FOLDER FROM TO` rides one stretch of a long map; run the stretches of a whole mix side by side. The last draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
 
 ## Parts
 
@@ -41,13 +41,13 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `space_time/drama.gd` | The ups and downs of the song, from its sound: how full it is at every moment, where it kicks in, where it falls back, and where there is nothing |
 | `space_time/solar.gd` | The solar system: its measurements, and where in the song each planet is passed |
 | `space_time/world.gdshader`, `air.gdshader`, `surfaces/` | The worlds as they look, from pictures, with relief, the light of the Sun and air where there is some |
-| `space_time/ring.gdshader`, `saturn_rings.gdshader`, `belts.gdshader`, `comet.gdshader`, `rock.gdshader`, `dust.gdshader` | Rings, the Van Allen belts, comets, rocks, and the dust that shows our speed. `sky.gdshader` draws the Sun and the Milky Way, `stars.gdshader` the stars. |
-| `space_time/lights.gdshaderinc`, `noise.gdshaderinc` | The squares of light, for the sheet and for the rings of Saturn; noise for rocks and ground |
+| `space_time/ring.gdshader`, `saturn_rings.gdshader` | The rings. `sky.gdshader` draws the Sun and the Milky Way, `stars.gdshader` the stars. |
+| `space_time/beats.gdshaderinc`, `noise.gdshaderinc` | The beats along our way, for the sheet and the rings of Saturn; noise for ground and ice |
 | `space_time/land.gd`, `sheet.gdshader` | The shape of the sheet. Both hold the same sums; change them together. |
 | `space_time/space_time.gd` | Builds the place once, then draws any moment |
 | `tools/make_test_song.py` | Makes the test song and its exact map |
 | `tools/make_surfaces.py`, `tools/make_maps.py` | Make the pictures in `space_time/surfaces` from the originals in `third_party/planets` |
-| `tools/add_sound.py` | Adds the sound of `song.wav` to `map.json`: how loud each of 16 bands is, 60 times a second. The squares of light show it. |
+| `tools/add_sound.py` | Adds the sound of `song.wav` to `map.json`: how loud each of 16 bands is, 60 times a second. `drama.gd` reads the ups and downs of the song from it. |
 | `tools/make_sky.gd` | Makes `space_time/sky` from the star list and the Milky Way in `third_party/stars` |
 | `tools/licenses.gd` | Writes the licences of Godot and its parts for the installer |
 | `tools/film.py` | Films a ride, or a part of it, in 4K with its sound. It films pieces side by side and joins them. |
@@ -81,13 +81,8 @@ The planets stand where they truly stood on 24 December 2026, and between two of
 | Colors | The Sun is white. Neptune is nearly as pale as Uranus, Venus a yellowish white, Titan a dull orange. | A screen cannot show how much brighter the Sun is |
 | Rings | Their distances and widths, and the gaps in Saturn's; those of the others are thin and dark | A line too fine for the screen is drawn one dot wide |
 | Stars, Milky Way | Place, order of brightness and color of the 9,096 stars the naked eye sees. Behind the Sun stand the stars that are there, seen from where we are. | A little brighter. The Sun hangs 17 degrees over the sheet, and the sky leans with it. |
-| Belts | Where the asteroids lie. Rocks are met only there. | Far too many |
-| Comets | We overtake them, their tails point away from the Sun, and none has one beyond 6 au | How near they come. They are no particular comets. |
-| Van Allen belts | Two shells along the lines of the Earth's field, reaching 2.0 and 4.8 radii, tilted 9.4 degrees; protons drift west and electrons east | How fast, and that they can be seen at all |
 
-**The sky holds only what is there** (Ian, 2026-12-24): the charted stars, the Milky Way, the Sun with its corona, and the planets. No colored haze. The music lights the sheet, and through it what is there: see "How Space-time answers a song".
-
-**One exception: the man** (Ian, 2026-12-24, for a friend). On two of the moons, and on Mercury, a man stands on the ground, far off, smiles and waves. He would be four to six hundred kilometers tall, or he could not be seen; else he stands as a man would, is lit from where the Sun is, and turns with his moon. He is meant to be missed. `--guy=off` leaves him out. `choose_guy()` in `space_time.gd` finds the places: three in the Beastie Boys mix.
+**Only what is there, and the sheet** (Ian, 2026-12-24): the charted stars, the Milky Way, the Sun with its corona, the planets, their rings and their moons, and the wireframe of space-time. Nothing else is in the picture, and only the wireframe answers the music, and the rings of Saturn where they hide it.
 
 ### What is not photographed
 
@@ -114,21 +109,15 @@ A map may hold `route`, for a journey through a whole mix; `flight.gd` describes
 
 | In the map | In the picture |
 | --- | --- |
-| The lights | `pattern.gd` lays out eight squares across for each half beat. Each kind of section has two patterns and three colors of its own, chosen by how full it is, so a part that returns is known again: a wandering light or two that part and meet in calm ones; strands that cross, stripes and answers from side to side in middling ones; arrows, blocks, ladders and bursts in full ones. The fuller the music, the wider the way of light. The kick strikes in the middle and the snare at the edges. In the two measures before a fuller part the way closes in, widens and quickens, and where that part begins it bursts from edge to edge. |
-| How they come | A row lights up three beats of travel ahead of us, on its half beat, comes towards us, dims over the last part of the way and is out when it reaches us. What is to come glows faintly. All that is lit answers the kick. Over the rings of Saturn they lie on the rings. |
-| How full the song is | How fast we are, how long and slow the flights are, and how bright the sheet, the squares and the dust are. A quiet part floats long and dim; a full one is fast, tight and bright. |
+| Drums | Each strike lights the lines of the sheet 1.6 s of travel ahead of us. The place lies still on the sheet, so the light comes towards us; it dims over the last part of the way and is out when it gets here. The kick lights the great lines before us in the color of the section. The snare, fills and crashes light the great and the fine lines, whiter and further out to the sides; other drums light the fine ones faintly, and so do the notes where no drum plays. Over the rings of Saturn, which hide the sheet, the beats run through the narrow rings themselves. `show_beats()` in `space_time.gd` lays them out, `sheet.gdshader` draws them. |
+| How full the song is | How fast we are, how long and slow the flights are, and how bright the sheet is. A quiet part floats long and dim; a full one is fast, tight and bright. |
 | It kicks in | We land on that beat where the flight allows it, the speed steps up, and a larger ripple runs over the sheet |
 | It falls back | We are thrown into a long, slow flight |
-| Nothing plays | Nothing happens: no squares, no beat, hardly any light on the sheet, and we slow down. Before the music starts we only drift. |
+| Nothing plays | Nothing happens: hardly any light on the sheet, and we slow down. Before the music starts we only drift. |
 | Section | A color of its own, on a floor that is half see-through |
-| Kick | The wells light up from the bottom, along lines of the same depth. The nearest worlds are lit from below by the sheet, their air glows, and so do the Van Allen belts and the corona. The view widens by about a degree. |
-| Snare | The rims of the wells light up, the thin rings glint, the rocks are lit, and the dust takes the color of the section |
-| Snares and fills | Another sixth of the stars answers each |
-| Tones | Seen from further off, the rings of Saturn are a record: each groove shines with its tone, bass inside and high outside |
-| How fast we truly are | The dust draws longer streaks and the view widens |
+| How fast we truly are | The view widens |
 | Measures | They time the flight: into a well, round it, off its wall, and down in the next one on a first beat |
 | Turns in the air | Rolls and loops only in full parts, at least 24 s apart |
-| A stronger section | We overtake a comet during a flight |
 | How far through the song | How close the Sun is, and how fast we are |
 
 A map without `sound` gets rows made from its drums and notes.

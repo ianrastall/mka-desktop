@@ -17,7 +17,6 @@ const RAIL := 1.985          # The gap in the rings of Saturn, in radii of the p
 const SCALE := Flight.SCALE
 const CELL := 4100.0 * SCALE  # Our way is cut into squares of this size, to look for what lies near it.
 const STEP := 15                     # Of the samples of our way, how many we go on at a time to keep things clear of it.
-const PATCH := 12.0          # The rocks are drawn in patches of so many seconds of flight.
 
 # name, distance from the Sun (au), radius (km), escape speed (km/s), rotation (days), tilt (degrees)
 const BODIES := [
@@ -107,15 +106,12 @@ var worlds: Array[Dictionary] = []     # One in each well of our way. See add_wo
 var sun_x := 0.0
 var sun_z := 0.0
 var start := 1.0                       # How far from the Sun the journey begins.
-var patches: Array[Dictionary] = []    # Rocks: x, z, places, colors
 var journey: Journey                   # How far we truly are from everything.
-var dice := RandomNumberGenerator.new()
 var trail := {}                        # Our way, cut into squares, to keep things clear of it.
 
 
 func _init(f: Flight) -> void:
 	flight = f
-	dice.seed = 11
 	var goes_round := flight.legs.find_custom(func(w): return w.sun)
 	if goes_round >= 0:
 		sun_x = flight.legs[goes_round].x
@@ -131,7 +127,6 @@ func _init(f: Flight) -> void:
 			trail[key] = PackedInt32Array()
 		trail[key].append(n)
 	name_wells()
-	scatter_rocks()
 
 
 ## A direction in the sky, from right ascension and declination, along the plane of the planets: z to the spring point, y to its north.
@@ -191,9 +186,6 @@ func name_wells() -> void:
 		if legs[i].body and not legs[i].sun:
 			add_world(legs[i], i)
 	plan_journey()
-	for i in legs.size():                # Elsewhere there is nothing, but in the belts there are small bodies.
-		if legs[i].body == "" and crowd(au_at((legs[i].from + legs[i].to) / 2)) > 0.3:
-			add_world(legs[i], i)
 
 
 ## Where a world truly is.
@@ -356,22 +348,6 @@ func add_world(w: Dictionary, i: int) -> void:
 
 # ---------------------------------------------------------------- the small ones
 
-## How far a place is from our way, looking no further than one square.
-func clear_of_us(x: float, z: float) -> float:
-	var least := CELL * CELL
-	var c := Vector2i(floori(x / CELL), floori(z / CELL))
-	var at := Vector2(x, z)
-	for i in range(-1, 2):
-		for k in range(-1, 2):
-			for n: int in trail.get(c + Vector2i(i, k), PackedInt32Array()):
-				var a := Vector2(flight.px[n], flight.pz[n])
-				if n + STEP < flight.count:      # To the line, not to its points: they lie far apart when we are fast.
-					least = minf(least, at.distance_squared_to(Geometry2D.get_closest_point_to_segment(at, a, Vector2(flight.px[n + STEP], flight.pz[n + STEP]))))
-				else:
-					least = minf(least, at.distance_squared_to(a))
-	return sqrt(least)
-
-
 ## How near our way comes to a point over the sheet.
 func room_at(x: float, y: float, z: float) -> float:
 	var least := CELL * CELL
@@ -384,38 +360,3 @@ func room_at(x: float, y: float, z: float) -> float:
 				var m := mini(n + STEP, flight.count - 1)
 				least = minf(least, at.distance_squared_to(Geometry3D.get_closest_point_to_segment(at, a, Vector3(flight.px[m], flight.py[m], flight.pz[m]))))
 	return sqrt(least)
-
-
-## The two belts, and nothing elsewhere.
-static func crowd(au: float) -> float:
-	return maxf(smoothstep(1.9, 2.3, au) * (1 - smoothstep(3.1, 3.6, au)), 0.7 * smoothstep(36, 40, au) * (1 - smoothstep(48, 56, au)))
-
-
-func scatter_rocks() -> void:
-	var t := 0.0
-	while t < flight.map.length + 10:
-		var places: Array[Transform3D] = []
-		var colors: Array[Color] = []
-		var x0 := flight.at_x(t + PATCH / 2)
-		var z0 := flight.at_z(t + PATCH / 2)
-		var many := int(110 * crowd(au_at(t)))
-		var icy := au_at(t) > 12
-		var put := func(x: float, y: float, z: float, size: float) -> void:
-			var shape := Vector3(size * dice.randf_range(0.9, 1.5), size * dice.randf_range(0.6, 0.95), size * dice.randf_range(0.8, 1.1))
-			var turn := Basis(Vector3(dice.randf_range(-1, 1), dice.randf_range(-1, 1), 0.3).normalized(), dice.randf_range(0, TAU))
-			places.append(Transform3D(turn * Basis.from_scale(shape), Vector3(x - x0, y + fall(x, z) - fall(x0, z0), z - z0)))
-			var c := Color.from_hsv(dice.randf_range(0.05, 0.11), dice.randf_range(0.12, 0.42), dice.randf_range(0.25, 0.6)) if not icy else Color.from_hsv(dice.randf_range(0.02, 0.10), dice.randf_range(0.05, 0.35), dice.randf_range(0.45, 0.9))
-			c.a = dice.randf()
-			colors.append(c)
-		for k in many:
-			var when := t + dice.randf() * PATCH
-			var i := flight.leg_at(when)
-			var a := dice.randf_range(0, TAU)
-			var far := 60.0 + 15000.0 * pow(dice.randf(), 1.8)
-			var x := flight.at_x(when) + sin(a) * far
-			var z := flight.at_z(when) + cos(a) * far
-			var size := 7.0 + 230.0 * pow(dice.randf(), 4.0)
-			if clear_of_us(x, z) > size * 1.6 + 290 and flight.legs[i].close.all(func(w): return Vector2(w.x - x, w.z - z).length() > w.near * 0.75):
-				put.call(x, flight.relief(x, z, i) + size + dice.randf_range(4, 60) + 900 * SCALE * pow(dice.randf(), 2.5), z, size)
-		patches.append({x = x0, z = z0, places = places, colors = colors})
-		t += PATCH

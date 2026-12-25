@@ -73,6 +73,7 @@ After the sixth version (Ian, 2026-12-24): "It's fantastic", and then:
 - Why this picture belongs to this music is answered if the picture is impressive enough.
 - No display at all: "We first must do without the HUD, period."
 - The lights are lights, in whatever pattern moves the momentum of the emotion on. Before that, on the same day, they were four columns, one for each man, lit when he was on. Ian took that back: a good idea, but it cannot be done well enough, because no computer hears surely who of them is on.
+- After the first two songs were filmed with those patterns, Ian took them out too: "These will be just fine once we do without everything except the spacetime wireframe", with the beats in the lines near us if that can be done, and of course the pictures of the solar system and the stars. So the squares, the dust, the comets, the rocks, the Van Allen belts and the man on the moons are gone, and the worlds and stars no longer answer the drums.
 - There is no display and no text in the picture.
 - The distances need to be correct. That means far more travel between planets, and covering much less of the system at a time.
 
@@ -84,7 +85,7 @@ After the sixth version (Ian, 2026-12-24): "It's fantastic", and then:
 
 All of it can be flown, from 0:00 to 41:31, on beats found in the new mix. `mix/README.md` says how the mix and its map are made.
 
-- 138 swings, 20 of them past a planet, a moon or the Sun. The wells between hold nothing, or a small body in a belt.
+- 138 swings, 20 of them past a planet, a moon or the Sun. The wells between hold nothing.
 - Until the music starts, at 0:22, we drift in the dark. 18 later stretches of near silence are still in the same way.
 - At Saturn we fly over the rings and off their edge.
 - The lowest point at the Sun is at 38:22.6. We then pass the Earth at 39:07 and Jupiter at 40:08.
@@ -111,10 +112,8 @@ All of it can be flown, from 0:00 to 41:31, on beats found in the new mix. `mix/
 | The wells between planets, which carry the ride, have nothing in them | Say that they are the music's |
 | Wells are as deep as they are wide, and the Sun's slope is chosen | Depths by one stated formula from the true masses |
 | We fly at up to about 1,460 times the speed of light, and the view shows none of what that would do | Say so as the camera's speed, not a ship's |
-| A man waves from some of the moons | `--guy=off`, or leave him in as the one joke |
 | Saturn leans as the flight over its rings needs it. In truth the Sun stood 8.9 degrees south of them. | Say so, or fly over the south side |
 | Filled in or borrowed ground on some moons and dwarf planets | Real maps where they exist; otherwise leave the unseen part plain, or leave the body out |
-| The comets are no particular ones, and the belts are far too crowded | Named comets on their own orbits; say that the belts are thickened |
 
 **Begun** on 2026-12-24, when Ian called the seventh version correct. Corrected so far:
 
@@ -123,7 +122,6 @@ All of it can be flown, from 0:00 to 41:31, on beats found in the new mix. `mix/
 - Every pole points where the IAU says. Worked out from the orbits, the tilts of the eight planets agree with JPL's within 0.02 degrees, but for Neptune (0.5, from the wobble of its pole). On the Earth the Sun stands 23.4 degrees south, as on 24 December.
 - Venus and Uranus turned the wrong way round, and the moons four times too fast.
 - The Sun was orange and Neptune deep blue, as in colored pictures of them. Venus and Titan were too strong in color.
-- Comets overtook us, though we are far faster than any comet. Now we overtake them.
 - The rings of Uranus were five times too wide and far too bright.
 - We passed small worlds much nearer than large ones, so that Mars looked as large as Jupiter, and Deimos half as large. Now we pass all at the same height.
 - The places of the planets are those of JPL's Horizons, and so are those of the moons. The ones we had worked out from the orbits were at most 0.13% of their distance away (Saturn).

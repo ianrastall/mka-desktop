@@ -85,7 +85,6 @@ func ride_through(name: String, map: SongMap, detail: bool, from := 0.0, to := I
 	var least := [INF, 0.0]
 	var fine := true
 	var close := [INF, 0.0, ""]
-	var rock := [INF, 0.0]
 	var wells := 0
 	var rings := INF
 	var high := 0.0
@@ -125,14 +124,6 @@ func ride_through(name: String, map: SongMap, detail: bool, from := 0.0, to := I
 					rings = minf(rings, (now.origin - w.node.position).dot(it.axis.y.normalized()))
 				if gap < close[0]:
 					close = [gap, t, it.name if it.name else "a small body"]
-		if i % 3 == 0:
-			for n in canvas.patches.size():
-				if canvas.patches[n].visible and Vector2(solar.patches[n].x - x, solar.patches[n].z - z).length() < 14000:
-					var at: Vector3 = now.origin - canvas.patches[n].position
-					for p: Transform3D in solar.patches[n].places:
-						var far := at.distance_squared_to(p.origin)
-						if far < 90000 and sqrt(far) - p.basis.x.length() < rock[0]:
-							rock = [sqrt(far) - p.basis.x.length(), t]
 		if i > first:
 			var angle := rad_to_deg((last.inverse() * now.basis).get_rotation_quaternion().get_angle())
 			if angle > turn[0]:
@@ -147,12 +138,11 @@ func ride_through(name: String, map: SongMap, detail: bool, from := 0.0, to := I
 		before = PackedFloat64Array([x, y, z])
 	spent.sort()
 	print("%s: ready in %d ms; %.0f to %.0f units a second; turns at most %.1f degrees a frame (at %.1f s); the way bends at most %.1f%% of itself a frame (at %.1f s); eyes %.1f (at %.1f s) to %.0f above the sheet; script %.2f ms, longest %.2f ms" % [name, ready, speed.x, speed.y, turn[0], turn[1], jerk[0] * 100, jerk[1], least[0], least[1], high, spent[spent.size() / 2], spent[-1]])
-	print("  %d worlds, the closest %s at %.0f from us (at %.1f s); the closest rock at %.0f (at %.1f s); at most %d wells at once" % [canvas.worlds.size(), close[2], close[0], close[1], rock[0], rock[1], wells])
+	print("  %d worlds, the closest %s at %.0f from us (at %.1f s); at most %d wells at once" % [canvas.worlds.size(), close[2], close[0], close[1], wells])
 	if rings < INF:
 		print("  at least %.1f over the rings" % rings)
 	expect(rings > 4, "over the rings")
 	expect(close[0] > 20, "clear of every world")
-	expect(rock[0] > 5, "clear of every rock")
 	expect(wells <= canvas.WELLS, "room for every well")
 	expect(grows[0] < (0.15 if map.route else 0.25), "no world suddenly looks larger or smaller: %s by %.0f%% at %.2f s" % [grows[2], grows[0] * 100, grows[1]])
 	if detail:

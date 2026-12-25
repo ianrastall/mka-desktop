@@ -1,7 +1,7 @@
 extends Node
 ## Plays a song and shows a canvas for it. This is a stand for building canvases, not the player.
 ##
-##   godot --path canvases -- --song=FOLDER [--at=SECONDS] [--shots=T,T,T --out=FOLDER] [--measure=SECONDS] [--window=WxH] [--to=SECONDS] [--guy=off]
+##   godot --path canvases -- --song=FOLDER [--at=SECONDS] [--shots=T,T,T --out=FOLDER] [--measure=SECONDS] [--window=WxH] [--to=SECONDS]
 
 const Canvas := preload("res://space_time/space_time.gd")
 
@@ -34,7 +34,6 @@ func _ready() -> void:
 	canvas = Canvas.new()
 	add_child(canvas)
 	canvas.prepare(map)
-	canvas.with_guy = args.get("guy", "on") != "off"
 	time = float(args.get("at", "0"))
 	for t in args.get("shots", "").split(",", false):
 		shots.append(float(t))

@@ -1,10 +1,8 @@
 extends SceneTree
-## Tests where we are and the lights before us: godot --headless --path canvases -s res://tests/test_journey.gd -- SONG_FOLDER ...
+## Tests where we are and the beats before us: godot --headless --path canvases -s res://tests/test_journey.gd -- SONG_FOLDER ...
 ## Each folder must hold a map.json.
 
 const Canvas := preload("res://space_time/space_time.gd")
-const Pattern := preload("res://space_time/pattern.gd")
-const Flight := preload("res://space_time/flight.gd")
 const Journey := Canvas.Solar.Journey
 
 var failed := 0
@@ -23,7 +21,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	await process_frame
-	lights()
+	beats()
 	places()
 	for folder in OS.get_cmdline_user_args():
 		ride(folder)
@@ -32,32 +30,29 @@ func run() -> void:
 	quit(mini(failed, 1))
 
 
-## The lights: the beat goes on where it rests, nothing is lit where nothing plays, a fuller part has more light than a calm one, and one
-## that returns looks as it did. Every moment has them on the row that belongs to it.
-func lights() -> void:
-	var data := {length = 80.0, beats = [], sections = [], drums = []}
-	for n in 160:
-		if n < 60 or n > 70:           # The beat rests for a while.
-			data.beats.append(n * 0.5)
-	for n in 4:
-		data.sections.append({start = n * 20.0, end = n * 20.0 + 20.0, intensity = 0.2 if n % 2 == 0 else 0.9, alike = "ab"[n % 2]})
-		for k in (0 if n % 2 == 0 else 40):
-			data.drums.append([n * 20.0 + k * 0.5, "kick" if k % 2 == 0 else "snare", 0.9])
-	var map := SongMap.from(data)
-	var p := Pattern.new(map, Flight.new(map).drama)
-	check(absf(p.beat_at(3.25) - 6.5) < 0.001 and absf(p.time_of(6.5) - 3.25) < 0.001 and absf(p.beat_at(32.5) - 65) < 0.01, "which beat it is")
-	var much := func(from: float, to: float) -> float:
-		var sum := 0.0
-		for row in range(p.row_of(from), p.row_of(to)):
-			for c in Pattern.ACROSS:
-				sum += p.rows[(row * Pattern.ACROSS + c) * 4 + 3] / 255.0
-		return sum / (p.row_of(to) - p.row_of(from)) / Pattern.ACROSS
-	var full: float = much.call(22.0, 37.0)
-	var calm: float = much.call(4.0, 15.0)
-	check(full > calm * 1.3 and full > 0.25, "a full part has more light: %.2f, and a calm one %.2f" % [full, calm])
-	var a: int = p.row_of(24.0) * Pattern.ACROSS * 4
-	var b: int = p.row_of(64.0) * Pattern.ACROSS * 4
-	check(p.rows.slice(a, a + 640) == p.rows.slice(b, b + 640), "a part that returns looks as it did")
+## The beats in the lines: nothing before a drum strikes; then a light well ahead of us, which comes nearer and is out when it gets here.
+func beats() -> void:
+	var map := SongMap.from({length = 60.0, drums = [[30.0, "kick", 1.0]]})
+	var canvas := Canvas.new()
+	root.add_child(canvas)
+	canvas.prepare(map)
+	var last := INF
+	for t: float in [29.9, 30.0, 30.4, 30.8, 31.2, 32.4]:
+		canvas.show_at(t)
+		var picture: Image = canvas.beats_now
+		var best := 0
+		for k in Canvas.PLACES:
+			if picture.get_pixel(k, 0).r > picture.get_pixel(best, 0).r:
+				best = k
+		var bright := picture.get_pixel(best, 0).r
+		if t < 30.0 or t > 32.0:
+			check(bright == 0.0, "no light at %.1f s: %.2f" % [t, bright])
+			continue
+		var far: float = best * canvas.pace_at(t) * Canvas.LEADS * 1.35 / Canvas.PLACES
+		check(bright > 0.2 and far < last, "at %.1f s the light is %.2f, %.0f ahead" % [t, bright, far])
+		check(far > canvas.pace_at(t) * 1.3 or t > 30.0, "it strikes well ahead of us")
+		last = far
+	canvas.free()
 	finished += 1
 
 
@@ -147,6 +142,6 @@ func ride(folder: String) -> void:
 		check(is_finite(now.quick) and now.quick >= 0, "%s: %s km/s at %.1f s" % [folder, now.quick, t])
 		fastest = maxf(fastest, now.quick / Journey.LIGHT)
 		t += 0.37
-	print("%s: at most %.0f times the speed of light, %d beats" % [folder.get_file(), fastest, canvas.pattern.beats.size()])
+	print("%s: at most %.0f times the speed of light" % [folder.get_file(), fastest])
 	canvas.free()
 	finished += 1
