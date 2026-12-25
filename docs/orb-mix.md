@@ -1,5 +1,7 @@
 # The Orb Mix: the flight of Voyager 2, played on space-time
 
+On hold since 2026-12-25: Ian saw the whole flight and missed the gravity ride in it, as nothing in it moves. `Orb-ride.mp4` tries the ride with this music instead (`HANDOFF.md`). The tempos and what leads in each part below still hold.
+
 Proposed 2026-12-25, after Ian saw `Orb-sample.mp4` and said yes to planning the whole mix. All parts are built (`mix/make_orb.py`) and joined into one flight. `Orb-rough.mp4` is the whole of it, small, for Ian to judge. Steps 1 to 4 below are done; 5 and 6 wait for that.
 
 The music is Ian's Orb Mix, 52:12, read only. The flight is the one Voyager 2 made, from the Earth to Neptune, each planet once, with its true distances and moons. The breaks and tempos below are measured, not checked by ear.

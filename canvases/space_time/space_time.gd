@@ -43,6 +43,7 @@ var worlds: Array[Dictionary] = []      # it (from solar.gd), node, look, air, r
 var beats_picture: ImageTexture
 var beats_now: Image                    # What is in it at the moment shown.
 var colors: Array[Color] = []           # Of each section
+var music: MeshInstance3D               # The music painted on our way: music_way.gd. Only where a song brings it.
 var now := {}                           # Where we truly are at the moment shown: see journey.gd.
 
 
@@ -364,7 +365,9 @@ func show_at(t: float) -> void:
 		wave = Vector4(flight.at_x(w.from) - zero_x, flight.at_z(w.from) - zero_z, t - w.from, 0.35 + 2.2 * maxf(0.0, flight.drama.change(w.from)))      # Where the song kicks in, a great one.
 	sheet_look.set_shader_parameter("ripple", wave)
 
-	show_beats(t, us, flat_, heard)
+	show_beats(t, us, flat_, heard * (0.3 if music else 1.0))
+	if music:
+		music.show_at(t, us, shown, wells, wells_near(x, z, i).size())
 	var to_sun := show_sun(t, x, z, eye, slope, shown)
 	show_worlds(t, x, z, slope, to_sun, shown)
 	spent = (Time.get_ticks_usec() - began) / 1000.0

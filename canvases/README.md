@@ -50,6 +50,8 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `space_time/land.gd`, `sheet.gdshader` | The shape of the sheet. Both hold the same sums; change them together. |
 | `space_time/space_time.gd` | Builds the place once, then draws any moment |
 | `theremin/theremin.gd`, `sheet.gdshader` | Space-time as a theremin, on the flight of Voyager 2 |
+| `space_time/music_way.gd`, `music_way.gdshader` | The music painted on the ground along our way |
+| `space_time/ground.gdshaderinc` | How deep space-time lies at a place, for the sheet and for that strip |
 | `tools/hear.py` | Hears strikes, the line of the bass, gliding and held tones in the separated instruments of a song |
 | `voyager/voyager.gd`, `hud.gd` | The flight of Voyager 2 from the Earth to Neptune in 64 seconds, and the display over it |
 | `voyager/voyage.bin`, `voyage.json` | That flight, 60 rows a second: where everything is, seen from the craft, how fast it goes and where we look |
@@ -130,6 +132,14 @@ A map may hold `route`, for a journey through a whole mix; `flight.gd` describes
 | How far through the song | How close the Sun is, and how fast we are |
 
 A map without `sound` gets rows made from its drums and notes.
+
+## The music on our way
+
+A song folder with a `way.json` (`mix/make_orb_ride.py` writes one) has its music painted on the ground of the ride. `space_time/music_way.gd` lays a strip along the way we shall go, over the wells and over the rings of Saturn; `music_way.gdshader` draws it.
+
+- What sounds now lights up six beats ahead of us and lies still there. We ride over it, and over the line of each beat on a beat.
+- The drums, the bass and the high notes light squares of their own, and the line of the bass runs along the strip as a glowing river, low to the left and high to the right.
+- The strikes in the lines of the sheet itself are dimmed to 0.3, so that nothing is said twice.
 
 ## Space-time as a theremin
 

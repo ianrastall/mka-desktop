@@ -1,14 +1,10 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_premul_alpha, depth_draw_always, shadows_disabled, fog_disabled;
-// Space-time, pressed down by everything that has mass. land.gd has the same sums for the ride; change both together.
+// Space-time, pressed down by everything that has mass.
 #include "beats.gdshaderinc"
+#include "ground.gdshaderinc"
 uniform float solid = 0.5;       // How much of the floor there is: stars and worlds show through the rest. The lines stay whole.
                                  // The mesh goes from the middle outwards and writes its depth, so that only its nearest fold is seen.
-uniform vec4 wells[64];          // Place, depth, radius
-uniform int well_count = 0;
-uniform vec2 from_sun;           // From the Sun to us,
-uniform float sun_far = 1.0;     // how long that is,
-uniform float start = 1.0;       // and how long it was when the journey began.
 uniform vec2 smear = vec2(0.0);  // How far we move while one picture is taken.
 uniform vec3 line_now;           // The color of this part of the song,
 uniform vec3 line_before;        // of the one before,
@@ -22,22 +18,11 @@ varying float high;
 varying float pit;               // How deep in a well a place is: 0 outside, about 1 at the bottom.
 varying float deep;
 
-vec3 well(vec2 e, float r) {     // How deep, and how steep both ways, for a depth of 1.
-	const float P = 4.5 * 4.5;
-	float q = dot(e, e) / (r * r);
-	if (q >= P) return vec3(0.0);
-	float edge = 1.0 - q / P, w, d;
-	if (q < 1.0) { w = 1.0 - q * (2.0 / 3.0 - 0.2 * q); d = -2.0 / 3.0 + 0.4 * q; }
-	else { w = 8.0 / 15.0 / sqrt(q); d = -0.5 * w / q; }
-	return vec3(w * edge * edge, (d * edge * edge - w * 2.0 * edge / P) * 2.0 / (r * r) * e);
-}
 void vertex() {
 	vec2 e = VERTEX.xz;
 	at = e + us;
-	float dr = (2.0 * dot(e, from_sun) + dot(e, e)) / (length(from_sun + e) + sun_far);
-	float x = max(0.0, 1.0 - sun_far / start), dx = -dr / start;
-	float y = 0.03 * dr - start * 0.07 * (3.0 * x * x * dx + 3.0 * x * dx * dx + dx * dx * dx);
-	vec2 steep = normalize(from_sun + e) * (0.03 + 0.21 * x * x);
+	vec2 steep;
+	float y = slope_at(e, steep);
 	pit = 0.0;
 	deep = 0.0;
 	for (int i = 0; i < well_count; i++) {

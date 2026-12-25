@@ -16,7 +16,17 @@ Version 0.6.0 is the first working player of the second version: it opens an MKA
 
 ## Canvases
 
-The whole Orb Mix is laid out as one flight of Voyager 2, and filmed small for Ian to judge: `Orb-rough.mp4` in this folder, 52:11, 1280x720, 30 frames a second, 1.4 GB; Git ignores it. The plan and what is left are in `docs/orb-mix.md`. It is made with:
+After seeing `Orb-rough.mp4` on 2026-12-25 Ian found it a step back: we and the planet both stand still, and the contours, the gravity driving and the science of the ride were gone. So the ride through the wells is back, with the music of the Orb Mix painted on its ground. `Orb-ride.mp4` in this folder is a sample of that, 12:10 to 13:45 of the mix, 4K with sound; Git ignores it. Ian has not judged it yet. `canvases/README.md`, "The music on our way", says how it works. It is made with:
+
+```powershell
+uv run --with numpy --with scipy python mix/make_orb_ride.py build/orb/whole build/orb/ride
+uv run --no-project --with numpy python canvases/tools/add_sound.py build/orb/ride
+python canvases/tools/film.py GODOT build/orb/ride Orb-ride.mp4 --to=95 --crf=18 --keep=build/orb/film-ride
+```
+
+Checked: 5,700 frames, sound 0.0 ms off, never over a quarter of the picture changing within four frames, no lone jumps; the tests of the ride pass on its map. How far the lights are from the sound was not measured in this film. In 4K a frame takes 7.07 ms in the middle, 8.33 (99%), 9.51 at most; the graphics 6.72 and 8.03, the script 2.01 and 2.57 (GTX 1660 Ti, 5,647 frames).
+
+Before that, the whole Orb Mix was laid out as one flight of Voyager 2, and filmed small for Ian to judge: `Orb-rough.mp4` in this folder, 52:11, 1280x720, 30 frames a second, 1.4 GB; Git ignores it. The plan and what is left are in `docs/orb-mix.md`. It is made with:
 
 ```powershell
 uv run --with numpy --with scipy python mix/make_orb.py build/orb/mix/stems "D:/..Video/Orb Mix.wav" build/voyager build/orb/whole

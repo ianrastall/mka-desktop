@@ -43,6 +43,9 @@ func _ready() -> void:
 		canvas.open(folder)
 	else:
 		canvas.prepare(map)
+		if FileAccess.file_exists(folder.path_join("way.json")):
+			canvas.music = load("res://space_time/music_way.gd").new()
+			canvas.music.open(folder, canvas)
 	time = float(args.get("at", "0"))
 	for t in args.get("shots", "").split(",", false):
 		shots.append(float(t))
