@@ -138,8 +138,10 @@ A map without `sound` gets rows made from its drums and notes.
 A song folder with a `way.json` (`mix/make_orb_ride.py` writes one) has its music painted on the ground of the ride. `space_time/music_way.gd` lays a strip along the way we shall go, over the wells and over the rings of Saturn; `music_way.gdshader` draws it.
 
 - What sounds now lights up six beats ahead of us and lies still there. We ride over it, and over the line of each beat on a beat.
-- The drums, the bass and the high notes light squares of their own, and the line of the bass runs along the strip as a glowing river, low to the left and high to the right.
+- The fire is the bass and nothing else, by one rule for the whole mix: every half tone is the same step to the side, low to the left and high to the right. A held note runs straight, a slide bends, a new note is a step. Without a bass there is no fire. `bass_path` in `tools/hear.py` follows the pitch.
+- The drums, the high notes and the beginnings of the bass notes light squares of their own.
 - The strikes in the lines of the sheet itself are dimmed to 0.3, so that nothing is said twice.
+- `mix/orb_route.json` says when we are at which world, and the colors of each part.
 
 ## Space-time as a theremin
 

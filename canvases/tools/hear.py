@@ -39,6 +39,44 @@ def bass_line(x, top):
     return best, loudness(x)
 
 
+def bass_path(x, top=36):
+    """The pitch of the bass at every moment, in half tones over 32.7 Hz, as one line that only moves when the bass does; how sure that is; and how loud.
+
+    The trouble with a bass is the octave: its second partial is often louder than its first. What tells them apart are the odd partials of the
+    lower one. And a line rather stays than leaps, so the likeliest whole way through is taken, not the likeliest pitch at each moment."""
+    n, wide = 6144, 24576
+    w = np.hanning(n).astype("f4")
+    cut = np.lib.stride_tricks.sliding_window_view(np.pad(x, (n // 2, n // 2)), n)[::HOP]
+    keep = int(2400 / (RATE / wide))              # Above the eighth partial of the highest tone.
+    s = np.concatenate([np.abs(np.fft.rfft(part * w, wide, axis=1))[:, :keep].astype("f4") for part in np.array_split(cut, max(1, len(cut) // 1000))])
+    tones = np.arange(0, top + 0.01, 0.25)
+    at = 32.703 * 2 ** (tones / 12) * wide / RATE
+    part = np.zeros((9, len(s), len(tones)), "f4")
+    for k in range(1, 9):
+        i = np.minimum((at * k).astype(int), keep - 2)
+        part[k] = s[:, i] * (1 - (at * k - i)) + s[:, i + 1] * (at * k - i)
+    odd, even = part[1] + 0.7 * part[3] + 0.4 * part[5], 0.8 * part[2] + 0.5 * part[4] + 0.3 * part[6]
+    between = np.zeros_like(odd)                         # What lies halfway between its partials speaks for the octave below.
+    for k, much in ((0.5, 0.8), (1.5, 0.8), (2.5, 0.5)):
+        i = np.minimum((at * k).astype(int), keep - 2)
+        between += much * (s[:, i] * (1 - (at * k - i)) + s[:, i + 1] * (at * k - i))
+    score = odd + np.minimum(even, 1.5 * odd) - 0.55 * between
+    score = score / np.maximum(score.max(1, keepdims=True), np.percentile(score.max(1), 95) * 0.05 + 1e-9)
+    far = np.abs(tones[:, None] - tones[None, :])
+    cost = np.minimum(0.10 * far, 0.55 + 0.004 * far) + 0.35 * (np.abs(far - 12) < 0.6)
+    best, came = score[0].copy(), np.zeros(score.shape, "i2")
+    for i in range(1, len(score)):
+        way = best[None, :] - cost
+        came[i] = way.argmax(1)
+        best = way[np.arange(len(tones)), came[i]] + score[i]
+        best -= best.max()
+    line = np.zeros(len(score), int)
+    line[-1] = best.argmax()
+    for i in range(len(score) - 1, 0, -1):
+        line[i - 1] = came[i][line[i]]
+    return tones[line], score[np.arange(len(score)), line], np.resize(loudness(x), len(score))
+
+
 def swoops(x):
     """Tones that glide, as a theremin does: lists of (moment, half tones over 100 Hz, strength). A tone that holds its pitch is left out."""
     s, f = spectrum(x, 2048)

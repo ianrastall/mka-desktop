@@ -35,11 +35,6 @@ func open(folder: String, its_ride: Node3D) -> void:
 	look.set_shader_parameter("kept", float(KEPT))
 	look.set_shader_parameter("lanes", float(about.lanes))
 	look.set_shader_parameter("start", ride.solar.start)
-	var kinds := PackedVector3Array()
-	for c in about.lights:
-		kinds.append(Vector3(c[0], c[1], c[2]))
-	look.set_shader_parameter("kinds", kinds)
-	look.set_shader_parameter("line_color", Vector3(about.line[0], about.line[1], about.line[2]))
 	look.set_shader_parameter("glow_color", Vector3(about.glow[0], about.glow[1], about.glow[2]))
 	look.render_priority = 2          # Over the rings of Saturn too.
 	mesh = strip()
@@ -68,6 +63,14 @@ static func strip() -> ArrayMesh:
 			var a := k * (ACROSS + 1) + i
 			order.append_array([a, a + ACROSS + 1, a + 1, a + 1, a + ACROSS + 1, a + ACROSS + 2])
 	return load("res://space_time/space_time.gd").mesh_of(places, order)
+
+
+## A color at a moment, from a list with looks_rate of them a second.
+func color(list: Array, t: float) -> Vector3:
+	var x: float = clampf(t * about.looks_rate, 0.0, list.size() - 1.001)
+	var a: Array = list[int(x)]
+	var b: Array = list[int(x) + 1]
+	return Vector3(a[0], a[1], a[2]).lerp(Vector3(b[0], b[1], b[2]), x - int(x))
 
 
 func beat_at(t: float) -> float:
@@ -106,4 +109,9 @@ func show_at(t: float, us: Vector2, level: float, wells: PackedVector4Array, man
 	look.set_shader_parameter("sun_far", solar.from_sun(x, z))
 	look.set_shader_parameter("now", now - first)
 	look.set_shader_parameter("beat_long", 1.0 / maxf(beat_at(t + 0.5) - beat_at(t - 0.5), 0.1))
-	look.set_shader_parameter("level", level)
+	look.set_shader_parameter("level", level * (1.0 + 1.2 * ride.over_rings(t)))      # The rings are bright themselves.
+	var kinds := PackedVector3Array()
+	for list: Array in about.lights:
+		kinds.append(color(list, t))
+	look.set_shader_parameter("kinds", kinds)
+	look.set_shader_parameter("line_color", color(about.line, t))
