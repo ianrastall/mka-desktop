@@ -9,7 +9,7 @@ The ride, the fire that follows the bass, the squares, and the times at which th
 ## What is new
 
 1. **Two spoken passages, as words.** They appear as they are spoken, a line at a time, stand low in the picture, and are gone when the voice rests. Nowhere else in the mix are there words. They belong to their writers: they stay in the ignored folders `lyrics/` and `build/`.
-   - **O.O.B.E.**, the narration on Karl Popper and the third world, from about 38:44, where the beat stops on the way from Venus to Mercury. Its exact beginning and end are still being measured.
+   - **O.O.B.E.**, the narration on Karl Popper and the third world, 38:20 to 38:56, on the way from Venus to Mercury. The music falls silent at 38:18 and the voice begins alone. One line comes back at 40:28. Ian gave the text; its 17 lines have their time (`build/orb/words/oobe-lines.json`), six of them only to about half a second: to be checked by eye and ear in the sample.
    - **"Little Fluffy Clouds"**, live in Tokyo 1993, 15:19 to 17:12, in the emptiness between Saturn and Jupiter. Ian gave the text on 2026-12-25; all of its 37 lines have their time (`build/orb/words/little-fluffy-clouds.json`).
 2. **The grand tour.** Every planet, and all 18 moons that are large enough to be round, instead of 10. (More than 400 moons are known; most are rocks a few kilometers wide.) They lie in wells that are empty now.
 
