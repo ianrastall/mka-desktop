@@ -10,16 +10,16 @@ const Land := preload("res://space_time/land.gd")
 const Solar := preload("res://space_time/solar.gd")
 
 const SCALE := Flight.SCALE   # How much larger than it is worked out everything is.
-const NEAR_MOONS := 7.5e6    # Kilometers.
 const GUY_TALL := 0.24       # His height, in radii of the moon he stands on. A true one could not be seen.
 const SEEN := 450.0          # Seconds before we are at a world, and after it, that it is looked for in the sky.
-const EYES := 360.0           # Height of the eyes above the sheet.
+const EYES := 950.0           # Height of the eyes above the sheet.
 const GRID := 7680.0         # The picture is counted from a corner this far apart, so that a long way loses no fineness.
 const WELLS := 64            # As many as sheet.gdshader takes.
 const VIEW := 24000.0 * SCALE        # How far the sheet is seen.
 const FAR := 90000.0 * SCALE         # How far a small body is seen.
 const OUT := 60000.0 * SCALE         # What is further away than this is drawn here, as large as it looks from there.
 const LEADS := 1.6            # A row lights up as far ahead as we go in so many seconds.
+const LOOKS := 0.88           # We look where we shall be in so many seconds: among the lights.
 const LIT_WITHIN := 0.62     # The lights are never further from the middle of the picture than this, in radians.
 const ROWS := 15             # Rows of lit squares a second,
 const KEPT := 72             # how many are in sight,
@@ -55,9 +55,16 @@ var guy_stands: Array[Dictionary] = []  # world, spot (on its surface, before it
 var with_guy := true
 var rows := PackedByteArray()           # The sound in rows of 17: the lanes, and a big moment in the last one.
 var sound_picture: ImageTexture
+# Four columns, one for each man, and in them a light for every beat that he is on. From left to right (Ian, 2026-12-24).
+const MEN := {"Ad-Rock": Vector3(0.0, 0.80, 0.78), "Mike D": Vector3(1.0, 0.03, 0.03), "MCA": Vector3(0.46, 0.08, 1.0), "Mix Master Mike": Vector3(0.05, 0.85, 0.06)}
+const BEATS_AHEAD := 3        # A beat lights up a measure of travel ahead of us.
+const BEATS_KEPT := 24        # Beats in sight, and how many of those have been heard. lights.gdshaderinc has the same numbers.
+const BEATS_PAST := 8
+var beats := PackedFloat64Array()       # When each beat begins, also where nothing beats for a while.
+var on := PackedByteArray()             # Four for each beat: who is on.
+var men_picture: ImageTexture
 var loudness := PackedFloat32Array()
 var colors: Array[Color] = []           # Of each section
-var sun_at := Vector3.ZERO              # Which way the Sun is.
 var now := {}                           # Where we truly are at the moment shown: see journey.gd.
 
 
@@ -67,6 +74,7 @@ func prepare(song: SongMap) -> void:
 	solar = Solar.new(flight)
 	color_sections()
 	lay_out_sound()
+	lay_out_beats()
 	choose_comets()
 	build()
 	choose_guy()
@@ -84,6 +92,42 @@ func color_sections() -> void:
 		var hue: float = lerpf(0.61, 0.50, s.level / 0.5) if s.level < 0.5 else lerpf(0.50, 0.92, (s.level - 0.5) / 0.5)
 		hue += (kinds.find(s.alike) % 4) * 0.05
 		colors.append(Color.from_hsv(fposmod(hue, 1.0), 0.88, 1.0))
+
+
+func lay_out_beats() -> void:
+	men_picture = ImageTexture.create_from_image(Image.create_empty(1, BEATS_KEPT, false, Image.FORMAT_RGBA8))
+	if map.turns.is_empty() or map.beats.size() < 16:
+		return
+	var usual := 0.6
+	for k in map.beats.size():
+		if k:                          # Where the beat rests, its length goes on.
+			var gap := map.beats[k] - map.beats[k - 1]
+			var parts := maxi(1, roundi(gap / usual)) if gap > usual * 1.7 else 1
+			for p in range(1, parts):
+				beats.append(map.beats[k - 1] + gap * p / parts)
+			usual = lerpf(usual, clampf(gap / parts, 0.3, 1.2), 0.2)
+		beats.append(map.beats[k])
+	on.resize(beats.size() * 4)
+	var names := MEN.keys()
+	for w in map.turns:
+		var man := names.find(w.name)
+		var k := maxi(0, beats.bsearch(w.from) - 1)
+		while man >= 0 and k + 1 < beats.size() and beats[k] < w.to:
+			var shared: float = minf(w.to, beats[k + 1]) - maxf(w.from, beats[k])
+			if shared > 0.3 * (beats[k + 1] - beats[k]):       # He is on this beat, and does not only run over into it.
+				on[k * 4 + man] = 255
+			k += 1
+
+
+## Which beat it is, and how much of it has gone.
+func beat_at(t: float) -> float:
+	var k := clampi(beats.bsearch(t, false) - 1, 0, beats.size() - 2)
+	return k + (t - beats[k]) / (beats[k + 1] - beats[k])
+
+
+func beat_time(b: float) -> float:
+	var k := clampi(int(floorf(b)), 0, beats.size() - 2)
+	return lerpf(beats[k], beats[k + 1], b - k)
 
 
 func lay_out_sound() -> void:
@@ -533,7 +577,7 @@ func lights_from(t: float, downhill: float) -> Vector3:
 	var sum := Vector3.ZERO
 	for k in 7:
 		var at := maxf(t + (k - 3) * 0.25, 0.0)
-		var soon := at + 0.55 * LEADS
+		var soon := at + LOOKS
 		var x := flight.at_x(soon)
 		var z := flight.at_z(soon)
 		var there := flight.leg_at(soon)      # The sheet is counted with other wells after a world. We go over to that by degrees.
@@ -723,8 +767,10 @@ func show_sound(t: float, us: Vector2, way: Vector2, color: Color, shown: float)
 		pace += flight.speed_at(t + k * 0.22) / 6
 	pace = clampf(pace, 500 * SCALE, 2600 * SCALE)
 	var larger := 1.0 + high / (500.0 * SCALE)       # Seen from high up they are larger, so that they stay as clear.
-	for m: ShaderMaterial in [sheet_look] + worlds.filter(func(w): return w.it.name == "Saturn").map(func(w): return w.ring):
+	var looks: Array = [sheet_look] + worlds.filter(func(w): return w.it.name == "Saturn").map(func(w): return w.ring)
+	for m: ShaderMaterial in looks:
 		m.set_shader_parameter("sound", sound_picture)
+		m.set_shader_parameter("by_man", not beats.is_empty())
 		m.set_shader_parameter("us", us)
 		m.set_shader_parameter("way", way)
 		m.set_shader_parameter("bend", -bend)
@@ -737,6 +783,26 @@ func show_sound(t: float, us: Vector2, way: Vector2, color: Color, shown: float)
 		m.set_shader_parameter("color_high", Vector3(color.r, color.g, color.b))
 		m.set_shader_parameter("squares", shown * (1.0 - over_rings(t)) if m == sheet_look else shown)      # Not on both at once.
 		m.set_shader_parameter("over", high + EYES)
+	if beats.is_empty():
+		return
+	var b := beat_at(t)
+	var lasts := (beat_time(b + 4) - beat_time(b - 4)) / 8        # A beat now: the middle of eight.
+	var from := int(floorf(b)) - BEATS_PAST
+	var lit := PackedByteArray()
+	lit.resize(4 * BEATS_KEPT)
+	for k in BEATS_KEPT * 4:
+		if from * 4 + k >= 0 and from * 4 + k < on.size():
+			lit[k] = on[from * 4 + k]
+	men_picture.update(Image.create_from_data(1, BEATS_KEPT, false, Image.FORMAT_RGBA8, lit))
+	for m: ShaderMaterial in looks:
+		m.set_shader_parameter("men", men_picture)
+		m.set_shader_parameter("men_colors", MEN.values())
+		m.set_shader_parameter("beats_gone", b)
+		m.set_shader_parameter("lane", 1700.0 * larger)
+		var long := pace * lasts * larger * (1.0 if m == sheet_look else 0.45)      # The rings are flat, and further off a light on them is only a line.
+		m.set_shader_parameter("row", long)
+		m.set_shader_parameter("ahead", long * BEATS_AHEAD)
+		m.set_shader_parameter("reach", long * BEATS_AHEAD * 2.0)
 
 
 ## The Sun ahead: a star at the outer edge, and the greater part of the sky at the end. Gives back where its light comes from.
@@ -750,7 +816,6 @@ func show_sun(t: float, x: float, z: float, eye: Vector3, slope: float, shown: f
 		var there := Vector3(solar.sun_x - x, solar.fall(solar.sun_x, solar.sun_z) - slope - w.depth * 0.45 - eye.y, solar.sun_z - z).normalized()
 		to = to.normalized().lerp(there, smoothstep(140000 * SCALE, 25000 * SCALE, far) * smoothstep(110, 40, absf(t - flight.sun_time)))
 	to = to.normalized()
-	sun_at = to
 	# Behind the Sun stand the stars that are truly there, seen from where we are.
 	var here: Solar.Journey.Place = now.place
 	var truly := here.way_to(Solar.Journey.Place.new())
@@ -908,44 +973,3 @@ func show_comet(t: float, eye: Vector3, shown: float) -> void:
 
 
 # ---------------------------------------------------------------- for the display
-
-## What the display in front shows. Call it after show_at for the same moment.
-func readings(t: float) -> Dictionary:
-	var journey := solar.journey
-	var n := flight.section_at(t)
-	var x := flight.at_x(t)
-	var z := flight.at_z(t)
-	var up := camera.basis.inverse() * Vector3.UP
-	var begins: float = flight.drama.begins
-	var here: Dictionary = journey.stops[now.n]
-	var next: Dictionary = journey.stops[now.n + 1]
-	var far: float = now.before
-	var system := Solar.system_of(next.name)
-	if system != next.name and far > NEAR_MOONS:      # From far off we go to a planet, and only then to one of its moons.
-		var planets := journey.stops.filter(func(o): return o.name == system and o.from > t)
-		if planets:
-			next = planets[0]
-			far = next.place.far(now.place)
-	var out := {
-		accent = colors[maxi(0, n - 1)].lerp(colors[n], smoothstep(0.0, 0.6, t - flight.starts[n])),
-		shown = smoothstep(begins, begins + 1.5, t) * (1 - smoothstep(map.length - 7.0, map.length - 1.5, t)) * lerpf(1.0, 0.7, flight.drama.still(t)),
-		quick = now.quick, au = journey.from_sun(now), roll = atan2(up.x, up.y), heading = Vector2(-1, -1),
-		here = here.name if now.there else "", high = maxf(0.0, now.behind - here.km) if now.there else 0.0,
-		next = next.name, far = maxf(0.0, far - next.km), system = Solar.system_of(here.name) if now.there else system, time = next.from - t, comes = not next.has("never"), target = {},
-	}
-	var size := Vector2(camera.get_viewport().get_visible_rect().size)
-	var way := flight.ahead_at(t)
-	var ahead := camera.position + way * 5000 + Vector3.UP * (solar.fall(x + way.x * 5000, z + way.z * 5000) - solar.fall(x, z))
-	if not camera.is_position_behind(ahead):
-		out.heading = camera.unproject_position(ahead) / size
-	if out.comes and not now.there:        # Where the next world is in the picture.
-		var at := camera.position + sun_at * 5000
-		var looks := Solar.Journey.SUN / maxf(now.before, Solar.Journey.SUN)
-		if next.name != "Sun":
-			var found := worlds.filter(func(w): return w.it.name == next.name and w.it.from == next.from)
-			at = found[0].at
-			looks = found[0].looks
-		if not camera.is_position_behind(at):
-			out.target = {name = next.name, at = camera.unproject_position(at) / size, size = looks / tan(deg_to_rad(camera.fov) / 2) * 0.55,
-				shown = smoothstep(0.0, 0.8, t - here.to) * smoothstep(-0.1, 0.8, out.time)}
-	return out

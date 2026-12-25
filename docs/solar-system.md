@@ -71,9 +71,9 @@ After the sixth version (Ian, 2026-12-24): "It's fantastic", and then:
 - No lyrics in the picture: they are right, but "lend too much literalness to the weird abstract spaceship view". Much faster, true sizes, and more of the surroundings to serve the beat.
 - The lights are the main thing to look at. They must light up far further forward, and already be dimming as they reach us. In the eighth version they could hardly be seen at times.
 - Why this picture belongs to this music is answered if the picture is impressive enough.
-- The display may stay, or may no longer be needed. H turns it off and on; `--hud=off` leaves it out. Not decided.
+- No display at all: "We first must do without the HUD, period."
+- Each set of lights is four columns, one for each man: Ad-Rock turquoise, Mike D red, MCA violet, Mix Master Mike green, from left to right. Each beat that one of them is on gets that light. With who is on when worked out, the video can be rendered.
 - The distances need to be correct. That means far more travel between planets, and covering much less of the system at a time.
-- The main thing is the display: useful, and readable all the way through.
 
 `canvases/README.md` says how that is done and what is true in it. The skating report, `Solar System Gravity Skateboarding Physics.docx`, is used only for this: a landing is fixed by the beat, and the arc is worked out backwards from it.
 
@@ -124,7 +124,6 @@ All of it can be flown, from 0:00 to 41:31, on beats found in the new mix. `mix/
 - The Sun was orange and Neptune deep blue, as in colored pictures of them. Venus and Titan were too strong in color.
 - Comets overtook us, though we are far faster than any comet. Now we overtake them.
 - The rings of Uranus were five times too wide and far too bright.
-- The display says au, as the IAU writes it.
 - We passed small worlds much nearer than large ones, so that Mars looked as large as Jupiter, and Deimos half as large. Now we pass all at the same height.
 - The places of the planets are those of JPL's Horizons, and so are those of the moons. The ones we had worked out from the orbits were at most 0.13% of their distance away (Saturn).
 - With the true places Jupiter stood between Ganymede and Europa. The moons now come in an order that keeps their planet out of our way.

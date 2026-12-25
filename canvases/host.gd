@@ -7,7 +7,6 @@ extends Node
 ##   song FOLDER|          get a song ready            ->  ready MILLISECONDS, and shown once it is drawn
 ##   time SECONDS SPEED|   where the song is now; speed 0 is paused
 ##   rest 1|               draw nothing until `rest 0`
-##   hud 0|                take away the display in front, until `hud 1`
 ##   report 1|             say what every frame shows  ->  drew SECONDS FRAME_MS
 ##   quit|
 ##
@@ -18,14 +17,11 @@ extends Node
 ## When the player goes away its end of the input closes, and the canvas closes with it.
 
 const Canvas := preload("res://space_time/space_time.gd")
-const Hud := preload("res://hud.gd")
 
 var reader := Thread.new()
 var lock := Mutex.new()
 var waiting: Array[PackedStringArray] = []
 var canvas: Node3D
-var hud: Control
-var wanted := true            # The display in front.
 var anchor := 0.0             # Song time at the moment `heard`.
 var heard := 0                # Ticks when the last time arrived, taken on the reading thread.
 var speed := 0.0
@@ -88,7 +84,6 @@ func _process(delta: float) -> void:
 	var time := clampf(anchor + (Time.get_ticks_usec() - heard) / 1e6 * speed, 0.0, canvas.map.length)
 	if time != shown:
 		canvas.show_at(time)
-		hud.show_at(time)
 		shown = time
 	if patch:
 		patch.color = Color.WHITE if int(time * 2) % 2 else Color.BLACK
@@ -106,16 +101,11 @@ func obey(what: String, with: String, when: int) -> void:
 				return
 			if canvas:
 				canvas.free()
-				hud.free()
 			canvas = Canvas.new()
 			add_child(canvas)
-			hud = Hud.new()
-			hud.visible = wanted
-			add_child(hud)
 			if patch:
 				patch.move_to_front()
 			canvas.prepare(map)
-			hud.prepare(map, canvas)
 			shown = -1.0
 			unseen = true
 			print("ready ", Time.get_ticks_msec() - began)
@@ -129,10 +119,6 @@ func obey(what: String, with: String, when: int) -> void:
 			resting = with == "1"
 			RenderingServer.render_loop_enabled = not resting
 			ease_off()
-		"hud":
-			wanted = with == "1"
-			if hud:
-				hud.visible = wanted
 		"report":
 			reporting = with == "1"
 		"hang":

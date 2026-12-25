@@ -1,14 +1,12 @@
 extends Node
 ## Plays a song and shows a canvas for it. This is a stand for building canvases, not the player.
 ##
-##   godot --path canvases -- --song=FOLDER [--at=SECONDS] [--shots=T,T,T --out=FOLDER] [--measure=SECONDS] [--window=WxH] [--to=SECONDS] [--hud=off] [--guy=off] [--words=on]
+##   godot --path canvases -- --song=FOLDER [--at=SECONDS] [--shots=T,T,T --out=FOLDER] [--measure=SECONDS] [--window=WxH] [--to=SECONDS] [--guy=off]
 
 const Canvas := preload("res://space_time/space_time.gd")
-const Hud := preload("res://hud.gd")
 
 var args := {}
 var canvas: Node3D
-var hud: Control
 var player := AudioStreamPlayer.new()
 var time := 0.0
 var filming := false
@@ -36,11 +34,6 @@ func _ready() -> void:
 	canvas = Canvas.new()
 	add_child(canvas)
 	canvas.prepare(map)
-	hud = Hud.new()
-	add_child(hud)
-	hud.with_words = args.get("words", "off") == "on"
-	hud.prepare(map, canvas)
-	hud.visible = args.get("hud", "on") != "off"
 	canvas.with_guy = args.get("guy", "on") != "off"
 	time = float(args.get("at", "0"))
 	for t in args.get("shots", "").split(",", false):
@@ -93,8 +86,6 @@ func _process(delta: float) -> void:
 
 func show_at(t: float) -> void:
 	canvas.show_at(t)
-	if hud.visible:
-		hud.show_at(t)
 
 
 func report() -> void:
@@ -117,9 +108,6 @@ func _input(event: InputEvent) -> void:
 			KEY_F, KEY_F11:
 				var full := get_window().mode == Window.MODE_FULLSCREEN
 				get_window().mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
-			KEY_H:
-				hud.visible = not hud.visible
-				hud.show_at(time)          # So that it is right while paused, too.
 			KEY_SPACE:
 				player.stream_paused = not player.stream_paused
 				set_process(not player.stream_paused)

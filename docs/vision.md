@@ -139,7 +139,7 @@ Ian's verdicts over the two days, with later ones replacing earlier ones. They a
 ### What stays out of the picture
 
 1. No story, setting, characters or built-in reason. "If it's viz, it's viz. Not a world." One exception, by Ian on 2026-12-24: Space-time is the solar system itself.
-2. The first version had no display and no words in the picture. Ian changed that on 2026-12-24 for Space-time: a display in the color of the grid lines, mostly see-through, with the basic figures, and at first the lyrics as they were sung; he took those out the same day. The announcements it had for a day are gone again: they distracted. The display is there to be useful, and must be readable all the way through. In the picture there is one exception to "no characters", for a friend of Ian's: a tiny man who waves from a moon now and then.
+2. No display and no words in the picture. On 2026-12-24 Space-time had both for a while; Ian took the words out because they made the ride too literal, and then the display: "We first must do without the HUD, period." There is one exception to "no characters", for a friend of Ian's: a tiny man who waves from a moon now and then.
 3. Frequency bars along the bottom, at 60% opacity, are wanted.
 
 ### Way of working

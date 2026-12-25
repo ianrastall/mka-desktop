@@ -1,9 +1,9 @@
 extends SceneTree
-## Tests the words and the display: godot --headless --path canvases -s res://tests/test_hud.gd -- SONG_FOLDER ...
-## The LRC lines are made up here. Each folder must hold a map.json.
+## Tests where we are and who is on: godot --headless --path canvases -s res://tests/test_journey.gd -- SONG_FOLDER ...
+## Each folder must hold a map.json.
 
 const Canvas := preload("res://space_time/space_time.gd")
-const Hud := preload("res://hud.gd")
+const Journey := Canvas.Solar.Journey
 
 var failed := 0
 var finished := 0         # A script error ends a part without a word, so count those that reach their end.
@@ -21,36 +21,38 @@ func _initialize() -> void:
 
 func run() -> void:
 	await process_frame
-	words()
+	beats()
 	places()
 	for folder in OS.get_cmdline_user_args():
-		display(folder)
+		ride(folder)
 	check(finished == 2 + OS.get_cmdline_user_args().size(), "%d parts reached their end" % finished)
 	print("All passed" if failed == 0 else "%d failed" % failed)
 	quit(mini(failed, 1))
 
 
-func words() -> void:
-	var path := "user://test.lrc"
-	FileAccess.open(path, FileAccess.WRITE).store_string("[ti:Nothing]\n[00:20.00][00:05.50]plain and twice\n[00:01.00]<00:01.00>one <00:01.50>two <00:02.25>\n[00:30.00]\nno time\n[01:02]<01:02.00>last\n")
-	var map := SongMap.from({length = 80.0})
-	map.read_lyrics(path)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	check(map.lyrics.map(func(l): return l.time) == [1.0, 5.5, 20.0, 62.0], "the lines in their order, the empty one left out: %s" % str(map.lyrics))
-	if map.lyrics.size() == 4:
-		var line := map.lyrics[0]
-		check(line.words.map(func(w): return [w.time, w.text]) == [[1.0, "one"], [1.5, "two"]] and line.end == 2.25, "words with times of their own: %s" % str(line))
-		check(map.lyrics[1].words.map(func(w): return w.text) == ["plain", "and", "twice"] and map.lyrics[1].end == 10.5, "a plain line: %s" % str(map.lyrics[1]))
-	map.lyrics.clear()
-	map.read_lyrics("user://not there.lrc")
-	check(map.lyrics.is_empty(), "no file, no words")
+## A light for each beat that a man is on, and none for one that he only runs over into.
+func beats() -> void:
+	var data := {length = 40.0, beats = [], turns = [[2.0, 3.0, "Ad-Rock"], [3.0, 4.1, "MCA"], [3.0, 3.5, "Mike D"], [20.0, 21.0, "Mix Master Mike"], [5.0, 6.0, "Somebody"]]}
+	for n in 60:
+		if n < 20 or n > 30:           # The beat rests for a while.
+			data.beats.append(n * 0.5)
+	var canvas: Node3D = Canvas.new()
+	canvas.map = SongMap.from(data)
+	canvas.lay_out_beats()
+	check(canvas.beats.size() == 60, "the beat goes on where it rests: %d" % canvas.beats.size())
+	var lit := []
+	for k in canvas.on.size():
+		if canvas.on[k]:
+			lit.append([k / 4, k % 4])
+	check(lit == [[4, 0], [5, 0], [6, 1], [6, 2], [7, 2], [40, 3], [41, 3]], "who is on at which beat: %s" % str(lit))
+	check(absf(canvas.beat_at(3.25) - 6.5) < 0.001 and absf(canvas.beat_time(6.5) - 3.25) < 0.001, "which beat it is")
+	canvas.free()
 	finished += 1
 
 
 ## The planets stand where JPL's Horizons says, and the orbits from another of its pages agree with that. That they lie between their nearest and their furthest is known of each,
 ## and so is where the Earth is at the end of December: all but at its nearest to the Sun.
 func places() -> void:
-	var Journey := Hud.Journey
 	var sun := Journey.Place.new()
 	for name: String in Journey.ORBITS:
 		var far: float = Journey.planet(name).far(sun) / Journey.AU
@@ -103,21 +105,18 @@ func travel(folder: String, canvas: Node3D, length: float) -> void:
 		t += 0.05
 
 
-func display(folder: String) -> void:
+func ride(folder: String) -> void:
 	var map := SongMap.read(folder.path_join("map.json"))
 	var canvas: Node3D = Canvas.new()
 	root.add_child(canvas)
 	canvas.prepare(map)
-	var hud: Control = Hud.new()
-	root.add_child(hud)
-	hud.prepare(map, canvas)
 	travel(folder, canvas, map.length)
 	# Nothing stands in our way.
 	var stops: Array = canvas.solar.journey.stops
 	for n in stops.size() - 1:
-		for name: String in Hud.Journey.PLACES:
+		for name: String in Journey.PLACES:
 			if name not in [stops[n].name, stops[n + 1].name]:
-				var by: float = canvas.Solar.passes(stops[n].place, stops[n + 1].place, Hud.Journey.planet(name)) / canvas.Solar.km_of(name)
+				var by: float = canvas.Solar.passes(stops[n].place, stops[n + 1].place, Journey.planet(name)) / canvas.Solar.km_of(name)
 				check(by > 1.5, "%s: from %s to %s we come within %.1f radii of %s" % [folder, stops[n].name, stops[n + 1].name, by, name])
 	# We pass every world at the same height, so that they look as large against each other as they are. The two largest, and Saturn for
 	# its rings, may be further off.
@@ -133,16 +132,10 @@ func display(folder: String) -> void:
 	var fastest := 0.0
 	var t := 0.0
 	while t < map.length:
-		canvas.show_at(t)
-		var now: Dictionary = canvas.readings(t)
-		for key in ["shown", "quick", "au", "high", "far", "roll"]:
-			check(is_finite(now[key]), "%s: %s at %.1f s is %s" % [folder, key, t, now[key]])
-		check(now.shown >= 0 and now.shown <= 1 and now.quick >= 0 and now.au > 0, "%s: figures at %.1f s: %s" % [folder, t, str(now)])
-		if t < canvas.flight.drama.begins:
-			check(now.shown == 0, "%s: nothing is shown before the music, at %.1f s" % [folder, t])
-		fastest = maxf(fastest, now.quick / Hud.Journey.LIGHT)
-		t += maxf(0.37, map.length / 600)
-	print("%s: %d lines, at most %.0f times the speed of light" % [folder.get_file(), map.lyrics.size(), fastest])
-	hud.free()
+		var now: Dictionary = canvas.solar.journey.at(t)
+		check(is_finite(now.quick) and now.quick >= 0, "%s: %s km/s at %.1f s" % [folder, now.quick, t])
+		fastest = maxf(fastest, now.quick / Journey.LIGHT)
+		t += 0.37
+	print("%s: at most %.0f times the speed of light, %d beats" % [folder.get_file(), fastest, canvas.beats.size()])
 	canvas.free()
 	finished += 1

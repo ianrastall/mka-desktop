@@ -12,7 +12,8 @@ var drums: Array[Dictionary] = []      # time, kind, strength
 var notes: Array[Dictionary] = []      # time, length, pitch (0 lowest for its instrument, 1 highest), strength, instrument
 var voice: Array[Vector2] = []
 var big: Array[Dictionary] = []        # time, strength
-var lyrics: Array[Dictionary] = []     # time, end, words (time, text): from lyrics.lrc beside the map, if there is one
+var beats := PackedFloat64Array()
+var turns: Array[Dictionary] = []      # from, to, name: who is on when, if the map says so
 var route: Array[Dictionary] = []      # at, and what is there: see flight.gd. Empty when the canvas may choose.
 var sound := PackedByteArray()         # How strong each part of the sound is: LANES bytes for each row, RATE rows a second.
 var error := ""
@@ -25,9 +26,7 @@ static func read(path: String) -> SongMap:
 		var none := SongMap.new()
 		none.error = "Not a map: " + path
 		return none
-	var map := from(data)
-	map.read_lyrics(path.get_base_dir().path_join("lyrics.lrc"))
-	return map
+	return from(data)
 
 
 static func from(data: Dictionary) -> SongMap:
@@ -38,6 +37,10 @@ static func from(data: Dictionary) -> SongMap:
 		return map
 	for t in data.get("measures", []):
 		map.measures.append(float(t))
+	for t in data.get("beats", []):
+		map.beats.append(float(t))
+	for w in data.get("turns", []):
+		map.turns.append({from = float(w[0]), to = float(w[1]), name = str(w[2])})
 	var low := INF
 	var high := -INF
 	for s in data.get("sections", []):
@@ -111,35 +114,3 @@ func singing(t: float) -> float:
 		if t > v.x and t < v.y + 0.4:
 			most = maxf(most, smoothstep(0, 0.2, t - v.x) * (1.0 - smoothstep(-0.2, 0.4, t - v.y)))
 	return most
-
-
-## Lines of an LRC file: "[mm:ss.cc]words". Words may have times of their own, "<mm:ss.cc>word", and a last time says when the line ends.
-func read_lyrics(path: String) -> void:
-	if not FileAccess.file_exists(path):
-		return
-	var stamp := RegEx.create_from_string("^((?:\\[\\d+:\\d+(?:\\.\\d+)?\\])+)(.*)$")
-	var each := RegEx.create_from_string("[\\[<](\\d+):(\\d+(?:\\.\\d+)?)[\\]>]([^<\\[]*)")
-	for line in FileAccess.get_file_as_string(path).split("\n"):
-		var found := stamp.search(line.strip_edges())
-		if not found:
-			continue
-		for at in each.search_all(found.get_string(1)):
-			var time := float(at.get_string(1)) * 60 + float(at.get_string(2))
-			var words: Array[Dictionary] = []
-			var end := -1.0
-			for w in each.search_all(found.get_string(2)):
-				var when := float(w.get_string(1)) * 60 + float(w.get_string(2))
-				if w.get_string(3).strip_edges():
-					words.append({time = when, text = w.get_string(3).strip_edges()})
-				else:
-					end = when
-			var plain := found.get_string(2).strip_edges()
-			if words.is_empty() and plain:
-				for text in plain.split(" ", false):
-					words.append({time = time, text = text})
-			lyrics.append({time = time, end = end, words = words})
-	lyrics.sort_custom(func(a, b): return a.time < b.time)
-	for i in lyrics.size():
-		if lyrics[i].end < 0:
-			lyrics[i].end = minf(lyrics[i].time + 5.0, lyrics[i + 1].time if i + 1 < lyrics.size() else INF)
-	lyrics = lyrics.filter(func(l): return l.words.size() > 0)

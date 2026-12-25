@@ -12,7 +12,7 @@ godot --headless --path canvases --import
 godot --path canvases
 ```
 
-Space pauses, the left and right arrows move five seconds, F fills the screen, H takes the display away and brings it back, and Escape closes. After `--`, `--song=FOLDER` plays another folder with a `map.json` and a `song.wav`, `--at=SECONDS` starts later, and `--measure=15` runs through the song in 15 s and prints how long frames take. `--hud=off` starts without the display.
+Space pauses, the left and right arrows move five seconds, F fills the screen, and Escape closes. After `--`, `--song=FOLDER` plays another folder with a `map.json` and a `song.wav`, `--at=SECONDS` starts later, and `--measure=15` runs through the song in 15 s and prints how long frames take. `--hud=off` starts without the display.
 
 `host.tscn` is what the player starts: it draws in a window the player gives it and takes commands from its input. `host.gd` lists them, and `experiments/godot-window` shows it at work. An exported canvas program opens it by itself.
 
@@ -23,7 +23,7 @@ Git does not keep Godot's import settings. In a fresh clone, import once, set `c
 ```powershell
 uv run --offline --no-project python canvases/tests/test_host.py GODOT D:/titania/mka-desktop/build/test-song
 godot --headless --path canvases -s res://tests/test_space_time.gd
-godot --headless --path canvases -s res://tests/test_hud.gd -- D:/titania/mka-desktop/build/test-song
+godot --headless --path canvases -s res://tests/test_journey.gd -- D:/titania/mka-desktop/build/test-song
 godot --path canvases --resolution 640x360 -s res://tests/measure_sound.gd -- D:/titania/mka-desktop/build/beasties/song 3 160
 godot --path canvases --disable-vsync --resolution 512x288 -s res://tests/measure_flashes.gd -- D:/titania/mka-desktop/build/xanadu 0 160
 ```
@@ -37,7 +37,6 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `song_map.gd` | Reads a map. Every canvas gets the same one. |
 | `main.gd` | A stand that plays a song and shows a canvas. It is not the player. |
 | `host.gd` | Shows a canvas inside the player's window and follows the player's clock |
-| `hud.gd` | The display in front of the canvas: see below |
 | `space_time/flight.gd` | The flight, worked out from any map: the wells, the way through them, when we leave one and land in the next on the beat, the speed, and the rolls and loops in the air |
 | `space_time/drama.gd` | The ups and downs of the song, from its sound: how full it is at every moment, where it kicks in, where it falls back, and where there is nothing |
 | `space_time/solar.gd` | The solar system: its measurements, and where in the song each planet is passed |
@@ -57,7 +56,6 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 
 - `prepare(map)` once for a song, then `show_at(seconds)` for any moment, in any order. What it shows depends on the map and the time alone.
 - It reads no files, plays no sound and analyses nothing.
-- `readings(seconds)`, after `show_at` for the same moment, tells the display the color of now, the speed, the distances and where the next world stands in the picture.
 
 `map.json` is a draft, not the cue file format. That is a later step in MKA Studio's plan.
 
@@ -99,16 +97,6 @@ Nothing on a world is painted, but these pictures are not all of that world:
 
 The numbers are from JPL Solar System Dynamics (ssd.jpl.nasa.gov).
 
-## The display
-
-`hud.gd` lies in front of a canvas, in the stand and in the player's window. Its color is that of the grid lines now, only lighter, and changes with them. Behind the letters it is a little darker, so that they can be read over anything. It is not there before the music starts or after it ends. It holds nothing but what is useful: no messages and no jokes (Ian, 2026-12-24).
-
-- **Upper left.** The song, its number and the time.
-- **Upper right.** Our true speed: in multiples of the speed of light, or below a tenth of it in kilometers a second.
-- **Foot.** The distance from the Sun; a line from the Sun to Neptune with our place on it; and the next world with its distance and the time to it, or our height above the one we are at.
-- **In the picture.** A circle where we are heading, the true horizon, and brackets round the next world.
-- **Words.** Off, because they made the ride too literal (Ian, 2026-12-24). `--words=on` shows them at the top, from `lyrics.lrc` beside `map.json`.
-
 ## A map with a route
 
 A map may hold `route`, for a journey through a whole mix; `flight.gd` describes it at the top. Then the song has a place for every stop: moons with wells of their own, the rings of Saturn to fly over, a stretch thrown clear, and a swing round the Sun and out again. `mix/make_map.py` writes one for the Beastie Boys mix.
@@ -125,7 +113,8 @@ A map may hold `route`, for a journey through a whole mix; `flight.gd` describes
 
 | In the map | In the picture |
 | --- | --- |
-| Sound | Squares of light on the sheet, in 16 lanes: bass in the middle, high notes at the edges, left and right as in the recording. They are what the viewer looks at. A row lights up 1.6 seconds of travel ahead of us, at the moment it is heard, and comes towards us; it dims over the second half of the way and is out when it reaches us. Beyond, what is to come glows faintly. A quiet part is raised, by up to 2.2 times, so that it does not go dark. The view never looks far away from them (`LIT_WITHIN` in `space_time.gd`), but in rolls and loops. Over the rings of Saturn they lie on the rings. |
+| Who is on | Four columns of light on the sheet, one for each man, from left to right: Ad-Rock turquoise, Mike D red, MCA violet, Mix Master Mike green (Ian, 2026-12-24). Each beat that a man is on gets a light in his column. It lights up three beats of travel ahead of us, on the beat, comes towards us, dims over the last part of the way and is out when it reaches us. The beats to come glow faintly, and a faint outline keeps the place of a man who is not on. Over the rings of Saturn they lie on the rings. The map says who is on, in `turns`: a list of from, to and name. |
+| Sound, if the map does not say who is on | Squares of light in 16 lanes instead: bass in the middle, high notes at the edges, left and right as in the recording. A row lights up 1.6 seconds of travel ahead. A quiet part is raised, by up to 2.2 times. |
 | How full the song is | How fast we are, how long and slow the flights are, and how bright the sheet, the squares and the dust are. A quiet part floats long and dim; a full one is fast, tight and bright. |
 | It kicks in | We land on that beat where the flight allows it, the speed steps up, and a larger ripple runs over the sheet |
 | It falls back | We are thrown into a long, slow flight |
