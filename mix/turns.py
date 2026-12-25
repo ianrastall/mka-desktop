@@ -1,6 +1,9 @@
 """Puts into the map who is on when: `turns`, a list of [from, to, name], in seconds of the mix.
 
-    python mix/turns.py STEMS SONG_FOLDER
+    python mix/turns.py STEMS SONG_FOLDER [LIST]
+
+LIST is a text file for corrections by hand, with the time, the letter and the words of every line. It is written if it is not
+there, and read if it is: then its letters count, and not those below. It holds the words, so it stays out of Git.
 
 One letter for each line of a song, in the order of the texts in lyrics/, and none of the words:
 A Ad-Rock, D Mike D, M MCA, B Mike D and MCA, * all three, G the DJ, as for a voice that he plays from a record.
@@ -9,6 +12,7 @@ those in which they call each other by name. On songs it had not heard it was ri
 Wherever the music plays and nobody raps for a measure or longer, Mix Master Mike is on.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -32,13 +36,48 @@ LINES = {
 }
 
 
-def main(stems, folder):
+def read_list(path):
+    """The letters of each song, as they stand in the list."""
+    found, k = {}, None
+    for n, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+        if head := re.match(r"=+ *(\d+)\b", line):
+            k = int(head[1])
+            found[k] = ""
+        elif k and (row := re.match(r"\s*\d+:\d\d\s+(\S+)", line)):
+            letter = row[1].upper()
+            if letter not in NAMES:
+                sys.exit("%s, line %d: %s is none of %s" % (path.name, n, row[1], " ".join(NAMES)))
+            found[k] += letter
+    return found
+
+
+def write_list(path, stems, titles):
+    out = ["Who is on, line by line. Change the letter after the time, save the file, and leave the rest as it is.", "",
+           "A  Ad-Rock", "D  Mike D", "M  MCA", "B  Mike D and MCA", "*  all three", "G  Mix Master Mike", ""]
+    for k in range(14):
+        letters = LINES.get(k + 1, "").replace(" ", "")
+        if letters:
+            out += ["", "=== %d %s (%s)" % (k + 1, titles[k], "from your lyrics" if k + 1 in KNOWN else "worked out, please check"), ""]
+            rows = json.loads((Path(stems) / f"timed-{k:02}.json").read_text(encoding="utf-8"))
+            for row, letter in zip(rows, letters, strict=True):
+                t = int(row[0][0] + STARTS[k])
+                out.append("%02d:%02d  %s  %s" % (t // 60, t % 60, letter, " ".join(w[2] for w in row)))
+    path.write_text("\n".join(out) + "\n", encoding="utf-8-sig", newline="\r\n")
+
+
+def main(stems, folder, by_hand=None):
     path = Path(folder) / "map.json"
     song = json.loads(path.read_text(encoding="utf-8"))
+    lines = LINES
+    if by_hand:
+        by_hand = Path(by_hand)
+        if not by_hand.exists():
+            write_list(by_hand, stems, list(dict.fromkeys(s["name"] for s in song["sections"])))
+        lines = read_list(by_hand)
     turns, wrong = [], []
     for k in range(14):
         rows = json.loads((Path(stems) / f"timed-{k:02}.json").read_text(encoding="utf-8"))
-        letters = LINES.get(k + 1, "").replace(" ", "")
+        letters = lines.get(k + 1, "").replace(" ", "")
         if len(rows) != len(letters):
             wrong.append("song %d has %d lines and %d letters" % (k + 1, len(rows), len(letters)))
             continue
