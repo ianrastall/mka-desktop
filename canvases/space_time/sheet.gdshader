@@ -14,6 +14,8 @@ uniform vec3 line_now;           // The color of this part of the song,
 uniform vec3 line_before;        // of the one before,
 uniform float spread = 1e9;      // and how far from us it has come.
 uniform float loud = 0.0;
+uniform float kick = 0.0;        // The bass drum lights the wells from their bottom, along lines of the same height,
+uniform float snare = 0.0;       // the snare lights their rims.
 uniform float level = 1.0;
 uniform vec3 to_sun = vec3(0.0, 1.0, 0.0);
 uniform vec4 ripple;             // Where we landed, seconds since, how strong
@@ -22,6 +24,8 @@ uniform vec3 shine_color[3];
 varying vec2 at;
 varying vec3 normal;
 varying float high;
+varying float pit;               // How deep in a well a place is: 0 outside, about 1 at the bottom.
+varying float deep;
 
 vec3 well(vec2 e, float r) {     // How deep, and how steep both ways, for a depth of 1.
 	const float P = 4.5 * 4.5;
@@ -39,9 +43,13 @@ void vertex() {
 	float x = max(0.0, 1.0 - sun_far / start), dx = -dr / start;
 	float y = 0.03 * dr - start * 0.07 * (3.0 * x * x * dx + 3.0 * x * dx * dx + dx * dx * dx);
 	vec2 steep = normalize(from_sun + e) * (0.03 + 0.21 * x * x);
+	pit = 0.0;
+	deep = 0.0;
 	for (int i = 0; i < well_count; i++) {
 		vec3 w = well(at - wells[i].xy, wells[i].w) * wells[i].z;
 		y -= w.x;
+		deep += w.x;
+		pit = max(pit, w.x / max(wells[i].z, 1.0));
 		steep -= w.yz;
 	}
 	VERTEX.y = y;
@@ -58,8 +66,8 @@ void fragment() {
 	vec3 n = normalize(normal);
 	float far = length(at - us);
 	vec3 mine = mix(line_before, line_now, smoothstep(spread, spread - 2700.0, far));
-	float away = exp(-far / 27000.0);
-	float grid = lines(at, 120.0, 1.8) * 0.60 * exp(-far / 4000.0) + lines(at, 960.0, 9.0) * 0.55 * exp(-far / 14000.0) * smoothstep(40.0, 600.0, far) + lines(at, 7680.0, 60.0) * 0.8 * smoothstep(300.0, 3000.0, far);
+	float away = exp(-far / 42000.0);
+	float grid = lines(at, 120.0, 1.8) * 0.60 * exp(-far / 5000.0) + lines(at, 960.0, 9.0) * 0.55 * exp(-far / 21000.0) * smoothstep(40.0, 600.0, far) + lines(at, 7680.0, 42.0) * 0.8 * smoothstep(300.0, 3000.0, far);
 	float day = max(dot(n, normalize(to_sun)), 0.0);
 	vec3 c = vec3(0.010, 0.013, 0.020) + vec3(0.030, 0.032, 0.040) * day * day;
 	for (int i = 0; i < 3; i++) {      // What the worlds throw back of the light of the Sun.
@@ -68,8 +76,13 @@ void fragment() {
 		c += shine_color[i] * s * s * max(dot(n, to / d) * 0.6 + 0.4, 0.0) * 0.20;
 	}
 	c *= 0.35 + 0.65 * away;
-	c += mine * grid * away * (0.45 + 0.9 * loud) * level;
-	float ring = distance(at, ripple.xy) - ripple.z * 4500.0;      // Where we landed, a wave runs out.
+	c += mine * grid * away * (0.38 + 1.0 * loud) * level;
+	// Lines of the same depth, as on a map. They stand still, so they come towards us.
+	float step_ = 520.0, px = max(fwidth(deep) / step_, 1e-4), off = abs(fract(deep / step_ - 0.5) - 0.5), wide = max(0.035, px * 1.2);
+	float contour = smoothstep(wide * 0.5 + px * 0.7, wide * 0.5 - px * 0.2, off) * min(1.0, 0.035 / wide + 0.12) * smoothstep(1.4, 0.5, px);
+	float rim = smoothstep(0.04, 0.10, pit) * smoothstep(0.34, 0.20, pit);
+	c += (mine * 0.10 * smoothstep(0.03, 0.12, pit) + mix(mine, color_low, 0.55) * kick * 1.45 * smoothstep(0.16, 0.42, pit) + mix(mine, vec3(1.0), 0.35) * snare * 1.3 * rim) * contour * away * level;
+	float ring = distance(at, ripple.xy) - ripple.z * 7500.0;      // Where we landed, a wave runs out.
 	c += mine * exp(-ring * ring / 40000.0) * ripple.w * exp(-ripple.z * 1.6) * smoothstep(300.0, 2700.0, far);
 	ALBEDO = c * solid + lights(at) * level;
 	ALPHA = solid;

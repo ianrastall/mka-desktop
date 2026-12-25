@@ -8,15 +8,42 @@ extends RefCounted
 ##
 ## Every world is then drawn as large as it looks from that distance.
 ##
-## The places come from JPL's "Approximate Positions of the Planets" (ssd.jpl.nasa.gov/planets/approx_pos.html), good to a few
-## hundredths of a degree for the inner planets and a tenth for the outer ones.
+## The places are those JPL's Horizons gives (ssd.jpl.nasa.gov/horizons, read 2026-12-24), seen from the Sun, along the plane of the
+## Earth's orbit. The orbits from JPL's "Approximate Positions of the Planets" are here to test them.
 
 const AU := 1.495978707e8       # Kilometers.
 const LIGHT := 299792.458       # Kilometers a second.
 const SUN := 695700.0           # Radius of the Sun.
 const DAY := 9854.0             # The day the planets stand still at: noon on 24 December 2026, in days since noon on 1 January 2000.
 const EACH := 0.25              # Seconds between the moments that are worked out.
-const RISES := 36.0             # For how many seconds we gain speed after a world, and lose it before the next.
+const EDGE := 120.0            # Where the wind of the Sun ends, in au. Voyager 1 crossed it at 121.6 and Voyager 2 at 119.0. We come from there and go there.
+const RISES := 14.0             # For how many seconds we gain speed after a world, and lose it before the next.
+
+# In kilometers, at noon on 24 December 2026.
+const PLACES := {
+	"Mercury": [-14774870.0, -68105350.0, -4210767.0],
+	"Venus": [-67987511.0, 83090978.0, 5064768.0],
+	"Earth": [-5917229.0, 147020756.0, -9434.0],
+	"Mars": [-141268852.0, 200784403.0, 7671538.0],
+	"Jupiter": [-591343432.0, 535544266.0, 11005901.0],
+	"Saturn": [1366282661.0, 333022126.0, -60186240.0],
+	"Uranus": [1291226739.0, 2603451573.0, -7072984.0],
+	"Neptune": [4461297868.0, 246298011.0, -107882123.0],
+}
+
+# The same for the moons, seen from their planet.
+const MOONS := {
+	"Moon": [-53005.0, 352049.0, 21598.0],
+	"Triton": [-227018.0, -267817.0, -51063.0],
+	"Titania": [243705.0, -101724.0, -346418.0],
+	"Oberon": [-438248.0, 41044.0, -383093.0],
+	"Titan": [-861197.0, 837616.0, -346221.0],
+	"Rhea": [167254.0, -447671.0, 221458.0],
+	"Io": [420219.0, -9858.0, 5692.0],
+	"Europa": [-623572.0, 231637.0, -5510.0],
+	"Ganymede": [921677.0, -539217.0, -7111.0],
+	"Callisto": [-948461.0, -1635284.0, -63978.0],
+}
 
 # Half the long axis (au), eccentricity, inclination, mean longitude, longitude of the perihelion and of the node (degrees),
 # each with its change in a century.
@@ -69,27 +96,30 @@ func _init(f: RefCounted, met: Array[Dictionary]) -> void:
 	var first := met[0]
 	var last := met[-1]
 	var begins: Place = first.place
-	var out := 1.0 + 3.0 * AU * minf(1.0, first.from / 60.0) / maxf(begins.far(Place.new()), 1.0)       # We come from as much as three astronomical units further out.
+	var out := outward(begins, first.from)
 	stops.append({name = "", from = -100.0, to = 0.0, place = Place.new(begins.x * out, begins.y * out, begins.z * out), km = 1.0, size = 0.0})
 	stops.append_array(met)
-	if last.name != "Sun":                 # On towards the planet that lies furthest out from there, without getting there.
-		var best := {}
+	if last.name != "Sun":                 # Straight out from there, to the edge.
 		var from: Place = last.place
-		var outward := Place.new().way_to(from)
-		for name: String in ORBITS:
-			var place := planet(name)
-			if place.far(Place.new()) > from.far(Place.new()) * 1.1:
-				var fits := from.way_to(place).dot(outward)
-				if best.is_empty() or fits > best.fits:
-					best = {fits = fits, name = name, place = place}
-		if best.is_empty():                # From the last of them, on into the dark.
-			best = {name = "", place = Place.new(from.x * 1.5, from.y * 1.5, from.z * 1.5)}
-		stops.append({name = best.name, from = maxf(f.map.length, last.to) + 60.0, to = INF, place = best.place, km = 1.0, size = 0.0, never = true})
+		var far := outward(from, f.map.length - last.to)
+		stops.append({name = "", from = maxf(f.map.length, last.to) + 4.0, to = INF, place = Place.new(from.x * far, from.y * far, from.z * far), km = 1.0, size = 0.0, never = true})
 	for i in stops.size() - 1:
 		ways.append(go(stops[i], stops[i + 1]))
 
 
+## How many times further out the way begins or ends: at the edge, or nearer if there is little time for it.
+static func outward(place: Place, time: float) -> float:
+	var au := maxf(place.far(Place.new()) / AU, 1e-6)
+	return maxf(1.02, minf(EDGE, au + 0.021 * time * time) / au)
+
+
 static func planet(name: String) -> Place:
+	var p: Array = PLACES.get(name, [0.0, 0.0, 0.0])
+	return Place.new(p[0], p[1], p[2])
+
+
+## The same from the orbits.
+static func from_orbit(name: String) -> Place:
 	if not ORBITS.has(name):
 		return Place.new()
 	var o: Array = ORBITS[name]

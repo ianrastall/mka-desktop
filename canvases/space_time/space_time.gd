@@ -11,7 +11,7 @@ const Solar := preload("res://space_time/solar.gd")
 
 const SCALE := Flight.SCALE   # How much larger than it is worked out everything is.
 const NEAR_MOONS := 7.5e6    # Kilometers.
-const GUY_TALL := 0.13       # His height, in radii of the moon he stands on. A true one could not be seen.
+const GUY_TALL := 0.24       # His height, in radii of the moon he stands on. A true one could not be seen.
 const SEEN := 450.0          # Seconds before we are at a world, and after it, that it is looked for in the sky.
 const EYES := 170.0           # Height of the eyes above the sheet.
 const GRID := 7680.0         # The picture is counted from a corner this far apart, so that a long way loses no fineness.
@@ -136,9 +136,9 @@ func choose_guy() -> void:
 					continue
 				var place := Vector2(seen.x / high / (16.0 / 9.0), seen.y / high)
 				var tall := radius * GUY_TALL / high / 2          # Against the height of the picture.
-				if absf(place.x) > 0.86 or place.y > 0.46 or place.y < -0.55 or tall < 0.013:
+				if absf(place.x) > 0.86 or place.y > 0.46 or place.y < -0.55 or tall < 0.008:
 					continue
-				var worth := 1.0 - absf(turn) * 0.8 - absf(place.x) * 0.3 - absf(tall - 0.021) * 12.0
+				var worth := 1.0 - absf(turn) * 0.8 - absf(place.x) * 0.3 - absf(tall - 0.016) * 12.0
 				if best.is_empty() or worth > best.worth:
 					best = {worth = worth, world = w, time = t, spot = Basis(Vector3.UP, turned(it, t)).inverse() * (w.node.basis.orthonormalized().inverse() * spot)}
 		if best:
@@ -516,7 +516,9 @@ func show_at(t: float) -> void:
 	var heard := 1.0 - flight.drama.still(t)      # Where there is nothing to hear, nothing lights up.
 	var kick := beat(t, "kick", 0.16) * heard
 	var snare := beat(t, "snare", 0.13) * heard
+	var high := last_high(t)                  # The last high sound: which one, and how much of it is left.
 	var speed := flight.speed_at(t)
+	var rush := smoothstep(0.0, 3.0, log(maxf(1.0, now.quick / Solar.Journey.LIGHT)) / log(10.0))     # 1 at a thousand times the speed of light.
 	var full := flight.drama.at(t)            # How full the song is: it dims and lights everything.
 
 	# Where we look: the way we go, into the turn, and at the world we are falling to.
@@ -536,16 +538,16 @@ func show_at(t: float) -> void:
 		if held <= 0:
 			continue
 		var it := world_of(k)
-		var to := Vector3(w.x - x, ((it.y if it else -w.depth * 0.5) - flight.height(t)) * 0.45, w.z - z)
+		var to := Vector3(w.x - x, ((it.y if it else -w.depth * 0.5) - flight.height(t)) * 0.75, w.z - z)
 		to.y -= to.length() * 0.10             # The ground just ahead, where the squares light up, stays in the picture.
 		var off := look.angle_to(to)
-		look = look.slerp(to.normalized(), clampf((0.80 if w.sun else 0.36) / maxf(off, 0.05), 0, 0.55) * held).normalized()
+		look = look.slerp(to.normalized(), clampf((0.80 if w.sun else 0.72) / maxf(off, 0.05), 0, 0.70) * held).normalized()
 	var stunt := flight.stunt_at(t)
 	var stand := Basis.looking_at(look, up)
 	var eye: Vector3 = Vector3(us.x, flight.height(t) + EYES, us.y) + stand * stunt.beside
 	eye.y -= landed(t)
 	camera.transform = Transform3D(stand * stunt.turn, eye)
-	camera.fov = lerpf(60, 84, smoothstep(500, 2100, speed / SCALE)) + 1.1 * kick * shown * lerpf(0.3, 1.3, full)
+	camera.fov = lerpf(60, 84, smoothstep(500, 2100, speed / SCALE)) + 1.1 * kick * shown * lerpf(0.3, 1.3, full) + 9.0 * rush * shown * heard
 
 	# The sheet.
 	sheet.position = Vector3(us.x, 0, us.y)
@@ -558,6 +560,8 @@ func show_at(t: float) -> void:
 	sheet_look.set_shader_parameter("smear", (flat_ * speed / 60 * 0.6).abs())
 	sheet_look.set_shader_parameter("level", shown * lerpf(0.35, 1.15, full) * lerpf(0.15, 1.0, heard))
 	sheet_look.set_shader_parameter("loud", clampf(maxf(kick, snare * 0.8), 0, 1))
+	sheet_look.set_shader_parameter("kick", kick)
+	sheet_look.set_shader_parameter("snare", snare)
 	var n := flight.section_at(t)
 	var color := colors[n]
 	var old := colors[maxi(0, n - 1)]
@@ -572,14 +576,30 @@ func show_at(t: float) -> void:
 
 	show_sound(t, us, flat_, color, shown * lerpf(0.55, 1.25, full) * heard)
 	var to_sun := show_sun(t, x, z, eye, slope, shown)
-	show_worlds(t, x, z, slope, to_sun, shown)
+	sky_look.set_shader_parameter("full", full * heard)
+	sky_look.set_shader_parameter("kick", kick)
+	stars_look.set_shader_parameter("which", high.x)
+	stars_look.set_shader_parameter("hit", high.y * heard * lerpf(0.5, 1.0, full))
+	var thrown := Vector3(color.r, color.g, color.b).lerp(Vector3(1.0, 0.45, 0.12), 0.35)      # The color of the light that the sheet throws.
+	show_worlds(t, x, z, slope, to_sun, shown, thrown, kick, snare, full * heard)
 	show_rocks(x, z, slope, to_sun, shown)
+	rock_look.set_shader_parameter("hit", thrown * maxf(snare, 0.7 * kick) * 0.9 * shown)
 	show_comet(t, eye, shown)
 	show_guy(t, shown)
 	dust_look.set_shader_parameter("place", Vector3(fposmod(x, 900), fposmod(flight.height(t) + slope, 900), fposmod(z, 900)))
 	dust_look.set_shader_parameter("moves", Vector3(way.x, way.y + downhill, way.z) * speed / 60)
-	dust_look.set_shader_parameter("level", shown * lerpf(0.4, 1.3, full) * heard)
+	dust_look.set_shader_parameter("level", shown * lerpf(0.4, 1.3, full) * heard * (1.0 + 1.3 * snare + 0.8 * rush))
+	dust_look.set_shader_parameter("tint", Vector3(0.75, 0.80, 0.90).lerp(Vector3(color.r, color.g, color.b), 0.7 * clampf(snare, 0, 1)))
+	dust_look.set_shader_parameter("longer", 1.0 + 1.6 * rush)
 	spent = (Time.get_ticks_usec() - began) / 1000.0
+
+
+## The last snare, fill or crash: its number, and how much of it is left.
+func last_high(t: float) -> Vector2:
+	var i := SongMap.first(map.drums, t + 0.0001) - 1
+	while i >= 0 and map.drums[i].kind == "kick":
+		i -= 1
+	return Vector2(i % 1000, map.drums[i].strength * exp(-(t - map.drums[i].time) / 0.16)) if i >= 0 else Vector2.ZERO
 
 
 ## How strongly a drum sounds now.
@@ -648,9 +668,9 @@ func show_sound(t: float, us: Vector2, way: Vector2, color: Color, shown: float)
 		m.set_shader_parameter("way", way)
 		m.set_shader_parameter("bend", -bend)
 		m.set_shader_parameter("slot", slot)
-		m.set_shader_parameter("lane", 210.0 * larger)
+		m.set_shader_parameter("lane", 350.0 * larger)
 		m.set_shader_parameter("row", pace / ROWS * larger)
-		m.set_shader_parameter("ahead", pace * 0.85 * larger)
+		m.set_shader_parameter("ahead", pace * 0.65 * larger)
 		m.set_shader_parameter("reach", 4000.0 * SCALE * larger)
 		m.set_shader_parameter("color_low", Vector3(1.0, 0.30, 0.04))
 		m.set_shader_parameter("color_high", Vector3(color.r, color.g, color.b))
@@ -694,7 +714,7 @@ static func facing(z: Vector3) -> Basis:
 	return Basis(x, z.cross(x), z)
 
 
-func show_worlds(t: float, x: float, z: float, slope: float, to_sun: Vector3, shown: float) -> void:
+func show_worlds(t: float, x: float, z: float, slope: float, to_sun: Vector3, shown: float, thrown: Vector3, kick: float, snare: float, full: float) -> void:
 	var lamps: Array[Vector4] = []
 	var tints: Array[Vector3] = []
 	var journey := solar.journey
@@ -732,6 +752,15 @@ func show_worlds(t: float, x: float, z: float, slope: float, to_sun: Vector3, sh
 				m.set_shader_parameter("to_sun", to_sun)
 				m.set_shader_parameter("turned", turned(it, t))
 				m.set_shader_parameter("level", level)
+		# The sheet lights them from below. One that fills the picture answers less, or all of it would flash.
+		var calm := lerpf(1.0, 0.28, smoothstep(0.12, 0.6, size / away))
+		w.look.set_shader_parameter("music", thrown * (0.10 * full + 0.75 * kick * calm))
+		if w.air:
+			w.air.set_shader_parameter("level", level * (0.9 + 0.7 * kick * calm))
+		if w.ring and it.name != "Saturn":
+			w.ring.set_shader_parameter("level", level * (1.0 + 2.5 * snare))
+		if w.belts:
+			w.belts.set_shader_parameter("level", level * (0.55 + 1.3 * kick))
 		if w.ring and it.name == "Saturn":
 			var leg: Dictionary = flight.legs[it.leg]
 			w.ring.set_shader_parameter("size", size)

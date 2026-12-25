@@ -11,8 +11,7 @@ const Journey := preload("res://space_time/journey.gd")
 
 const SUN_SIZE := 0.5        # The Sun's radius, against how near we come to its middle.
 const TOGETHER := 95.0       # A planet's moons are met within so many seconds before it and after it.
-const CLOSEST := 3.9         # Moons nearer to their planet than this many of its radii are left out: we come past it further out than that.
-const APART_BY := 0.45       # One moon from the next, in radians round their planet.
+const HEIGHT := 20000.0     # Kilometers over the ground at which we pass every world, so that a large one looks large and a small one small.
 const APART := 62.0          # Seconds from one planet to the next, at least, in a song without a route.
 const RAIL := 1.985          # The gap in the rings of Saturn, in radii of the planet. We fly along both its edges.
 const SCALE := Flight.SCALE
@@ -183,9 +182,11 @@ func name_wells() -> void:
 		var near := legs.filter(func(o): return o.body == "" and absf(middle.call(o) - middle.call(w)) < TOGETHER and o.from < flight.sun_time \
 				and legs.all(func(p): return au_of(p.body) <= 0 or p == w or absf(middle.call(o) - middle.call(p)) > 1.6 * absf(middle.call(o) - middle.call(w))))
 		near.sort_custom(func(a, b): return absf(middle.call(a) - middle.call(w)) < absf(middle.call(b) - middle.call(w)))
-		var moons: Array = MOONS[w.body].filter(func(m): return m[1] > CLOSEST * km_of(w.body) and legs.all(func(o): return o.body != m[0]))
+		var moons: Array = MOONS[w.body].filter(func(m): return Journey.MOONS.has(m[0]) and legs.all(func(o): return o.body != m[0]))
 		for k in mini(moons.size(), near.size()):
 			near[k].body = moons[k][0]
+	for w: Dictionary in planets:
+		order_moons(w.body)
 	for i in legs.size():
 		if legs[i].body and not legs[i].sun:
 			add_world(legs[i], i)
@@ -193,6 +194,55 @@ func name_wells() -> void:
 	for i in legs.size():                # Elsewhere there is nothing, but in the belts there are small bodies.
 		if legs[i].body == "" and crowd(au_at((legs[i].from + legs[i].to) / 2)) > 0.3:
 			add_world(legs[i], i)
+
+
+## Where a world truly is.
+static func truly(name: String) -> Journey.Place:
+	var home := Journey.planet(system_of(name))
+	var at: Array = Journey.MOONS.get(name, [0.0, 0.0, 0.0])
+	return Journey.Place.new(home.x + at[0], home.y + at[1], home.z + at[2])
+
+
+## We go straight from one moon to the next, and their planet must not stand in the way: they come in the order that keeps us
+## furthest from it.
+func order_moons(planet: String) -> void:
+	var named := flight.legs.filter(func(w): return w.body != "")
+	var ours := named.filter(func(w): return w.body != planet and system_of(w.body) == planet)
+	if ours.is_empty():
+		return
+	var orders: Array[Array] = [[]]
+	for w in ours:
+		var more: Array[Array] = []
+		for o in orders:
+			for k in o.size() + 1:
+				var n := o.duplicate()
+				n.insert(k, w.body)
+				more.append(n)
+		orders = more
+	var best: Array = ours.map(func(w): return w.body)
+	var most := -1.0
+	for o in [best] + orders:
+		for k in ours.size():
+			ours[k].body = o[k]
+		var least := INF
+		for k in named.size() - 1:
+			var a: String = named[k].body
+			var b: String = named[k + 1].body
+			if a != planet and b != planet and planet in [system_of(a), system_of(b)]:
+				least = minf(least, passes(truly(a), truly(b), Journey.planet(planet)) / km_of(planet))
+		if minf(least, 6.0) > most + 0.01:        # Further than that is far enough.
+			most = minf(least, 6.0)
+			best = o
+	for k in ours.size():
+		ours[k].body = best[k]
+
+
+## How near the straight way from one place to another comes to a third.
+static func passes(a: Journey.Place, b: Journey.Place, by: Journey.Place) -> float:
+	var long := a.far(b)
+	var way := a.way_to(b)
+	var along := clampf((by.x - a.x) * way.x + (by.y - a.y) * way.y + (by.z - a.z) * way.z, 0.0, long)
+	return a.beside(way, along).far(by)
 
 
 func plan_journey() -> void:
@@ -204,21 +254,10 @@ func plan_journey() -> void:
 		elif w.body:
 			var found := worlds.filter(func(o): return o.leg == i)
 			met.append({name = w.body, leg = i, from = w.from, to = w.to, place = Journey.planet(w.body), km = found[0].km, x = w.x, z = w.z, size = found[0].size})
-	# The moons go round so fast that where they stand is left open: each at its true distance from its planet, and those we meet
-	# before the planet on the side we come from, those after it on the side we leave to.
-	for k in met.size():
-		var home := system_of(met[k].name)
-		if home == met[k].name:
-			continue
-		var p := met.find_custom(func(o): return o.name == home)
-		var step := signi(k - p)
-		var other := k
-		while other >= 0 and other < met.size() and system_of(met[other].name) == home:
-			other += step
-		var from: Journey.Place = met[p].place
-		var way := from.way_to(met[other].place) if other >= 0 and other < met.size() else from.way_to(Journey.Place.new()) * step
-		var moon: Array = MOONS[home][MOONS[home].find_custom(func(m): return m[0] == met[k].name)]
-		met[k].place = from.beside(way.rotated(Vector3(0, 0, 1), APART_BY * (absi(k - p) - 1)), moon[1])
+	for m in met:
+		var home := system_of(m.name)
+		if home != m.name:
+			m.place = truly(m.name)
 	journey = Journey.new(flight, met)
 	for w in worlds:
 		w.place = met[met.find_custom(func(o): return o.leg == w.leg)].place
@@ -257,9 +296,7 @@ func add_world(w: Dictionary, i: int) -> void:
 		for m: Array in MOONS[planet]:
 			if m[0] == w.body:
 				world.merge({km = m[3], spin = m[2], planet = planet}, true)
-	var large := clampf(log(world.km / 200.0) / log(71492.0 / 200.0), 0, 1)
-	var most := lerpf(900.0, 2600.0, large) * SCALE
-	world.size = minf(w.near * lerpf(0.34, 0.62, pow(large, 0.6)), most)
+	world.size = w.near * world.km / (world.km + HEIGHT)
 	if w.body == "":               # A small body, of those there are thousands of.
 		var au := au_at((w.from + w.to) / 2)
 		var icy := au > 12
@@ -297,7 +334,7 @@ func add_world(w: Dictionary, i: int) -> void:
 			if minf(room, world.size) > most_room + 1:
 				most_room = minf(room, world.size)
 				world.y = y
-		world.size = maxf(60.0 * SCALE, most_room)
+		world.size = maxf(10.0 * SCALE, most_room)
 	var pole: Array = POLES.get(w.body, POLES.get(system_of(w.body), []))
 	if pole.is_empty():
 		world.axis = Basis(Vector3(-0.77, 0, 0.64).normalized(), world.tilt)
@@ -374,10 +411,10 @@ func scatter_rocks() -> void:
 			var when := t + dice.randf() * PATCH
 			var i := flight.leg_at(when)
 			var a := dice.randf_range(0, TAU)
-			var far := 60.0 + 5200.0 * SCALE * pow(dice.randf(), 1.8)
+			var far := 60.0 + 15000.0 * pow(dice.randf(), 1.8)
 			var x := flight.at_x(when) + sin(a) * far
 			var z := flight.at_z(when) + cos(a) * far
-			var size := 5.0 + 150.0 * pow(dice.randf(), 4.0)
+			var size := 7.0 + 230.0 * pow(dice.randf(), 4.0)
 			if clear_of_us(x, z) > size * 1.6 + 290 and flight.legs[i].close.all(func(w): return Vector2(w.x - x, w.z - z).length() > w.near * 0.75):
 				put.call(x, flight.relief(x, z, i) + size + dice.randf_range(4, 60) + 900 * SCALE * pow(dice.randf(), 2.5), z, size)
 		patches.append({x = x0, z = z0, places = places, colors = colors})

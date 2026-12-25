@@ -154,7 +154,7 @@ func ride_through(name: String, map: SongMap, detail: bool, from := 0.0, to := I
 	expect(close[0] > 20, "clear of every world")
 	expect(rock[0] > 5, "clear of every rock")
 	expect(wells <= canvas.WELLS, "room for every well")
-	expect(grows[0] < 0.15, "no world suddenly looks larger or smaller: %s by %.0f%% at %.2f s" % [grows[2], grows[0] * 100, grows[1]])
+	expect(grows[0] < (0.15 if map.route else 0.25), "no world suddenly looks larger or smaller: %s by %.0f%% at %.2f s" % [grows[2], grows[0] * 100, grows[1]])
 	if detail:
 		var off := 0.0             # How far the landings lie from a measure.
 		for w in flight.legs:

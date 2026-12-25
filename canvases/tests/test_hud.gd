@@ -47,7 +47,7 @@ func words() -> void:
 	finished += 1
 
 
-## The planets stand where JPL says they do. That they lie between their nearest and their furthest is known of each,
+## The planets stand where JPL's Horizons says, and the orbits from another of its pages agree with that. That they lie between their nearest and their furthest is known of each,
 ## and so is where the Earth is at the end of December: all but at its nearest to the Sun.
 func places() -> void:
 	var Journey := Hud.Journey
@@ -55,6 +55,8 @@ func places() -> void:
 	for name: String in Journey.ORBITS:
 		var far: float = Journey.planet(name).far(sun) / Journey.AU
 		var o: Array = Journey.ORBITS[name]
+		var off: float = Journey.planet(name).far(Journey.from_orbit(name)) / Journey.AU / far
+		check(off < 0.002, "%s is %.2f%% of its distance away from where its orbit puts it" % [name, off * 100])
 		check(far > o[0] * (1 - o[2]) * 0.999 and far < o[0] * (1 + o[2]) * 1.001, "%s is %f au from the Sun" % [name, far])
 	var earth: float = Journey.planet("Earth").far(sun) / Journey.AU
 	check(absf(earth - 0.9835) < 0.0006, "the Earth is %f au from the Sun" % earth)
@@ -69,6 +71,13 @@ func places() -> void:
 		var pole := Solar.pole_of(Solar.POLES[b[0]])
 		var tilt := rad_to_deg(pole.angle_to(Vector3(-cos(n) * sin(i), cos(i), sin(n) * sin(i))))
 		check(absf((tilt if b[4] > 0 else 180 - tilt) - b[5]) < 0.6, "%s is tilted %.2f degrees and not %.2f" % [b[0], tilt, b[5]])
+	# Every moon is as far from its planet as its orbit allows, which is nearly a circle for all of them. Our own was at its nearest that day.
+	for home: String in Solar.MOONS:
+		for m: Array in Solar.MOONS[home]:
+			if Journey.MOONS.has(m[0]):
+				var at: Array = Journey.MOONS[m[0]]
+				var far := Vector3(at[0], at[1], at[2]).length()
+				check(absf(far / m[1] - 1) < 0.08, "%s is %.0f km from %s" % [m[0], far, home])
 	var to := Journey.planet("Earth").way_to(sun)
 	var south := rad_to_deg(Solar.pole_of(Solar.POLES.Earth).angle_to(Vector3(to.y, to.z, to.x))) - 90
 	check(absf(south - 23.4) < 0.1, "at the end of December the Sun stands %.2f degrees south" % south)
@@ -103,6 +112,24 @@ func display(folder: String) -> void:
 	root.add_child(hud)
 	hud.prepare(map, canvas)
 	travel(folder, canvas, map.length)
+	# Nothing stands in our way.
+	var stops: Array = canvas.solar.journey.stops
+	for n in stops.size() - 1:
+		for name: String in Hud.Journey.PLACES:
+			if name not in [stops[n].name, stops[n + 1].name]:
+				var by: float = canvas.Solar.passes(stops[n].place, stops[n + 1].place, Hud.Journey.planet(name)) / canvas.Solar.km_of(name)
+				check(by > 1.5, "%s: from %s to %s we come within %.1f radii of %s" % [folder, stops[n].name, stops[n + 1].name, by, name])
+	# We pass every world at the same height, so that they look as large against each other as they are. The two largest, and Saturn for
+	# its rings, may be further off.
+	for s: Dictionary in canvas.solar.journey.stops:
+		if s.size > 0 and s.name != "Sun" and s.from < map.length:
+			var least := INF
+			var when: float = s.from
+			while when < s.to:
+				least = minf(least, canvas.solar.journey.close_by(s, when) - s.km)
+				when += 0.1
+			var most := 90000.0 if s.name in ["Jupiter", "Saturn"] else 45000.0
+			check(least > 12000 and least < most, "%s: we pass %s at %.0f km" % [folder, s.name, least])
 	var fastest := 0.0
 	var t := 0.0
 	while t < map.length:

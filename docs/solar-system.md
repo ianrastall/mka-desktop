@@ -40,7 +40,7 @@ A swing round the Sun by itself gives no speed, since everything here is measure
 
 The original songs are at hand, already brought to the speeds of the mix. The mix was made again from them on 2026-12-24: `Beastie-Boys-Mix.wav`. Every main song is within 0.2 dB of -16 LUFS, against 5 dB between them before, with the same times.
 
-**Changed since** (2026-12-24, seventh version): the distances are the true ones, so we meet far fewer worlds and are long on our way between them. In: Neptune with Triton in the first song, Uranus and its moons at the start of The Sound of Science, Saturn and its moons in No Sleep Till Brooklyn, Jupiter and its four in Intergalactic, Mars in Flute Loop, the Earth and the Moon in Shake Your Rump, Venus in Professor Booty, Mercury in Sabrosa, the Sun at 38:22. Out: the Earth and Jupiter, and on towards Uranus. Pluto and the small worlds are gone. `ROUTE` in `mix/make_map.py` holds it.
+**Changed since** (2026-12-24, seventh version): the distances are the true ones, so we meet far fewer worlds and are long on our way between them. In: Neptune with Triton in the first song, Uranus and its moons at the start of The Sound of Science, Saturn and its moons in No Sleep Till Brooklyn, Jupiter and its four in Intergalactic, Mars in Flute Loop, the Earth and the Moon in Shake Your Rump, Venus in Professor Booty, Mercury in Sabrosa, the Sun at 38:22. Out: the Earth and Jupiter, and out to the heliopause. Pluto and the small worlds are gone. `ROUTE` in `mix/make_map.py` holds it.
 
 ## The flight
 
@@ -67,7 +67,8 @@ After the fifth version (Ian, 2026-12-24): "this is the first time with this new
 
 After the sixth version (Ian, 2026-12-24): "It's fantastic", and then:
 
-- No more announcements and no humor. The lyrics take their place at the top. A word is not shown before it is sung, and does not linger after it.
+- No more announcements and no humor.
+- No lyrics in the picture: they are right, but "lend too much literalness to the weird abstract spaceship view". Much faster, true sizes, and more of the surroundings to serve the beat.
 - The distances need to be correct. That means far more travel between planets, and covering much less of the system at a time.
 - The main thing is the display: useful, and readable all the way through.
 
@@ -79,7 +80,7 @@ After the sixth version (Ian, 2026-12-24): "It's fantastic", and then:
 
 All of it can be flown, from 0:00 to 41:31, on beats found in the new mix. `mix/README.md` says how the mix and its map are made.
 
-- 138 swings, 24 of them past a planet, a moon or the Sun. The wells between hold nothing, or a small body in the asteroid belt.
+- 138 swings, 20 of them past a planet, a moon or the Sun. The wells between hold nothing, or a small body in a belt.
 - Until the music starts, at 0:22, we drift in the dark. 18 later stretches of near silence are still in the same way.
 - At Saturn we fly over the rings and off their edge.
 - The lowest point at the Sun is at 38:22.6. We then pass the Earth at 39:07 and Jupiter at 40:08.
@@ -88,7 +89,7 @@ All of it can be flown, from 0:00 to 41:31, on beats found in the new mix. `mix/
 
 | What | Waits for |
 | --- | --- |
-| A bigger part for the four giants and their moons, above all those of Jupiter and Saturn (Ian, 2026-12-24: not to be forgotten in future plans). In the ride now: Io, Europa, Ganymede, Callisto; Titan, Enceladus, Rhea, Dione, Tethys; Miranda, Ariel, Umbriel, Titania, Oberon; Triton. | The next version of the ride |
+| A bigger part for the four giants and their moons, above all those of Jupiter and Saturn (Ian, 2026-12-24: not to be forgotten in future plans). In the seventh version: Io, Europa, Ganymede, Callisto; Titan, Enceladus, Rhea, Dione, Tethys; Miranda, Ariel, Umbriel, Titania, Oberon; Triton. | The next version of the ride |
 | Real maps of Vesta and Haumea, Makemake and Eris | Vesta: a file to download. The others have none. |
 | Real comets by name on their own paths, Jupiter's Trojans, the gaps in the asteroid belt | |
 | The solar wind, the magnetic fields of the giants, the ring of gas along Io's path | |
@@ -103,10 +104,9 @@ All of it can be flown, from 0:00 to 41:31, on beats found in the new mix. `mix/
 | Now | To settle |
 | --- | --- |
 | The planets stand where they did on 24 December 2026, and nothing moves along its orbit. The next planet is not in its true direction in the picture. | Let them move, or name the date in the video; the true directions |
-| Where each moon is on its orbit is not looked up | Its place on that day, from JPL |
 | The wells between planets, which carry the ride, have nothing in them | Say that they are the music's |
 | Wells are as deep as they are wide, and the Sun's slope is chosen | Depths by one stated formula from the true masses |
-| We fly at up to about 200 times the speed of light, and the view shows none of what that would do | Say so as the camera's speed, not a ship's |
+| We fly at up to about 1,460 times the speed of light, and the view shows none of what that would do | Say so as the camera's speed, not a ship's |
 | A man waves from some of the moons | `--guy=off`, or leave him in as the one joke |
 | Saturn leans as the flight over its rings needs it. In truth the Sun stood 8.9 degrees south of them. | Say so, or fly over the south side |
 | Filled in or borrowed ground on some moons and dwarf planets | Real maps where they exist; otherwise leave the unseen part plain, or leave the body out |
@@ -122,6 +122,10 @@ All of it can be flown, from 0:00 to 41:31, on beats found in the new mix. `mix/
 - Comets overtook us, though we are far faster than any comet. Now we overtake them.
 - The rings of Uranus were five times too wide and far too bright.
 - The display says au, as the IAU writes it.
+- We passed small worlds much nearer than large ones, so that Mars looked as large as Jupiter, and Deimos half as large. Now we pass all at the same height.
+- The places of the planets are those of JPL's Horizons, and so are those of the moons. The ones we had worked out from the orbits were at most 0.13% of their distance away (Saturn).
+- With the true places Jupiter stood between Ganymede and Europa. The moons now come in an order that keeps their planet out of our way.
+- We come from the heliopause and go there, at 120 au. Voyager 1 crossed it at 121.6 au and Voyager 2 at 119.0.
 
 2026-12-24. Status: a plan, drawn from Ian's research (`Solar System Gravity Map Modeling.docx`). Ian's decisions are marked **Decided**. The rest is *proposed*.
 

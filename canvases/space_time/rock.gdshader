@@ -4,6 +4,7 @@ render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
 #include "noise.gdshaderinc"
 uniform vec3 to_sun;
 uniform float level = 1.0;
+uniform vec3 hit = vec3(0.0);    // What the drums throw at them, from the sheet below.
 varying vec3 p;
 varying vec3 n;
 varying vec4 c;
@@ -26,4 +27,5 @@ void fragment() {
 	}
 	float day = max(dot(normalize(normalize(n) - lean * 0.8), normalize(to_sun)), 0.0);
 	ALBEDO = c.rgb * (1.0 + shade) * (0.015 + 0.75 * day) * level * seen;
+	ALBEDO += (c.rgb + 0.15) * hit * max(0.45 - 0.55 * normalize(n).y, 0.0) * seen;
 }

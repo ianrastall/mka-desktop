@@ -1,6 +1,6 @@
 extends Control
 ## The display in front of a canvas, in the color the song has now: which song it is, how fast we truly go, how far from the Sun
-## and from the next world we are, and the words as they are sung. What it shows depends on the song and the time alone.
+## and from the next world we are, and, if asked for, the words as they are sung. What it shows depends on the song and the time alone.
 ##
 ## The canvas tells it what it needs with readings(t): see space_time.gd.
 
@@ -11,8 +11,8 @@ const WORDS := 0.182         # How far down the picture the words stand.
 const SMALL := 24.0          # Sizes of the letters, in thousandths of the height of the picture.
 const LARGE := 34.0
 const SUNG := 44.0
-const NEAREST := 0.28        # The line at the foot goes from here to the furthest planet, in astronomical units.
-const FURTHEST := 32.0
+const NEAREST := 0.32        # The line at the foot goes from here to the furthest planet, in astronomical units.
+const FURTHEST := 125.0
 
 var canvas: Node3D
 var map: SongMap
@@ -22,6 +22,7 @@ var titles: Array[Dictionary] = []       # time, name
 var songs := false                       # They are songs of a mix. A name that comes again is a part of one song.
 var now := {}
 var time := 0.0
+var with_words := false     # Ian, 2026-12-24: they make the ride too literal.
 var unit := 1.0                          # One thousandth of the height of the picture.
 var accent := Color.WHITE
 var shade: ImageTexture                  # Dark, with soft edges: it lies behind the letters.
@@ -90,7 +91,8 @@ func _draw() -> void:
 	draw_target()
 	draw_figures()
 	draw_scale()
-	draw_words()
+	if with_words:
+		draw_words()
 
 
 static func grouped(n: float) -> String:
@@ -155,10 +157,10 @@ func draw_figures() -> void:
 
 ## Where we are between the Sun and the furthest planet. Each step to the right is so many times further out, or they would not all fit.
 func draw_scale() -> void:
-	var from := size.x * 0.25
-	var to := size.x * 0.75
+	var from := size.x * 0.205
+	var to := size.x * 0.80
 	var y := size.y - 66 * unit
-	dim(Rect2(size.x / unit * 0.18, 885, size.x / unit * 0.64, 135), 0.82)
+	dim(Rect2(size.x / unit * 0.15, 885, size.x / unit * 0.70, 135), 0.82)
 	var place := func(au: float) -> float: return lerpf(from, to, clampf(log(au / NEAREST) / log(FURTHEST / NEAREST), 0, 1))
 	rule(Vector2(from, y), Vector2(to, y), ink(0.65), 1.8)
 	words(Vector2(from - 14 * unit, y + 6 * unit), "Sun", 20, ink(0.9), HORIZONTAL_ALIGNMENT_RIGHT)
@@ -166,7 +168,10 @@ func draw_scale() -> void:
 		var x: float = place.call(Journey.ORBITS[name][0])
 		var near: bool = name == now.system
 		rule(Vector2(x, y - 6 * unit), Vector2(x, y + 6 * unit), ink(1.0 if near else 0.75), 1.8)
-		words(Vector2(x, y + 28 * unit), name, 19, ink(1.0 if near else 0.88), HORIZONTAL_ALIGNMENT_CENTER, bold if near else figures)
+		words(Vector2(x, y + 28 * unit), name, 18, ink(1.0 if near else 0.88), HORIZONTAL_ALIGNMENT_CENTER, bold if near else figures)
+	var edge: float = place.call(Journey.EDGE)
+	rule(Vector2(edge, y - 6 * unit), Vector2(edge, y + 6 * unit), ink(0.75), 1.8)
+	words(Vector2(edge, y + 28 * unit), "Heliopause", 18, ink(0.88), HORIZONTAL_ALIGNMENT_CENTER)
 	var us: float = place.call(now.au)
 	draw_colored_polygon(PackedVector2Array([Vector2(us, y - 5 * unit), Vector2(us - 9 * unit, y - 21 * unit), Vector2(us + 9 * unit, y - 21 * unit)]), ink(1.0))
 

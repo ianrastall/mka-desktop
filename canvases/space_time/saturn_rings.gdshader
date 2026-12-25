@@ -47,6 +47,14 @@ void fragment() {
 		float s = i == 0 ? 0.045 : 0.21, wide = length(fwidth(g)) * s, show = smoothstep(0.8, 0.15, wide);
 		light *= 1.0 + (noise(vec3(g * s, 1.0)) - 0.5) * 0.55 * show;
 	}
+	// Seen from further off they are a record: every groove has its tone, bass inside and high outside.
+	int groove = int(clamp((r - 1.24) / 1.03, 0.0, 0.999) * 8.0);
+	float tone = 0.0;
+	for (int i = 0; i < 2; i++) {
+		int l = i == 0 ? 7 - groove : 8 + groove;
+		tone = max(tone, mix(texelFetch(sound, ivec2(l, int(PAST) - 1), 0).r, texelFetch(sound, ivec2(l, int(PAST)), 0).r, smoothstep(0.0, 0.5, fract(slot))));
+	}
+	light += (light * 1.2 + color_high * 0.30) * tone * tone * squares * smoothstep(0.5, 1.6, distance(at, eye)) * smoothstep(0.02, 0.4, ring.a);
 	light += lights(world_at) * smoothstep(0.02, 0.4, ring.a);
 	ALBEDO = light * level;
 	ALPHA = ring.a * close * mix(1.0, smoothstep(60.0, 4500.0, abs(eye.y) * size), through);

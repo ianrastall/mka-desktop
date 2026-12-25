@@ -17,9 +17,11 @@ uniform vec4 air = vec4(0.0);
 uniform vec3 to_sun = vec3(0.0, 0.0, 1.0);
 uniform float turned = 0.0;      // How far it has turned, in radians.
 uniform float level = 1.0;
+uniform vec3 music = vec3(0.0);  // What the lit sheet under it throws up at it.
 varying vec3 n;
 varying vec3 sun_here;           // Towards the Sun, in the world's own directions.
 varying vec3 eye;
+varying vec3 below;
 
 float lumps(vec3 p) { return (noise(p * 1.7 + seed) - 0.5) * 0.75 + (noise(p * 4.1 + seed * 2.0) - 0.5) * 0.30; }
 void vertex() {
@@ -27,6 +29,7 @@ void vertex() {
 	if (rugged > 0.0) VERTEX *= 1.0 + rugged * lumps(n);
 	mat4 back = inverse(MODEL_MATRIX);
 	sun_here = normalize((back * vec4(to_sun, 0.0)).xyz);
+	below = normalize((back * vec4(0.0, -1.0, 0.0, 0.0)).xyz);
 	eye = (back * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 }
 float bright(vec2 uv, vec2 dx, vec2 dy) { return dot(textureGrad(surface, uv, dx, dy).rgb, vec3(0.35, 0.5, 0.15)); }
@@ -91,7 +94,9 @@ void fragment() {
 	}
 	// The Sun lights it from where the Sun is. The night side is lifted, as in a long exposure, so that it is no black disc.
 	vec3 light = ground * ((earth ? vec3(0.035, 0.038, 0.046) : vec3(0.115, 0.118, 0.127)) + vec3(1.55, 1.50, 1.42) * sunlit) + lamps;
+	light += (ground + 0.05) * music * max(dot(up, below) * 0.65 + 0.35, 0.0) * (1.0 - 0.6 * min(sunlit, 1.0));
 	float haze = air.a * pow(1.0 - facing, 3.0);
 	light = mix(light, air.rgb * 1.25 * smoothstep(-0.25, 0.55, round_day), clamp(haze + air.a * 0.06, 0.0, 0.9));
+	light += music * (0.25 + 0.75 * air.a) * pow(1.0 - facing, 4.0) * 0.5;
 	ALBEDO = light * level;
 }

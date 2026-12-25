@@ -4,6 +4,8 @@ uniform vec3 sun = vec3(0.0, 0.1, 1.0);
 uniform float sun_size = 0.01;      // Its radius in the sky, in radians.
 uniform float sun_level = 1.0;
 uniform float time = 0.0;
+uniform float full = 0.5;        // How full the song is,
+uniform float kick = 0.0;        // and its bass drum: the corona answers it.
 uniform sampler2D milky_way : source_color, filter_linear, repeat_enable;
 uniform mat3 to_equator;           // From the directions here to those of the map.
 
@@ -15,7 +17,7 @@ void sky() {
 	vec3 e = to_equator * d;
 	vec2 uv = vec2(0.5 - atan(e.y, e.x) / TAU, 0.5 - asin(clamp(e.z, -1.0, 1.0)) / PI);
 	vec3 far = textureLod(milky_way, uv, 0.0).rgb;
-	vec3 c = max(far * 0.36 - 0.005, 0.0);
+	vec3 c = max(far * mix(0.26, 0.46, full) - 0.005, 0.0);
 	c *= 0.25 + 0.75 * level;
 	// The Sun, with its spots and lines, and the streamers round it.
 	vec3 s = normalize(sun), across = normalize(cross(vec3(0.0, 1.0, 0.0), s)), above = cross(s, across);
@@ -42,7 +44,7 @@ void sky() {
 		if (r > 1.0 - px && faint > 0.0015) {        // Too faint to be seen further out.
 			vec2 way = q / max(r, 1e-4);
 			float rays = 0.55 + 0.9 * noise(vec3(way * 3.5, time * 0.05) + 9.0) * noise(vec3(way * 9.0, time * 0.08 + r * 0.05) + 9.0);
-			float halo = (faint - 0.0015) * rays;
+			float halo = (faint - 0.0015) * rays * (0.8 + 0.7 * kick);
 			c += vec3(1.0, 0.96, 0.90) * halo * (1.0 - disc) * sun_level;
 		}
 	}

@@ -19,7 +19,7 @@ extends RefCounted
 const Land := preload("res://space_time/land.gd")
 const Drama := preload("res://space_time/drama.gd")
 
-const SCALE := 3.0           # Everything below is worked out small, and made this much larger and faster at the end.
+const SCALE := 5.0           # Everything below is worked out small, and made this much larger and faster at the end.
 const STEP := 1.0 / 60.0
 const BEFORE := 4.0          # Seconds of flight before the song and after it.
 const AFTER := 20.0

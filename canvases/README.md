@@ -68,15 +68,15 @@ The planets stand where they truly stood on 24 December 2026, and between two of
 | What | True | Changed so that it can be seen |
 | --- | --- | --- |
 | Distances | From planet to planet, from planet to moon, and from the Sun, in kilometers, all along the way | |
-| Speed | How fast those kilometers go by. Close to a world it is tens to thousands of kilometers a second, between planets up to about 180 times the speed of light. | We gain speed for half a minute after a world and lose it before the next, so that the whole distance fits into the time the music gives |
+| Speed | How fast those kilometers go by. Close to a world it is thousands of kilometers a second, between the inner planets up to some ten times the speed of light, between the outer ones up to about a hundred, and at the edge up to about 1,460. | We gain speed for 14 seconds after a world and lose it before the next. Nothing real goes faster than light, and the view shows none of what that would do. |
 | Way | | We go straight from one to the next, while the picture swings from well to well with the music |
-| Size | As large as it looks from that distance: a point for minutes, then growing as we come | |
+| Size | As large as it looks from that distance. We pass every world at the same height, about 20,000 km, so Jupiter fills more than half the view and the Moon is a small ball. | Saturn we pass at the height that its rings ask for |
 | Shape of a well | A round floor inside, 1/r outside, as the potential of a ball has | Led to nothing at 4.5 radii, so that the wells do not add up to one great hollow |
 | The Sun's well | It lies under everything and grows steeper on the way in | The true one would hide every planet, so its slope is chosen: 3 units down for every 100 in, and more towards the end |
 | Depth of a well | | Every well is as deep as it is wide, so that its wall throws us. How wide it is follows from the music. |
 | Where bodies stand | Their distances | Each stands in a well we pass; the wells between, which carry the ride, hold nothing. Which way a planet stands from us in the picture is not its true direction, and where a moon is on its orbit is left open. |
 | Orbits | Shape, tilt and place of the planets on that day, from JPL's approximate elements | Everything stands still |
-| Moons | Each at its distance from its own planet, met before and after it | Each stands in a well of its own |
+| Moons | Those over 700 km in radius that there is time for, each where it stood on that day. They come in the order in which their planet is never in our way. | Each stands in a well of its own |
 | Turning | Periods against each other, and the poles where the IAU gives them, among the stars. Venus and Uranus turn backwards. A moon keeps one face to its planet. | An Earth day is 70 s, while nothing moves along its orbit. Saturn, whose rings we fly over, leans as the flight needs it. |
 | Light | It comes from where the Sun is, so every world has its true phase and season for where the picture puts us | The night side is lifted to about a tenth, as in a long exposure |
 | Colors | The Sun is white. Neptune is nearly as pale as Uranus, Venus a yellowish white, Titan a dull orange. | A screen cannot show how much brighter the Sun is |
@@ -86,9 +86,9 @@ The planets stand where they truly stood on 24 December 2026, and between two of
 | Comets | We overtake them, their tails point away from the Sun, and none has one beyond 6 au | How near they come. They are no particular comets. |
 | Van Allen belts | Two shells along the lines of the Earth's field, reaching 2.0 and 4.8 radii, tilted 9.4 degrees; protons drift west and electrons east | How fast, and that they can be seen at all |
 
-**The sky holds only what is there** (Ian, 2026-12-24): the charted stars, the Milky Way, the Sun with its corona, and the planets. No colored haze. The light of the music stays on the sheet and on the rings of Saturn.
+**The sky holds only what is there** (Ian, 2026-12-24): the charted stars, the Milky Way, the Sun with its corona, and the planets. No colored haze. The music lights the sheet, and through it what is there: see "How Space-time answers a song".
 
-**One exception: the man** (Ian, 2026-12-24, for a friend). On some of the moons, and on Mercury, a man stands on the ground, far off, smiles and waves. He would be between a hundred and three hundred and fifty kilometers tall, or he could not be seen; else he stands as a man would, is lit from where the Sun is, and turns with his moon. He is meant to be missed. `--guy=off` leaves him out. `choose_guy()` in `space_time.gd` finds the places: six in the Beastie Boys mix.
+**One exception: the man** (Ian, 2026-12-24, for a friend). On two of the moons, and on Mercury, a man stands on the ground, far off, smiles and waves. He would be four to six hundred kilometers tall, or he could not be seen; else he stands as a man would, is lit from where the Sun is, and turns with his moon. He is meant to be missed. `--guy=off` leaves him out. `choose_guy()` in `space_time.gd` finds the places: three in the Beastie Boys mix.
 
 ### What is not photographed
 
@@ -107,7 +107,7 @@ The numbers are from JPL Solar System Dynamics (ssd.jpl.nasa.gov).
 - **Upper right.** Our true speed: in multiples of the speed of light, or below a tenth of it in kilometers a second.
 - **Foot.** The distance from the Sun; a line from the Sun to Neptune with our place on it; and the next world with its distance and the time to it, or our height above the one we are at.
 - **In the picture.** A circle where we are heading, the true horizon, and brackets round the next world.
-- **Words, at the top.** From `lyrics.lrc` beside `map.json`, if there is one. A word comes when it is sung and not before, and the line goes when it is done. A plain LRC works too.
+- **Words.** Off, because they made the ride too literal (Ian, 2026-12-24). `--words=on` shows them at the top, from `lyrics.lrc` beside `map.json`.
 
 ## A map with a route
 
@@ -131,7 +131,11 @@ A map may hold `route`, for a journey through a whole mix; `flight.gd` describes
 | It falls back | We are thrown into a long, slow flight |
 | Nothing plays | Nothing happens: no squares, no beat, hardly any light on the sheet, and we slow down. Before the music starts we only drift. |
 | Section | A color of its own, on a floor that is half see-through |
-| Kick | The view widens by about a degree for a moment |
+| Kick | The wells light up from the bottom, along lines of the same depth. The nearest worlds are lit from below by the sheet, their air glows, and so do the Van Allen belts and the corona. The view widens by about a degree. |
+| Snare | The rims of the wells light up, the thin rings glint, the rocks are lit, and the dust takes the color of the section |
+| Snares and fills | Another sixth of the stars answers each |
+| Tones | Seen from further off, the rings of Saturn are a record: each groove shines with its tone, bass inside and high outside |
+| How fast we truly are | The dust draws longer streaks and the view widens |
 | Measures | They time the flight: into a well, round it, off its wall, and down in the next one on a first beat |
 | Turns in the air | Rolls and loops only in full parts, at least 24 s apart |
 | A stronger section | We overtake a comet during a flight |
