@@ -50,6 +50,7 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `tools/add_sound.py` | Adds the sound of `song.wav` to `map.json`: how loud each of 16 bands is, 60 times a second. The squares of light show it. |
 | `tools/make_sky.gd` | Makes `space_time/sky` from the star list and the Milky Way in `third_party/stars` |
 | `tools/licenses.gd` | Writes the licences of Godot and its parts for the installer |
+| `tools/film.py` | Films a ride, or a part of it, in 4K with its sound. It films pieces side by side and joins them. |
 | `tools/map_from_film.py` | Makes a song folder from the events recorded for the Xanadu film in `D:\rush-mix-viz`. It only reads that folder, and copies no lyrics. |
 
 ## What a canvas promises
