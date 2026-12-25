@@ -4,6 +4,7 @@ extends Node
 ##   godot --path canvases -- --song=FOLDER [--at=SECONDS] [--shots=T,T,T --out=FOLDER] [--measure=SECONDS] [--window=WxH] [--to=SECONDS]
 
 const Canvas := preload("res://space_time/space_time.gd")
+const Voyager := preload("res://voyager/voyager.gd")      # Has no song: --canvas=voyager
 
 var args := {}
 var canvas: Node3D
@@ -26,12 +27,15 @@ func _ready() -> void:
 	if args.has("window"):
 		var size: PackedStringArray = args.window.split("x")
 		get_window().size = Vector2i(int(size[0]), int(size[1]))
-	var map := SongMap.read(folder.path_join("map.json"))
-	if map.error:
-		push_error(map.error)
-		get_tree().quit(1)
-		return
-	canvas = Canvas.new()
+	var alone: bool = args.get("canvas", "") == "voyager"
+	var map: SongMap = null
+	if not alone:
+		map = SongMap.read(folder.path_join("map.json"))
+		if map.error:
+			push_error(map.error)
+			get_tree().quit(1)
+			return
+	canvas = Voyager.new() if alone else Canvas.new()
 	add_child(canvas)
 	canvas.prepare(map)
 	time = float(args.get("at", "0"))
@@ -43,7 +47,7 @@ func _ready() -> void:
 	if args.has("measure"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
-	else:
+	elif not alone:
 		player.stream = AudioStreamWAV.load_from_file(folder.path_join("song.wav"))
 		add_child(player)
 		player.play(time)
@@ -69,18 +73,22 @@ func _process(delta: float) -> void:
 			frames.append(delta * 1000)
 			frames.append(RenderingServer.viewport_get_measured_render_time_gpu(view))
 			frames.append(canvas.spent)
-			time = (measured - 0.5) / float(args.measure) * canvas.map.length
-		if time >= canvas.map.length:
+			time = (measured - 0.5) / float(args.measure) * length()
+		if time >= length():
 			report()
 			return
 	elif player.playing and not filming:
 		var heard := player.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
 		# Follow the sound smoothly; jump only when far from it.
 		time = heard if absf(heard - time) > 0.1 else lerpf(time, heard, 0.05)
-	if time >= float(args.get("to", canvas.map.length)):
+	if time >= float(args.get("to", length())):
 		get_tree().quit()
 		return
 	show_at(time)
+
+
+func length() -> float:
+	return canvas.length if canvas is Voyager else canvas.map.length
 
 
 func show_at(t: float) -> void:
@@ -111,5 +119,5 @@ func _input(event: InputEvent) -> void:
 				player.stream_paused = not player.stream_paused
 				set_process(not player.stream_paused)
 			KEY_RIGHT, KEY_LEFT:
-				time = clampf(time + (5 if event.keycode == KEY_RIGHT else -5), 0, canvas.map.length - 1)
+				time = clampf(time + (5 if event.keycode == KEY_RIGHT else -5), 0, length() - 1)
 				player.play(time)

@@ -16,6 +16,10 @@ Version 0.6.0 is the first working player of the second version: it opens an MKA
 
 ## Canvases
 
+After watching songs 1 to 5 of the mix on 2026-12-25 Ian found them boring, and the ride wrong for this music: the rendering was stopped after song 9. The ride is a picture of the solar system without a use yet, and the mix waits for a picture of its own. Show a short sample before filming hours.
+
+Ian then asked for a simple short that looks like the display of a journey from the Earth to Neptune. It is `Voyager.mp4` in this folder: the flight of Voyager 2, 64 seconds, 4K, no sound. He then had everything taken out of the display that is not strictly necessary: it shows the planet, its distance and the speed. `canvases/README.md` says what in it is true. To watch it live, add `-- --canvas=voyager` to Godot; to film it: `python canvases/tools/film.py GODOT build/voyager Voyager.mp4 --canvas=voyager --to=64 --crf=18 --keep=build/film-voyager-3`. In 4K a frame takes 6.94 ms in the middle, 8.84 (99%), 10.88 at most; the graphics 1.95 and 7.03, the script 0.10 (GTX 1660 Ti, 2,167 frames over the whole flight).
+
 On 2026-12-24 Ian asked for Space-time to be the solar system itself. That is built: `canvases/README.md` says what is true in it and what is not. The two films in this folder show the ride from before that.
 
 The journey through the Beastie Boys mix is built, from Neptune to the Sun and out again: `docs/solar-system.md`. `Beastie-Boys-Mix.wav` in this folder is the new mix, `Solar-system.jpg` a sheet of pictures along the way; Git ignores both. To watch it, with the song folder made as `mix/README.md` says:

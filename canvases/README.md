@@ -14,6 +14,8 @@ godot --path canvases
 
 Space pauses, the left and right arrows move five seconds, F fills the screen, and Escape closes. After `--`, `--song=FOLDER` plays another folder with a `map.json` and a `song.wav`, `--at=SECONDS` starts later, and `--measure=15` runs through the song in 15 s and prints how long frames take. `--hud=off` starts without the display.
 
+`--canvas=voyager` shows the flight of Voyager 2 instead, which has no song.
+
 `host.tscn` is what the player starts: it draws in a window the player gives it and takes commands from its input. `host.gd` lists them, and `experiments/godot-window` shows it at work. An exported canvas program opens it by itself.
 
 Git does not keep Godot's import settings. In a fresh clone, import once, set `compress/mode=2`, `compress/high_quality=true`, `mipmaps/generate=true` and `detect_3d/compress_to=0` in every `.import` file in `space_time/surfaces`, and import again. `space_time/sky/milky_way.jpg` needs the same, but no mipmaps.
@@ -24,11 +26,12 @@ Git does not keep Godot's import settings. In a fresh clone, import once, set `c
 uv run --offline --no-project python canvases/tests/test_host.py GODOT D:/titania/mka-desktop/build/test-song
 godot --headless --path canvases -s res://tests/test_space_time.gd
 godot --headless --path canvases -s res://tests/test_journey.gd -- D:/titania/mka-desktop/build/test-song
+godot --headless --path canvases -s res://tests/test_voyager.gd
 godot --path canvases --resolution 640x360 -s res://tests/measure_sound.gd -- D:/titania/mka-desktop/build/beasties/song 3 160
 godot --path canvases --disable-vsync --resolution 512x288 -s res://tests/measure_flashes.gd -- D:/titania/mka-desktop/build/xanadu 0 160
 ```
 
-The first line checks the commands and the clock of `host.tscn`, without a window; `GODOT` is the path of Godot itself, not of its console version. The second flies through five maps and fails on a jump, a sudden turn, a dip under the sheet or under the rings of Saturn, a world too close, or worlds out of order; `made`, `song` or `film` after `--` rides only those. The third checks where we are in the solar system and how far from each world, and that a beat lights up well ahead of us and is out when it gets here. The fourth counts how much of the picture a hit in the sound changes. After `--` it takes a song folder, the hit to start from and how many to step over. `mix FOLDER FROM TO` rides one stretch of a long map; run the stretches of a whole mix side by side. The last draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
+The first line checks the commands and the clock of `host.tscn`, without a window; `GODOT` is the path of Godot itself, not of its console version. The second flies through five maps and fails on a jump, a sudden turn, a dip under the sheet or under the rings of Saturn, a world too close, or worlds out of order; `made`, `song` or `film` after `--` rides only those. The third checks where we are in the solar system and how far from each world, and that a beat lights up well ahead of us and is out when it gets here. The fourth holds the flight of Voyager 2 against the days and distances NASA gives. The fifth counts how much of the picture a hit in the sound changes. After `--` it takes a song folder, the hit to start from and how many to step over. `mix FOLDER FROM TO` rides one stretch of a long map; run the stretches of a whole mix side by side. The last draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
 
 ## Parts
 
@@ -45,6 +48,9 @@ The first line checks the commands and the clock of `host.tscn`, without a windo
 | `space_time/beats.gdshaderinc`, `noise.gdshaderinc` | The beats along our way, for the sheet and the rings of Saturn; noise for ground and ice |
 | `space_time/land.gd`, `sheet.gdshader` | The shape of the sheet. Both hold the same sums; change them together. |
 | `space_time/space_time.gd` | Builds the place once, then draws any moment |
+| `voyager/voyager.gd`, `hud.gd` | The flight of Voyager 2 from the Earth to Neptune in 64 seconds, and the display over it |
+| `voyager/voyage.bin`, `voyage.json` | That flight, 60 rows a second: where everything is, seen from the craft, how fast it goes and where we look |
+| `tools/read_voyager.py`, `make_voyage.py` | Read the flight from JPL's Horizons, and make those two files from it |
 | `tools/make_test_song.py` | Makes the test song and its exact map |
 | `tools/make_surfaces.py`, `tools/make_maps.py` | Make the pictures in `space_time/surfaces` from the originals in `third_party/planets` |
 | `tools/add_sound.py` | Adds the sound of `song.wav` to `map.json`: how loud each of 16 bands is, 60 times a second. `drama.gd` reads the ups and downs of the song from it. |
@@ -121,3 +127,12 @@ A map may hold `route`, for a journey through a whole mix; `flight.gd` describes
 | How far through the song | How close the Sun is, and how fast we are |
 
 A map without `sound` gets rows made from its drums and notes.
+
+## The flight of Voyager 2
+
+A short of its own, not a canvas for songs. Every distance and speed on the display, and the place and light of every planet and moon in the picture, are those of the real flight, from Horizons. Not from the flight are:
+
+- The pace. Next to a planet minutes or hours go by in a second, between two of them months.
+- Where we look and how wide the view is. The craft's own cameras were narrower.
+- How far each planet has turned. It turns at its true speed as we pass it, but which side it showed is not known here. The clouds are those of the maps, not of those days.
+- The night sides, which are lifted as in the ride, and the sky, which is brighter than the eye would see it beside a planet.
