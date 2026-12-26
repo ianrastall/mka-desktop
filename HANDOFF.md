@@ -16,9 +16,15 @@ Version 0.6.0 is the first working player of the second version: it opens an MKA
 
 ## Canvases
 
-**The second version of the ride** is built as `docs/orb-ride-2.md` plans it; `Orb-ride-2-sample.mp4` in this folder shows 94 seconds of it (18:24 to 19:22 and 38:16 to 38:52). The whole of it is filmed only once Ian has seen the sample. The song folder is made with `mix/make_orb_ride.py build/orb/whole build/orb/mix/stems build/orb/second build/orb/words-shown` and `canvases/tools/add_sound.py build/orb/second`. Checked on 2026-12-25: all tests pass, over the whole mix in three parts; the music painted on the ground is the same, byte for byte, as in the first version. Laying out the whole ride takes 11.3 s, 7.6 s before. The 137 lines of words come from Ian's subtitles. Most were timed to the voice word by word, the rest by the level of the voice or by the lines around them. Six of the narration at 38:20 are right to about half a second.
+**The second version of the ride** is built as `docs/orb-ride-2.md` plans it; `Orb-ride-2-sample.mp4` in this folder shows 94 seconds of it (18:24 to 19:22 and 38:16 to 38:52). The song folder is made with `mix/make_orb_ride.py build/orb/whole build/orb/mix/stems build/orb/second build/orb/words-shown` and `canvases/tools/add_sound.py build/orb/second`. Checked on 2026-12-25: all tests pass, over the whole mix in three parts; the music painted on the ground is the same, byte for byte, as in the first version. Laying out the whole ride takes 11.3 s, 7.6 s before. The 135 lines of words come from Ian's subtitles, each timed to the voice; `docs/orb-ride-2.md` says how.
 
-Ian liked the sample and wants to test a frame round the picture before the filming, as the edge of a screen in front of the viewer. `"frame"` in `show.json` turns it on: `"line"` puts names and numbers into the frame's lower line, `"plain"` leaves the names beside their worlds. `HUD-test.png` in this folder compares the two. Ian chose `"plain"`, which `mix/orb_route.json` now names; `Orb-ride-2-frame-sample.mp4` shows it moving.
+Ian saw the samples and said on 2026-12-25 to film the whole. It has a thin frame round the picture, and the music runs through the darker strip outside it (`"frame"` and `"running"` in `show.json`, from `mix/orb_route.json`). It is being filmed into `Orb-ride-2-whole.mp4`; after a stop the same command goes on where it was. Do not change `canvases/` or `build/orb/second` before it is done:
+
+```powershell
+python canvases/tools/film.py GODOT build/orb/second Orb-ride-2-whole.mp4 --to=3131 --crf=20 --keep=build/orb/film-second-4k
+```
+
+Then check it from start to end, as the first one was.
 
 **The first version in 4K**, `Orb-ride-whole.mp4` (18.5 GB, 6 h 22 min to film), checked from start to end on 2026-12-25: 187,860 frames of 187,860, sound off by 0.0 ms at five places, no lone jumps. Up to 36% of the picture changes within 1/15 s, at 19:06, where the picture turns; it does not flash.
 
