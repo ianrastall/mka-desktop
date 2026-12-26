@@ -96,6 +96,7 @@ It will look like a good cartoon made of moving parts and not like full drawing 
 
 ## Order of work
 
+0. **The first two pictures** are drawn (2026-12-25, `Beastie-test.png` in the project root): a hero in a red training suit with a bucket for a helmet, leaping over a hole that is all teeth, the gleam that shows the way, and the creature on its barrel with the message box. They are drawn by a program, `build/bb/toon.py`. The creature is a sagging lump with three bumps, because a pointed drop came too near a well known one.
 1. **The test:** one room, one hero and the creature, in a few still pictures and then about 10 seconds of movement: a gleam, a leap, a trap that shuts on the snare. Ian says whether it is near enough.
 2. If it is not, choose another way before going on. The console game in pixel art stays possible.
 3. The other two heroes and the stock of moves.
