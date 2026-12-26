@@ -1,6 +1,6 @@
 # The Beastie Boys mix as a 2D role-playing game
 
-The plan for the next film. Written on 2026-12-25 and rewritten twice that evening, as Ian's idea of it became clearer. Two still pictures are drawn; nothing moves yet.
+The plan for the next film. Written on 2026-12-25 and rewritten twice that evening, as Ian's idea of it became clearer. Two still pictures and a moving sample of 23 seconds are made.
 
 ## Decided by Ian
 
@@ -73,8 +73,8 @@ These follow the cues already in `build/beasties/song/map.json`, by fixed rules.
 
 ## Order of work
 
-1. Two still pictures. Ian says whether this is the look. *Drawn, waiting for Ian.*
-2. The village in motion for about 20 seconds with the music: the three walk in on the beat, the creature speaks a verse.
+1. Two still pictures. Ian says whether this is the look. *Drawn. Ian: "Yes, make it move."*
+2. The village in motion for about 20 seconds with the music: the three walk in on the beat, the creature speaks a verse. *Made: `Beastie-village-sample.mp4`, 0:20 to 0:43 of the mix, by `build/bb/move.py`; waiting for Ian.* The land goes by one point a frame, so that it moves evenly. Steps fall on every half beat, the crowns lean from beat to beat, the creature yields to the kick, foam stands on the shore with the snare. Filming it in 4K takes 66 seconds, with the Orb film running beside it.
 3. A sample of about a minute, with a change of place and a battle.
 4. The words checked against the voice in all twelve songs that have them. The start of each line goes by the first sound of the voice, as the Orb ride taught us.
 5. All fourteen places, each looked at in pictures; then the whole film, first small, then in 4K.
