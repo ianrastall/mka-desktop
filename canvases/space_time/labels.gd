@@ -4,9 +4,13 @@ extends "res://voyager/hud.gd"
 ##   {"names": true, "speed": true, "fade": [10, 20], "words": [{"text": "...", "from": 1.0, "to": 2.5}]}
 ##
 ## The name of the world we come to, how far it is and how wide; how fast we truly go; words that are spoken in the music.
+## With "frame": "line" a thin frame stands round the picture, as the edge of a screen before us, and names and numbers stand in its
+## lower line: the worlds pass above, and there the ground is dark. With "frame": "plain" the frame is the same and the name stays beside its world.
 ## Fades from black and to black in so many seconds. All of it depends on the moment alone.
 ## The words belong to their writers and are never kept in the repository.
 
+const EDGE := 44.0                # How far in the frame stands.
+const HIGH := 25.0                # The letters in its line.
 const LEAST := 1.3               # Seconds a line of words stays at least, if the next one leaves it the time.
 
 var about := {}
@@ -44,14 +48,78 @@ func _draw() -> void:
 	s = size.y / 1080.0
 	middle = size.x / s / 2
 	on = 1.0
-	if about.get("names", false):
+	if about.get("frame", "") != "":
+		frame(about.frame == "line")
+	if about.get("names", false) and about.get("frame", "") != "line":
 		world_name()
-	if about.get("speed", false):
+	if about.get("speed", false) and about.get("frame", "") == "":
 		how_fast()
 	spoken()
 	var lit := light(t)
 	if lit < 1.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 1.0 - lit))
+
+
+## How long a text is, with room for running digits.
+func long_of(text: String, high: float) -> float:
+	var px := roundi(high * s)
+	var room := font.get_string_size("0", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x * 1.02
+	var long := 0.0
+	for l in text:
+		long += room if l >= "0" and l <= "9" else font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	return long / s
+
+
+func bar(from: Vector2, to: Vector2) -> void:
+	draw_line(from * s, to * s, faded(BRIGHT, 0.55), maxf(1.6 * s, 1.0), true)
+
+
+## The frame. Its line opens where something stands in it. What lies outside is a little darker.
+func frame(with_name: bool) -> void:
+	var wide := middle * 2
+	var low := 1080.0 - EDGE
+	for r: Rect2 in [Rect2(0, 0, wide, EDGE), Rect2(0, low, wide, EDGE), Rect2(0, EDGE, EDGE, low - EDGE), Rect2(wide - EDGE, EDGE, EDGE, low - EDGE)]:
+		draw_rect(Rect2(r.position * s, r.size * s), Color(0, 0, 0, 0.7))
+	bar(Vector2(EDGE, EDGE), Vector2(EDGE, low))
+	bar(Vector2(wide - EDGE, EDGE), Vector2(wide - EDGE, low))
+	bar(Vector2(EDGE, EDGE), Vector2(wide - EDGE, EDGE))
+	const IN := 60.0                       # From the corner to the text,
+	const ROOM := 18.0                     # and between the text and the line.
+	var text := low + HIGH * 0.36
+	var left := EDGE
+	var right := wide - EDGE
+	var it := named(t) if with_name else {}
+	if not it.is_empty():
+		var w: Dictionary = it.stop
+		var far: float = maxf((ride.now.behind if ride.now.there else ride.now.before) - w.km, 0.0)
+		var a: float = it.strong
+		var name_: String = w.name if w.name not in ["Sun", "Moon"] else "The " + w.name
+		var x := EDGE + IN + ROOM
+		words(Vector2(x, text), name_, HIGH * 1.12, faded(AIM, a))
+		x += long_of(name_, HIGH * 1.12) + 26
+		var more := grouped_km(far) + " away"
+		digits(Vector2(x, text), more, HIGH, faded(BRIGHT, a))
+		x += long_of(more, HIGH) + 26
+		var size_ := grouped(roundf(w.km * 2)) + " km wide"
+		digits(Vector2(x, text), size_, HIGH, faded(BRIGHT, a * 0.75))
+		x += long_of(size_, HIGH) + ROOM
+		bar(Vector2(EDGE, low), Vector2(EDGE + IN, low))
+		left = lerpf(EDGE + IN, x, a)          # The line closes as the name goes.
+	if about.get("speed", false):
+		var quick: float = ride.now.quick
+		var lights: float = quick / ride.Solar.Journey.LIGHT
+		var over := smoothstep(0.97, 1.03, lights)
+		var x := wide - EDGE - IN - ROOM
+		var kms := grouped(rounded(quick)) + " km/s"
+		digits(Vector2(x, text), kms, HIGH, faded(BRIGHT, 1.0), 1.0)
+		x -= long_of(kms, HIGH) + ROOM
+		if over > 0.0:
+			var times := ("%.1f" % lights if lights < 10 else "%.0f" % lights) + " times the speed of light"
+			digits(Vector2(x - 8, text), times, HIGH, faded(BRIGHT, 0.75 * over), 1.0)
+			x -= (long_of(times, HIGH) + 8 + ROOM) * over
+		bar(Vector2(wide - EDGE - IN, low), Vector2(wide - EDGE, low))
+		right = x
+	bar(Vector2(left, low), Vector2(right, low))
 
 
 ## The world that is written about at a moment, and how strongly: from when we come to it until we leave it, one at a time.
@@ -129,4 +197,4 @@ func spoken() -> void:
 		var to: float = minf(maxf(lines[i].to + 0.5, from + LEAST), next - 0.12)
 		if t < from or t > to:
 			continue
-		words(Vector2(middle, 952), lines[i].text, 42, faded(BRIGHT, smoothstep(from, from + 0.18, t) * (1.0 - smoothstep(to - 0.18, to, t))), 0.5)
+		words(Vector2(middle, 952.0 if about.get("frame", "") == "" else 940.0), lines[i].text, 42, faded(BRIGHT, smoothstep(from, from + 0.18, t) * (1.0 - smoothstep(to - 0.18, to, t))), 0.5)
