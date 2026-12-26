@@ -11,6 +11,8 @@ On 2026-12-26 Ian saw the first cut, said it needed work, and asked instead for 
 
 The plan is `mix/sandman/faces.txt`, written like `plan.txt`; `2K` is two beats of black. It is made with `edl2.py`, `render2.py`, `view.sh`, `sheets.py`, `chk.py`, `final2.sh` and `verify2.py`. `faces.py` lays out every shot with a face, half a second at a time.
 
+Checked on the finished file: 7043 pictures, 293.76 s, 626 MB, sound 0.0 ms off at five places, every cut at most 20.8 ms from its beat, no flashing over three a second. `verify2.py` reports two cuts off their planned picture and one soft one (2:45, 2:50, 3:56); there the same shot carries on across the join, and nothing is misplaced.
+
 ## First cut: the whole film
 
 A video for one song, asked for by Ian on 2026-12-26, in place of a whole Metallica mix. Every picture is from *A Page of Madness* (Kinugasa, 1926). Nothing is generated, nothing is written on the screen, and no picture is altered: there are only cuts, one fade in at the start, and the film's own fade to black at the end.
