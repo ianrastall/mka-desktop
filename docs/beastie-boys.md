@@ -1,94 +1,71 @@
-# The Beastie Boys mix as a cartoon arcade game
+# The Beastie Boys mix as a 2D role-playing game
 
-The plan for the next film, written on 2026-12-25 and rewritten the same evening, when Ian named the model for it. Nothing is built yet.
+The plan for the next film. Written on 2026-12-25 and rewritten twice that evening, as Ian's idea of it became clearer. Two still pictures are drawn; nothing moves yet.
 
 ## Decided by Ian
 
 - The next film is the Beastie Boys mix. Ian has taken the old video of it off YouTube, so a new one is wanted.
-- It is not a complicated 3D render. It is set in a video game.
-- The lyrics appear as the message of the dumb, squishy character.
-- **The ideal reference is Dragon's Lair**, the arcade cabinet of the 1980s that played like a cartoon.
-- It should look kitschy, campy and retro, not accurate and modern.
+- It is a role-playing game of the 1990s. **The main thing is that it is 2D.** Not a complicated 3D render.
+- **Nobody tries to make anyone laugh.** The look is represented seriously. That is drily funny in itself, and anything added on top spoils it.
+- It is not one existing look taken over. Ian gave three pictures on purpose, from three different kinds of game: a farm in warm colors with fences and a barrel; halls with patterned slabs, railings and rendered figures; a wide land with forest, rocks and water.
+- The lyrics appear as the message of a squishy creature.
 
-The first idea was a role-playing game on a 1990s console, in pixel art. The model takes the place of that look. What stays of it is the creature and its message box.
+On the way there two versions were dropped: a game in which the places made jokes about the songs, and a cartoon after Dragon's Lair with comic figures.
 
-Humor and words belong in this film. The rules of the solar system ride against jokes, lyrics and messages were made for that ride and do not apply here. Everything below is proposed.
+## The idea in short
 
-## What we take from the model
-
-- It is a cartoon with ink lines and painted rooms, not a screen of tiles.
-- Short scenes of danger. Something falls, snaps or bursts, and there is one right move at one right moment: up, down, left, right or the sword.
-- A brief gleam shows where to go just before the move.
-- The hero is brave, clumsy and nearly always late. When it goes wrong, it goes wrong in a funny way, and the next moment they stand there again.
-- The view changes with every scene and is staged like a film.
-
-This suits the music better than the role-playing game did: a move at the right moment is a cue.
-
-**We take the manner only.** No figure, room, scene, name, sound or drawing comes from the game. The heroes are invented and are not portraits of the band. The sound is the mix alone.
+A role-playing game that never existed, played from beginning to end, as earnestly as they were made. Three people travel through it. In every place there is a creature that speaks, and what it says are the words of the songs. The game never remarks on this.
 
 ## How the music plays the game
 
 | In the music | In the game |
 | --- | --- |
-| Beat | Feet, breath, swinging chains, dripping water |
-| The strong beat of a measure | The danger strikes and the hero makes the move |
-| The beat before it | The gleam that shows the way |
-| Kick | Weight: a landing, a stone, a stamping foot |
-| Snare | The sword, a snapping trap, a slammed door |
-| Bass line | What is large and slow: the floor, the lava, the breath of the beast |
-| A new section | A cut to a new scene |
-| How full the song is | Quiet: they creep. Full: they run |
-| A break in the music | The fall. The heroes fail, and stand up again when the beat comes back |
-| Silence | Nothing moves but the creature's eyes |
+| Beat | A step of the three; the two drawings of everything that stands still change |
+| Measure | The view has moved on by one screen width or height |
+| Kick and snare | In battle: a blow and its answer. Elsewhere: a door, a gate, a wheel, a wave on the shore |
+| Bass line | Water, lava or grass moves with it |
+| A new section | Another place, by a gate, a stair or a fade |
+| How full the song is | Quiet: villages, inns, open land. Full: battles and narrow halls |
+| A word | It is typed in the message box as it is said |
+| Silence | Nothing moves but the small arrow in the box |
 
 These follow the cues already in `build/beasties/song/map.json`, by fixed rules.
 
 ## The creature and its message box
 
-- One soft lump with two eyes, set too far apart. It squashes on the beat and opens its mouth on each word. It is in no danger, ever, and never understands what it says.
-- It is the only one who talks, and all it says is the lyrics. The box stands at the bottom of the picture with its face beside it, and types each word as it is said.
-- All 664 lines have a time for every word. The longest has 54 letters, which is two lines in the box.
-- Where a song has no words, it says "...".
+- A soft round body with plain eyes, drawn with the same care as everybody else. It has no expression to play.
+- The box takes the lower quarter of the picture. Two lines fit, and the longest line of the mix, 54 letters, has to be tried in it.
+- All 664 lines have a time for every word. Where a song has no words, there is no box.
 
-## The fourteen scenes
+## The fourteen places
 
-| Start | Song | Where |
+| Start | Song | Place |
 | --- | --- | --- |
-| 0:00 | Three MCs and One DJ | A dark arcade. The nearly silent half minute is a cabinet that waits for a coin. Then the gate of the castle, and the three heroes go in |
-| 2:32 | Heart Attack Man | Trap upon trap, with hardly time to breathe |
-| 4:47 | Finger Lickin' Good | The castle kitchen, where the food fights back |
-| 8:25 | The Sound of Science | The alchemist's laboratory. The song changes shape, and so do the heroes |
-| 11:42 | No Sleep Till Brooklyn | A runaway cart, and every bed in the castle bites |
-| 15:15 | Intergalactic | The iron giant in the great hall |
-| 18:47 | The Blue Nun | Half a minute in the wine cellar, while the creature pours |
-| 19:19 | Pass The Mic | One sword, thrown from hero to hero, each just in time |
-| 23:10 | Flute Loop | A garden under a spell |
-| 25:01 | Shake Your Rump | The skeletons' ball |
-| 28:10 | Professor Booty | The library, whose books snap |
-| 32:06 | Sabrosa | No words: a boat on the river under the castle |
-| 35:26 | Shambala | No words: up the outside of the tower, into the snow |
-| 38:22 | Bodhisattva Vow | The top of the tower, a temple. No beast waits there. Then the way back down past every room, the names of the songs, and the coin light goes out as the music fades |
+| 0:00 | Three MCs and One DJ | A black screen, a title, a new game. Then the village at morning |
+| 2:32 | Heart Attack Man | Battles on the open land |
+| 4:47 | Finger Lickin' Good | The market town |
+| 8:25 | The Sound of Science | The tower of a scholar, floor by floor |
+| 11:42 | No Sleep Till Brooklyn | The long road, through a night and a day |
+| 15:15 | Intergalactic | The machine halls under the desert |
+| 18:47 | The Blue Nun | An inn |
+| 19:19 | Pass The Mic | A long battle in turns |
+| 23:10 | Flute Loop | The deep forest |
+| 25:01 | Shake Your Rump | The capital, on a feast day |
+| 28:10 | Professor Booty | The great library |
+| 32:06 | Sabrosa | No words: by ship along the coast |
+| 35:26 | Shambala | No words: up into the snow |
+| 38:22 | Bodhisattva Vow | The temple on the summit. Then the land once more from above, and the names of the songs as the music fades |
 
-The temple is shown with respect. The jokes stop at its door.
+## The look
 
-## The look: kitschy, campy, retro
+- 320 by 180 points, each shown as 12 by 12 in 4K, so that every point is sharp. Slabs and grass in tiles of 16 by 16, people 16 by 24.
+- The light falls from the upper left. Few colors, with a pattern of points between two of them, as the machines of the time needed it.
+- Seen from above throughout, in every place. No tricks of a modern machine: no blur, no smooth light, no filter of an old screen.
+- Warm and open outside, cold stone and firelight below.
+- Every tile, figure, letter and place is drawn by our own program. Nothing is taken from Ian's three pictures or from any game, and the three are not portraits of the band.
+- No flashing over more than a quarter of the picture.
 
-- Loud colors that do not quite go together: magenta, turquoise, orange, slime green.
-- Hammy poses and faces. Everybody overacts except the creature.
-- Flat paint with one hard shadow, thick ink that wobbles from drawing to drawing, figures that lie visibly on top of the painted room and throw a small shadow on it.
-- Worn film and an old picture tube: dust, a picture that is never quite still, rounded corners, faint lines.
-- Cheap on purpose: few drawings a second, moves that come back, a room that goes past again and again.
-- Nothing glossy, smooth or realistic. No correct armor, no correct castle.
-
-## How it can be drawn
-
-The model was drawn by hand, by a studio full of animators. We cannot draw 41 minutes that way. What we can do:
-
-- Figures built from soft shapes with an ink line round them, bent, squashed and stretched by the program, 12 or 24 drawings a second as in a cartoon. The creature is the easiest of all, since it is one lump.
-- Painted rooms in several layers that slide over each other, with light and smoke. A few dozen rooms, used from several sides.
-- A stock of moves made once and well: run, leap, duck, swing, fall, hang, be startled.
-
-It will look like a good cartoon made of moving parts and not like full drawing by hand. **How near we come is the great risk of this film**, so it is tested first, before anything else is built.
+**Drawn so far:** `Beastie-village.png` and `Beastie-hall.png` in the project root, by `build/bb/pix.py`, `village.py` and `hall.py`.
 
 ## Which mix
 
@@ -96,17 +73,15 @@ It will look like a good cartoon made of moving parts and not like full drawing 
 
 ## Order of work
 
-0. **The first two pictures** are drawn (2026-12-25, `Beastie-test.png` in the project root): a hero in a red training suit with a bucket for a helmet, leaping over a hole that is all teeth, the gleam that shows the way, and the creature on its barrel with the message box. They are drawn by a program, `build/bb/toon.py`. The creature is a sagging lump with three bumps, because a pointed drop came too near a well known one.
-1. **The test:** one room, one hero and the creature, in a few still pictures and then about 10 seconds of movement: a gleam, a leap, a trap that shuts on the snare. Ian says whether it is near enough.
-2. If it is not, choose another way before going on. The console game in pixel art stays possible.
-3. The other two heroes and the stock of moves.
-4. A sample of about a minute, with a verse, a fall and a change of scene.
-5. The words checked against the voice in all twelve songs that have them. The start of each line goes by the first sound of the voice, as the Orb ride taught us.
-6. All fourteen scenes, each looked at in pictures; then the whole film, first small, then in 4K.
+1. Two still pictures. Ian says whether this is the look. *Drawn, waiting for Ian.*
+2. The village in motion for about 20 seconds with the music: the three walk in on the beat, the creature speaks a verse.
+3. A sample of about a minute, with a change of place and a battle.
+4. The words checked against the voice in all twelve songs that have them. The start of each line goes by the first sound of the voice, as the Orb ride taught us.
+5. All fourteen places, each looked at in pictures; then the whole film, first small, then in 4K.
 
-It becomes a canvas of its own. Until the second Orb film is done nothing is changed in `canvases/`; the first drawings can be made elsewhere. No flashing over more than a quarter of the picture, and that holds for the gleam too. The lyrics stay out of Git. YouTube may claim or block the film because of the music.
+It becomes a canvas of its own. Nothing is changed in `canvases/` until the second Orb film is done. The lyrics stay out of Git. YouTube may claim or block the film because of the music.
 
 ## Open
 
 - Whether the film comes before the ride is brought into the player and before the jet (`docs/vision.md`, `docs/clouds.md`). Ian called it the next one, so *proposed:* yes.
-- Its title, and the names of the heroes and the creature.
+- Its title.
