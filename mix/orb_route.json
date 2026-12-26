@@ -28,7 +28,7 @@
   {"at": 2498.6, "to": 2526, "body": "Mercury", "turn": -1},
   {"at": 2939.1, "sun": true, "fall": 2745, "out": {}}
  ],
- "show": {"frame": "plain", "names": true, "speed": true, "fade": [10, 20]},
+ "show": {"frame": "plain", "running": true, "names": true, "speed": true, "fade": [10, 20]},
  "sections": [
   [0, 0.1, "Neptune"],
   [151.5, 0.5, "Neptune"],

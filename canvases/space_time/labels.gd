@@ -6,11 +6,16 @@ extends "res://voyager/hud.gd"
 ## The name of the world we come to, how far it is and how wide; how fast we truly go; words that are spoken in the music.
 ## With "frame": "line" a thin frame stands round the picture, as the edge of a screen before us, and names and numbers stand in its
 ## lower line: the worlds pass above, and there the ground is dark. With "frame": "plain" the frame is the same and the name stays beside its world.
+## With "running": true what is struck and played runs through the strip outside the frame. It starts at the top in the middle the moment
+## it sounds, goes out to both corners and down the sides, and dims on its way: drums as marks on the frame, notes as dashes outside them.
 ## Fades from black and to black in so many seconds. All of it depends on the moment alone.
 ## The words belong to their writers and are never kept in the repository.
 
 const EDGE := 44.0                # How far in the frame stands.
 const HIGH := 25.0                # The letters in its line.
+const RUN := 210.0                # So far a mark goes along the strip in a second.
+const CORNER := 34.0              # The way round a corner of the frame.
+const FIRE := Color(1.0, 0.56, 0.20)
 const LEAST := 1.3               # Seconds a line of words stays at least, if the next one leaves it the time.
 
 var about := {}
@@ -50,6 +55,8 @@ func _draw() -> void:
 	on = 1.0
 	if about.get("frame", "") != "":
 		frame(about.frame == "line")
+		if about.get("running", false):
+			running()
 	if about.get("names", false) and about.get("frame", "") != "line":
 		world_name()
 	if about.get("speed", false) and about.get("frame", "") == "":
@@ -120,6 +127,46 @@ func frame(with_name: bool) -> void:
 		bar(Vector2(wide - EDGE - IN, low), Vector2(wide - EDGE, low))
 		right = x
 	bar(Vector2(left, low), Vector2(right, low))
+
+
+## A place in the strip on the right side: so far along the frame from the middle of its upper line, so far outside it.
+func along(way: float, out: float) -> Vector2:
+	var corner := Vector2(middle * 2 - EDGE, EDGE)
+	var top := corner.x - middle
+	if way < top:
+		return Vector2(middle + way, EDGE - out)
+	if way < top + CORNER:
+		var a := (way - top) / CORNER * PI / 2
+		return corner + Vector2(sin(a), -cos(a)) * out
+	return corner + Vector2(out, way - top - CORNER)
+
+
+func both_sides(from: Vector2, to: Vector2, c: Color, thick: float) -> void:
+	draw_line(from * s, to * s, c, thick * s, true)
+	draw_line(Vector2(middle * 2 - from.x, from.y) * s, Vector2(middle * 2 - to.x, to.y) * s, c, thick * s, true)
+
+
+## What has sounded in the last seconds, on its way round the frame. Where nothing sounds, nothing starts.
+func running() -> void:
+	var end := middle - EDGE + CORNER + 1080.0 - EDGE * 2
+	var long := end / RUN
+	for list: Array in [ride.map.notes, ride.map.drums]:
+		var n := SongMap.first(list, t + 0.0001) - 1
+		while n >= 0 and t - list[n].time < long:
+			var it: Dictionary = list[n]
+			n -= 1
+			if it.time > ride.silent.x and it.time < ride.silent.y:
+				continue
+			var age: float = t - it.time
+			var way := age * RUN
+			var a := (0.34 + 0.6 * exp(-age / 0.3)) * smoothstep(0.0, 0.03, age) * (1.0 - smoothstep(end * 0.55, end, way))
+			if list == ride.map.drums:
+				var out := 17.0 if it.kind == "kick" else 11.0 if it.kind == "snare" else 5.0
+				both_sides(along(way, 3), along(way, 3 + out), faded(BRIGHT, a * clampf(0.45 + it.strength * 0.7, 0.0, 1.0)), 3.0 if it.kind == "kick" else 2.0)
+			else:
+				var bass: bool = it.tone < ride.BASS
+				var out := remap(it.tone, 24, 55, 23, 29) if bass else remap(it.tone, 63, 88, 32, 39)
+				both_sides(along(maxf(way - 16.0, 0.0), out), along(way, out), faded(FIRE if bass else BRIGHT, a), 2.4)
 
 
 ## The world that is written about at a moment, and how strongly: from when we come to it until we leave it, one at a time.
