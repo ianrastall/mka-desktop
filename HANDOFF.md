@@ -16,6 +16,10 @@ Version 0.6.0 is the first working player of the second version: it opens an MKA
 
 ## Canvases
 
+**The second version of the ride** is built as `docs/orb-ride-2.md` plans it; `Orb-ride-2-sample.mp4` in this folder shows 94 seconds of it (18:24 to 19:22 and 38:16 to 38:52). The whole of it is filmed only once Ian has seen the sample. The song folder is made with `mix/make_orb_ride.py build/orb/whole build/orb/mix/stems build/orb/second WORDS_FOLDER` and `canvases/tools/add_sound.py build/orb/second`. Checked on 2026-12-25: all tests pass, over the whole mix in three parts; the music painted on the ground is the same, byte for byte, as in the first version. Laying out the whole ride takes 11.3 s, 7.6 s before. The words of the whole mix come from Ian's subtitles and are still being timed.
+
+**The first version in 4K**, `Orb-ride-whole.mp4` (18.5 GB, 6 h 22 min to film), checked from start to end on 2026-12-25: 187,860 frames of 187,860, sound off by 0.0 ms at five places, no lone jumps. Up to 36% of the picture changes within 1/15 s, at 19:06, where the picture turns; it does not flash.
+
 After seeing `Orb-rough.mp4` on 2026-12-25 Ian found it a step back: we and the planet both stand still, and the contours, the gravity driving and the science of the ride were gone. So the ride through the wells is back, with the music of the Orb Mix painted on its ground. Ian found the 95 second sample (`Orb-ride.mp4`) "pretty solid" the same day and asked for the whole mix. The fire had to follow the bass "in a predictable way": now it does so by one rule from beginning to end. `canvases/README.md`, "The music on our way", says how it works, `mix/orb_route.json` when we are where. `Orb-ride-small.mp4` is all of it, small. `Orb-ride-whole.mp4` is the same in 4K; its filming began on 2026-12-25 and goes on where it was if it is stopped and the last line is run again. Git ignores the films. They are made with:
 
 ```powershell
