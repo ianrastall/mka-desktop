@@ -1,5 +1,18 @@
 # Enter Sandman
 
+## Second cut: the faces
+
+On 2026-12-26 Ian saw the first cut, said it needed work, and asked instead for moments of insanity, looking full-face at the screen. `Enter-Sandman-2.mp4` is that: only faces, turned to the viewer as far as the film has them, in 206 clips with the cuts on the beat.
+
+- The first four faces stand alone, with black between them. The girl who opens the video also closes it, and fades out with the song.
+- The prayer goes back and forth between the old man and his daughter. The last chorus ends on four faces seen before, now cut in close on the eyes. Then the masks, and the old man among them.
+- Small faces are enlarged up to twice, by cutting into the picture (`:1.8,.27,.5` in the plan is 1.8 times, round that point of the picture). Nothing else is done to the pictures.
+- Repeated on purpose: the four close-ups before the masks, and the girl at the end.
+
+The plan is `mix/sandman/faces.txt`, written like `plan.txt`; `2K` is two beats of black. It is made with `edl2.py`, `render2.py`, `view.sh`, `sheets.py`, `chk.py`, `final2.sh` and `verify2.py`. `faces.py` lays out every shot with a face, half a second at a time.
+
+## First cut: the whole film
+
 A video for one song, asked for by Ian on 2026-12-26, in place of a whole Metallica mix. Every picture is from *A Page of Madness* (Kinugasa, 1926). Nothing is generated, nothing is written on the screen, and no picture is altered: there are only cuts, one fade in at the start, and the film's own fade to black at the end.
 
 - Film: `D:\video\1926-a-page-of-madness.mkv`. Song: `D:\video\enter-sandman-13.wav`, 4:54, about 140 beats a minute. Both are Ian's and are only read.

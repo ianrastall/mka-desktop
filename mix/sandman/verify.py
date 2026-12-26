@@ -9,9 +9,9 @@ r=subprocess.run(['ffmpeg','-v','error','-threads','6','-i',O,'-vf','crop=1440:1
 g=np.frombuffer(r,np.uint8).reshape(-1,45,60).astype(int);s=np.load('small.npy')[:,::4,::4].astype(int)[:, :45,:60];print('pictures decoded',len(g))
 d=np.abs(np.diff(g,axis=0)).mean((1,2));E=json.load(open('edl.json'))
 T=np.load('beats.npy');off=[];weak=0
-for a,n,f in E[1:]:
+for a,n,f,*_ in E[1:]:
     w=range(max(1,a-3),a+4);k=max(w,key=lambda i:d[i-1])
     if d[k-1]<5: weak+=1;continue
     off.append((k-a))
 print('cuts seen',len(off),'soft',weak,'not on the planned picture',sum(o!=0 for o in off))
-print('furthest cut from its beat, ms',round(max(min(abs(T-a/R)) for a,n,f in E[1:])*1000,1))
+print('furthest cut from its beat, ms',round(max(min(abs(T-a/R)) for a,n,f,*_ in E[1:])*1000,1))

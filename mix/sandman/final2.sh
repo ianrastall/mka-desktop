@@ -1,0 +1,2 @@
+O=/d/titania/mka-desktop/Enter-Sandman-2.mp4
+ffmpeg -v error -y -r 24000/1001 -f concat -safe 0 -i list.txt -i "D:/video/enter-sandman-13.wav" -filter_complex "[0:v]setpts=N*1001/24000/TB,fade=t=out:st=288.7:d=4.8[v]" -map "[v]" -map 1:a -r 24000/1001 -c:v libx264 -threads 12 -preset medium -tune film -crf 16 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 320k -ar 48000 -movflags +faststart "$O.part.mp4" && mv "$O.part.mp4" "$O"

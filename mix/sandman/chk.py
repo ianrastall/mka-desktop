@@ -17,5 +17,5 @@ def worst(x):
     return [(int(((w>=i)&(w<i+R)).sum()),round(i/R,1)) for i in w if ((w>=i)&(w<i+R)).sum()>6]
 print('whole',worst(m)[:12])
 for n,q in enumerate([s[:,:22,:30],s[:,:22,30:],s[:,22:,:30],s[:,22:,30:]]): print('quarter',n,worst(q.mean((1,2)))[:12])
-print('dark clips',[ (round(a/R,1),round(float(m[a:a+n].mean()),1)) for a,n,f in E if m[a:a+n].mean()<14])
+print('dark clips',[ (round(a/R,1),round(float(m[a:a+n].mean()),1)) for a,n,f,*_ in E if m[a:a+n].mean()<14])
 print('last',[(t,round(float(m[int(t*R)]),1)) for t in range(286,294)])
