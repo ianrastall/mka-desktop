@@ -4,6 +4,7 @@ render_mode unshaded, cull_front, blend_add, depth_draw_never, shadows_disabled,
 uniform vec4 air;
 uniform vec3 to_sun;
 uniform float level = 1.0;
+uniform vec4 egg = vec4(1.0, 0.0, 0.0, 0.0);      // Which way it would be drawn out, and how much to take away.
 varying vec3 there;
 varying vec3 eye;
 varying vec3 sun_here;
@@ -12,6 +13,9 @@ void vertex() {
 	mat4 back = inverse(MODEL_MATRIX);
 	eye = (back * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	sun_here = normalize((back * vec4(to_sun, 0.0)).xyz);
+	// Near the edge a wide view draws a ball out like an egg. It is pressed together that way by as much, so that it looks round.
+	vec3 off_ = mat3(MODEL_MATRIX) * VERTEX;
+	VERTEX -= inverse(mat3(MODEL_MATRIX)) * egg.xyz * (egg.w * dot(egg.xyz, off_));
 }
 void fragment() {
 	vec3 d = normalize(there - eye), low = eye - d * dot(eye, d);       // Where the line of sight is nearest to the ground.

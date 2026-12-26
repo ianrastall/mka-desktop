@@ -44,6 +44,8 @@ var beats_picture: ImageTexture
 var beats_now: Image                    # What is in it at the moment shown.
 var colors: Array[Color] = []           # Of each section
 var music: MeshInstance3D               # The music painted on our way: music_way.gd. Only where a song brings it.
+var labels: Control                      # What is written over the picture: labels.gd. Only where a song asks for it.
+var sun_way := Vector3.FORWARD          # Where the Sun stands at the moment shown.
 var now := {}                           # Where we truly are at the moment shown: see journey.gd.
 
 
@@ -369,7 +371,10 @@ func show_at(t: float) -> void:
 	if music:
 		music.show_at(t, us, shown, wells, wells_near(x, z, i).size())
 	var to_sun := show_sun(t, x, z, eye, slope, shown)
+	sun_way = to_sun
 	show_worlds(t, x, z, slope, to_sun, shown)
+	if labels:
+		labels.show_at(t, 1.0)
 	spent = (Time.get_ticks_usec() - began) / 1000.0
 
 
@@ -394,7 +399,7 @@ func wells_near(x: float, z: float, i: int) -> PackedVector4Array:
 	for w: Dictionary in ours + flight.legs.filter(func(o): return o not in ours):
 		var far := sqrt((w.x - x) * (w.x - x) + (w.z - z) * (w.z - z))
 		if far < w.radius * Land.PULL + VIEW and out.size() < WELLS:
-			out.append(Vector4(w.x - zero_x, w.z - zero_z, w.depth, w.radius))
+			out.append(Vector4(w.x - zero_x, w.z - zero_z, w.depth, w.radius if w.body else -w.radius))
 	return out
 
 
@@ -482,6 +487,7 @@ func show_sun(t: float, x: float, z: float, eye: Vector3, slope: float, shown: f
 	sky_look.set_shader_parameter("to_equator", Basis(Vector3.RIGHT, deg_to_rad(23.4392911)) * plane_of_orbit * heaven.inverse())
 	sky_look.set_shader_parameter("sun", to)
 	sky_look.set_shader_parameter("sun_size", size)
+	sky_look.set_shader_parameter("egg", egg(to))
 	sky_look.set_shader_parameter("sun_level", shown)
 	sky_look.set_shader_parameter("level", shown)
 	sky_look.set_shader_parameter("time", t)
@@ -490,6 +496,17 @@ func show_sun(t: float, x: float, z: float, eye: Vector3, slope: float, shown: f
 	stars_look.set_shader_parameter("sun_size", size)
 	stars_look.set_shader_parameter("level", shown)
 	return to
+
+
+## How much a ball in that direction is drawn out by the wide view, and which way: across the line to it, away from the middle.
+func egg(to: Vector3) -> Vector4:
+	var ahead := -camera.basis.z
+	var c := ahead.dot(to)
+	var out := (to * c - ahead)
+	if c < 0.05 or out.length() < 1e-4:
+		return Vector4(1, 0, 0, 0)
+	out = out.normalized()
+	return Vector4(out.x, out.y, out.z, 1.0 - maxf(c, 0.5))
 
 
 static func facing(z: Vector3) -> Basis:
@@ -528,11 +545,14 @@ func show_worlds(t: float, x: float, z: float, slope: float, to_sun: Vector3, sh
 			continue
 		w.node.visible = true
 		w.node.transform = Transform3D(axis_of(it) * Basis.from_scale(it.shape * size), w.at)
+		var drawn := egg((w.at - camera.position).normalized())
 		for m: ShaderMaterial in [w.look, w.air, w.ring]:
 			if m:
 				m.set_shader_parameter("to_sun", to_sun)
 				m.set_shader_parameter("turned", turned(it, t))
 				m.set_shader_parameter("level", level)
+				if it.name != "Saturn":        # We fly over its rings, which must lie where they are.
+					m.set_shader_parameter("egg", drawn)
 		if w.ring and it.name == "Saturn":
 			var leg: Dictionary = flight.legs[it.leg]
 			w.ring.set_shader_parameter("size", size)

@@ -3,6 +3,7 @@ uniform float level = 1.0;
 uniform vec3 sun = vec3(0.0, 0.1, 1.0);
 uniform float sun_size = 0.01;      // Its radius in the sky, in radians.
 uniform float sun_level = 1.0;
+uniform vec4 egg = vec4(1.0, 0.0, 0.0, 0.0);      // Which way it would be drawn out, and how much to take away.
 uniform float time = 0.0;
 uniform sampler2D milky_way : source_color, filter_linear, repeat_enable;
 uniform mat3 to_equator;           // From the directions here to those of the map.
@@ -19,7 +20,9 @@ void sky() {
 	c *= 0.25 + 0.75 * level;
 	// The Sun, with its spots and lines, and the streamers round it.
 	vec3 s = normalize(sun), across = normalize(cross(vec3(0.0, 1.0, 0.0), s)), above = cross(s, across);
-	vec2 q = vec2(dot(d, across), dot(d, above)) / sin(sun_size);
+	vec2 q = vec2(dot(d, across), dot(d, above));
+	vec2 drawn = vec2(dot(egg.xyz, across), dot(egg.xyz, above));      // Round at the edge of the picture too.
+	q = (q + drawn * dot(q, drawn) * (1.0 / (1.0 - egg.w) - 1.0)) / sin(sun_size);
 	float r = length(q);
 	if (dot(d, s) > 0.0) {
 		float px = 0.0012 / sun_size, disc = smoothstep(1.0 + px, 1.0 - px, r);

@@ -6,6 +6,7 @@ uniform vec3 color : source_color = vec3(1.0);
 uniform vec3 to_sun = vec3(0.0, 0.0, 1.0);
 uniform float turned = 0.0;
 uniform float level = 1.0;
+uniform vec4 egg = vec4(1.0, 0.0, 0.0, 0.0);      // Which way it would be drawn out, and how much to take away.
 varying vec3 at;             // In radii of the planet.
 varying vec3 sunwards;
 varying float haze;
@@ -22,6 +23,9 @@ void vertex() {
 	float d = distance(w, CAMERA_POSITION_WORLD);
 	haze = smoothstep(4.0, 60.0, d);
 	over = abs((inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).y);
+	// Near the edge a wide view draws a ball out like an egg. It is pressed together that way by as much, so that it looks round.
+	vec3 off_ = mat3(MODEL_MATRIX) * VERTEX;
+	VERTEX -= inverse(mat3(MODEL_MATRIX)) * egg.xyz * (egg.w * dot(egg.xyz, off_));
 }
 void fragment() {
 	float r = length(at), a = atan(at.x, at.z) - turned, on = 0.0;

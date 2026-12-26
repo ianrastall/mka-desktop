@@ -23,9 +23,10 @@ func run() -> void:
 	await process_frame
 	beats()
 	places()
+	depths()
 	for folder in OS.get_cmdline_user_args():
 		ride(folder)
-	check(finished == 2 + OS.get_cmdline_user_args().size(), "%d parts reached their end" % finished)
+	check(finished == 3 + OS.get_cmdline_user_args().size(), "%d parts reached their end" % finished)
 	print("All passed" if failed == 0 else "%d failed" % failed)
 	quit(mini(failed, 1))
 
@@ -92,6 +93,23 @@ func places() -> void:
 	finished += 1
 
 
+## The deeper a well, the harder its world is to get away from: the speed that takes, from mass and radius.
+func depths() -> void:
+	var Solar := Canvas.Solar
+	var escape := {"Sun": 617.5}
+	for b: Array in Solar.BODIES:
+		escape[b[0]] = float(b[3])
+	for home: String in Solar.MOONS:
+		for m: Array in Solar.MOONS[home]:
+			escape[m[0]] = sqrt(2 * m[4] / m[3])
+	var names := Solar.Land.DEEP.keys()
+	for k in names.size() - 1:
+		var a: String = names[k]
+		var b: String = names[k + 1]
+		check(Solar.Land.DEEP[a] > Solar.Land.DEEP[b] and escape[a] > escape[b], "%s (%.2f km/s) is deeper than %s (%.2f km/s)" % [a, escape[a], b, escape[b]])
+	finished += 1
+
+
 ## That we are where we say: the whole true way lies between two worlds, and we never jump.
 func travel(folder: String, canvas: Node3D, length: float) -> void:
 	var journey: RefCounted = canvas.solar.journey
@@ -117,6 +135,20 @@ func ride(folder: String) -> void:
 	root.add_child(canvas)
 	canvas.prepare(map)
 	travel(folder, canvas, map.length)
+	# The wells of the worlds are as deep as they should be.
+	for w: Dictionary in canvas.flight.legs:
+		if map.route and canvas.Land.DEEP.has(w.body):
+			check(absf(w.depth / canvas.Land.DEEP[w.body] - 1) < 0.02, "%s: the well of %s is %.0f deep" % [folder, w.body, w.depth])
+	# What is written over the picture names one world at a time, the one we are at, and is gone when we leave it.
+	var labels: Control = load("res://space_time/labels.gd").new()
+	labels.ride = canvas
+	for s: Dictionary in canvas.solar.journey.stops:
+		if s.name and s.to < map.length:
+			var there: Dictionary = labels.named((s.from + s.to) / 2)
+			check(there.stop.name == s.name and there.strong > 0.99, "%s: %s has its name" % [folder, s.name])
+			var gone: Dictionary = labels.named(s.to + 0.01)
+			check(gone.is_empty() or gone.stop.name != s.name, "%s: the name of %s is gone" % [folder, s.name])
+	labels.free()
 	# Nothing stands in our way.
 	var stops: Array = canvas.solar.journey.stops
 	for n in stops.size() - 1:
@@ -124,8 +156,8 @@ func ride(folder: String) -> void:
 			if name not in [stops[n].name, stops[n + 1].name]:
 				var by: float = canvas.Solar.passes(stops[n].place, stops[n + 1].place, Journey.planet(name)) / canvas.Solar.km_of(name)
 				check(by > 1.5, "%s: from %s to %s we come within %.1f radii of %s" % [folder, stops[n].name, stops[n + 1].name, by, name])
-	# We pass every world at the same height, so that they look as large against each other as they are. The two largest, and Saturn for
-	# its rings, may be further off.
+	# We pass every world at the same height, so that they look as large against each other as they are, and the smallest moons at a
+	# quarter of it. The two largest, and Saturn for its rings, may be further off.
 	for s: Dictionary in canvas.solar.journey.stops:
 		if s.size > 0 and s.name != "Sun" and s.from < map.length:
 			var least := INF
@@ -133,8 +165,9 @@ func ride(folder: String) -> void:
 			while when < s.to:
 				least = minf(least, canvas.solar.journey.close_by(s, when) - s.km)
 				when += 0.1
-			var most := 90000.0 if s.name in ["Jupiter", "Saturn"] else 45000.0
-			check(least > 12000 and least < most, "%s: we pass %s at %.0f km" % [folder, s.name, least])
+			var small: bool = s.km < canvas.Solar.SMALL
+			var most := 90000.0 if s.name in ["Jupiter", "Saturn"] else 12000.0 if small else 45000.0
+			check(least > (3000 if small else 12000) and least < most, "%s: we pass %s at %.0f km" % [folder, s.name, least])
 	var fastest := 0.0
 	var t := 0.0
 	while t < map.length:

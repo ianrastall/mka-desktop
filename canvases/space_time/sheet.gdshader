@@ -29,7 +29,7 @@ void vertex() {
 		vec3 w = well(at - wells[i].xy, wells[i].w) * wells[i].z;
 		y -= w.x;
 		deep += w.x;
-		pit = max(pit, w.x / max(wells[i].z, 1.0));
+		if (wells[i].w > 0.0) pit = max(pit, w.x / max(wells[i].z, 1.0));
 		steep -= w.yz;
 	}
 	VERTEX.y = y;
@@ -56,7 +56,7 @@ void fragment() {
 	// Lines of the same depth, as on a map. They stand still, so they come towards us.
 	float step_ = 520.0, px = max(fwidth(deep) / step_, 1e-4), off = abs(fract(deep / step_ - 0.5) - 0.5), wide = max(0.035, px * 1.2);
 	float contour = smoothstep(wide * 0.5 + px * 0.7, wide * 0.5 - px * 0.2, off) * min(1.0, 0.035 / wide + 0.12) * smoothstep(1.4, 0.5, px);
-	c += mine * 0.10 * smoothstep(0.03, 0.12, pit) * contour * away * level;
+	c += mine * 0.20 * smoothstep(0.03, 0.12, pit) * contour * away * level;
 	float ring = distance(at, ripple.xy) - ripple.z * 7500.0;      // Where we landed, a wave runs out.
 	c += mine * grid * 3.0 * exp(-ring * ring / 250000.0) * ripple.w * exp(-ripple.z * 1.6) * smoothstep(300.0, 2700.0, far);
 	// The beats, in the lines near our way: the kick in the great ones before us, the snare and the rest in the fine ones, further out.

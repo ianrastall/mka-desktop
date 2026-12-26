@@ -1,9 +1,10 @@
 """Lays out the whole Orb Mix for the gravity ride: a map for the flight, and the music as it is painted on our way.
 
-    uv run --with numpy --with scipy python mix/make_orb_ride.py WHOLE_FOLDER STEMS_FOLDER SONG_FOLDER
+    uv run --with numpy --with scipy python mix/make_orb_ride.py WHOLE_FOLDER STEMS_FOLDER SONG_FOLDER [WORDS_FOLDER]
 
 WHOLE_FOLDER is what mix/make_orb.py wrote, STEMS_FOLDER what it read. Then run canvases/tools/add_sound.py SONG_FOLDER.
-SONG_FOLDER holds the recording: keep it out of Git.
+SONG_FOLDER holds the recording: keep it out of Git. So do the words that are spoken in the mix: each .json file in WORDS_FOLDER whose
+name ends in -lines is a list of them, with text, from_ and to. They and what else is written over the picture go into show.json.
 
 The fire is the bass and nothing else, by one rule from the first second to the last: each half tone is the same step to the side,
 low to the left and high to the right. A held note runs straight, a slide bends, a new note is a step. Without a bass there is no fire.
@@ -108,7 +109,7 @@ def paint(lanes, bright, times):
     return out / np.percentile(out.max(1)[out.max(1) > 0], 90)
 
 
-def main(whole, stems, out):
+def main(whole, stems, out, words=None):
     whole, out = Path(whole), Path(out)
     out.mkdir(parents=True, exist_ok=True)
     t, old = clock()
@@ -180,6 +181,8 @@ def main(whole, stems, out):
             looks[n] += np.asarray(share).reshape(-1, 1) * np.array(ROUTE["colors"][name][n])
     json.dump({"fine": FINE, "lanes": LANES, "per_beat": PER_BEAT, "rate": 30, "beats": [round(float(beat_at(k / 30)), 5) for k in range(int((LENGTH + 8) * 30))], "glow": FIRE,
                "looks_rate": 2, "line": looks["line"].round(3).tolist(), "lights": [looks[n].round(3).tolist() for n in KINDS]}, open(out / "way.json", "w", encoding="utf-8"))
+    lines = [q for f in sorted(Path(words).glob("*-lines.json")) for q in json.loads(f.read_text(encoding="utf-8"))] if words else []
+    json.dump({**ROUTE["show"], "words": [{"text": q["text"], "from": q["from_"], "to": q["to"]} for q in sorted(lines, key=lambda q: q["from_"])]}, open(out / "show.json", "w", encoding="utf-8"))
     if not (out / "song.wav").exists():
         os.link(whole / "song.wav", out / "song.wav")
     used = np.interp([3, 50, 97], np.linspace(0, 100, (bright > 0).sum()), np.sort(lanes[bright > 0]))

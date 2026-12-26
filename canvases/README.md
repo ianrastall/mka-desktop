@@ -80,15 +80,15 @@ The planets stand where they truly stood on 24 December 2026, and between two of
 | Distances | From planet to planet, from planet to moon, and from the Sun, in kilometers, all along the way | |
 | Speed | How fast those kilometers go by. Close to a world it is thousands of kilometers a second, between the inner planets up to some ten times the speed of light, between the outer ones up to about a hundred, and at the edge up to about 1,460. | We gain speed for 14 seconds after a world and lose it before the next. Nothing real goes faster than light, and the view shows none of what that would do. |
 | Way | | We go straight from one to the next, while the picture swings from well to well with the music |
-| Size | As large as it looks from that distance. We pass every world at the same height, about 20,000 km, so Jupiter fills more than half the view and the Moon is a small ball. | Saturn we pass at the height that its rings ask for |
+| Size | As large as it looks from that distance. We pass every world at the same height, about 20,000 km, so Jupiter fills more than half the view and the Moon is a small ball. Moons under 700 km in radius would be points from there: those we pass at about 5,000 km. | Saturn we pass at the height that its rings ask for |
 | Shape of a well | A round floor inside, 1/r outside, as the potential of a ball has | Led to nothing at 4.5 radii, so that the wells do not add up to one great hollow |
 | The Sun's well | It lies under everything and grows steeper on the way in | The true one would hide every planet, so its slope is chosen: 3 units down for every 100 in, and more towards the end |
-| Depth of a well | | Every well is as deep as it is wide, so that its wall throws us. How wide it is follows from the music. |
+| Depth of a well | Where a route says which world we are at, the wells of the worlds are in their true order: the harder a world is to get away from, the deeper (`DEEP` in `land.gd`) | How much deeper is not true: the Sun's would be 4,000 times as deep as that of Mimas. The wells with nothing in them are as deep as they are wide, which follows from the music. They have no lines of depth. |
 | Where bodies stand | Their distances | Each stands in a well we pass; the wells between, which carry the ride, hold nothing. Which way a planet stands from us in the picture is not its true direction, and where a moon is on its orbit is left open. |
 | Orbits | Shape, tilt and place of the planets on that day, from JPL's approximate elements | Everything stands still |
-| Moons | Those over 700 km in radius that there is time for, each where it stood on that day. They come in the order in which their planet is never in our way. | Each stands in a well of its own |
+| Moons | All 18 that are large enough to be round, but for Pluto's, each where it stood on that day. They come in the order of the route if their planet is not in our way there, or else in the order that keeps it furthest from us. | Each stands in a well of its own |
 | Turning | Periods against each other, and the poles where the IAU gives them, among the stars. Venus and Uranus turn backwards. A moon keeps one face to its planet. | An Earth day is 70 s, while nothing moves along its orbit. Saturn, whose rings we fly over, leans as the flight needs it. |
-| Light | It comes from where the Sun is, so every world has its true phase and season for where the picture puts us | The night side is lifted to about a tenth, as in a long exposure |
+| Light | It comes from where the Sun is, so every world has its true phase and season for where the picture puts us | The night side is lifted, to about a tenth and on worlds of cloud to half of that, as in a long exposure. Near the edge of the picture, where a wide view draws a ball out like an egg, worlds are drawn round. |
 | Colors | The Sun is white. Neptune is nearly as pale as Uranus, Venus a yellowish white, Titan a dull orange. | A screen cannot show how much brighter the Sun is |
 | Rings | Their distances and widths, and the gaps in Saturn's; those of the others are thin and dark | A line too fine for the screen is drawn one dot wide |
 | Stars, Milky Way | Place, order of brightness and color of the 9,096 stars the naked eye sees. Behind the Sun stand the stars that are there, seen from where we are. | A little brighter. The Sun hangs 17 degrees over the sheet, and the sky leans with it. |
@@ -134,6 +134,8 @@ A map may hold `route`, for a journey through a whole mix; `flight.gd` describes
 A map without `sound` gets rows made from its drums and notes.
 
 ## The music on our way
+
+A song folder with a `show.json` has names, numbers and words written over the picture: `space_time/labels.gd` says what may be in it. The name of the world we come to, how far off its ground is and how wide it is, one world at a time; how fast we truly go, and how many times the speed of light that is; words that are spoken in the music; and a fade from black and to black. Words belong to their writers: keep them out of Git.
 
 A song folder with a `way.json` (`mix/make_orb_ride.py` writes one) has its music painted on the ground of the ride. `space_time/music_way.gd` lays a strip along the way we shall go, over the wells and over the rings of Saturn; `music_way.gdshader` draws it.
 

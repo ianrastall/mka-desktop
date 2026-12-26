@@ -69,6 +69,7 @@ func _init(song: SongMap) -> void:
 		w.in_ = 0.6
 		w.out_ = 0.6
 		w.radius = 2500.0
+		w.steep = 1.0              # How deep it is, against how deep one of its size would be.
 	needs.resize(legs.size() + 1)
 	for i in legs.size() + 1:
 		flights.append({from = -BEFORE - 1.0 if i == 0 else legs[i - 1].to, to = map.length + AFTER + 5 if i == legs.size() else legs[i].from, v = 900.0})
@@ -394,7 +395,7 @@ func run(w: Dictionary, landing: float, leaving: float) -> float:
 		var when: float = lerpf(w.from, w.to, k / 20.0)
 		paces.append(rim_speed(when))
 		pulls.append(2 * G * lerpf(0.40, 1.15, drama.at(when)))
-	var deep := func(rho: float) -> float: return R * Land.STEEP * (Land.well(rho * rho) if not w.rings else 0.55)
+	var deep := func(rho: float) -> float: return R * Land.STEEP * w.steep * (Land.well(rho * rho) if not w.rings else 0.55)
 	var start_ := sqrt(v0 * v0 + pulls[0] * deep.call(away[0]))
 	var end_ := sqrt(v1 * v1 + pulls[20] * deep.call(away[-1]))
 	w.natural = start_
@@ -402,9 +403,9 @@ func run(w: Dictionary, landing: float, leaving: float) -> float:
 		landing = start_
 	for k in many + 1:
 		var u := float(k) / many
-		var drop := R * Land.STEEP * Land.well(away[k] * away[k])
+		var drop: float = R * Land.STEEP * w.steep * Land.well(away[k] * away[k])
 		if w.rings:
-			drop = R * Land.STEEP * 0.55
+			drop = R * Land.STEEP * w.steep * 0.55
 		var part := int(minf(u * 20, 19.0))
 		var v := sqrt(pow(lerpf(paces[part], paces[part + 1], u * 20 - part), 2) + lerpf(pulls[part], pulls[part + 1], u * 20 - part) * drop)
 		# What we come with beyond that is spent on the way in; what we need beyond it is gained on the way out.
@@ -435,7 +436,7 @@ func place_wells(choose: bool) -> void:
 		var f := flights[i]
 		var long: float = f.to - f.from
 		if i == 0:
-			f.v = sqrt(pow(rim_speed(w.from), 2) + 2 * G * w.radius * Land.STEEP * Land.well(ENTERS * ENTERS))
+			f.v = sqrt(pow(rim_speed(w.from), 2) + 2 * G * w.radius * Land.STEEP * w.steep * Land.well(ENTERS * ENTERS))
 		f.heading = heading
 		w.pace = 0.0
 		x += sin(heading) * f.v * long / (1 + f.hang)
@@ -445,6 +446,8 @@ func place_wells(choose: bool) -> void:
 		curve(w)
 		for k in 3:
 			w.radius = clampf(w.radius * (w.to - w.from) / run(w, f.v, 0.0), 60.0, 12000.0)
+			if Land.DEEP.has(w.body):
+				w.steep = clampf(Land.DEEP[w.body] / SCALE / (w.radius * Land.STEEP), 0.2, 2.0)
 		fit(w, f.v)
 		settle(w, x, z, heading)
 		var last: float = w.first + w.sense * w.angles[-1]
@@ -542,13 +545,13 @@ func throw() -> void:
 			f.g = 2 * (y0 - y1) / (long * long)
 		if f.waits > 0.0:
 			f.down = 1.6 * (y0 - y1) / (long / (1 + f.hang))
-			b.in_ = lerpf(b.in_, asin(clampf(f.down / f.v / Land.slope(ENTERS), 0.12, 0.88)), 0.6)
+			b.in_ = lerpf(b.in_, asin(clampf(f.down / f.v / (Land.slope(ENTERS) * b.steep), 0.12, 0.88)), 0.6)
 			f.up = 0.0
 			continue
 		for k in 12:                   # Weaker, if the wall is not steep enough to throw us so.
 			f.up = (y1 - y0) / long + f.g * long / 2
 			f.down = f.g * long / 2 - (y1 - y0) / long
-			var most := maxf(f.up / f.v / Land.slope(LEAVES) if a else 0.0, f.down / f.v / Land.slope(ENTERS) if b else 0.0)
+			var most := maxf(f.up / f.v / (Land.slope(LEAVES) * a.steep) if a else 0.0, f.down / f.v / (Land.slope(ENTERS) * b.steep) if b else 0.0)
 			if most < 0.88 or f.g < needs[i]:
 				break
 			f.g *= 0.85
@@ -556,9 +559,9 @@ func throw() -> void:
 		f.up = (y1 - y0) / long + f.g * long / 2
 		f.down = f.g * long / 2 - (y1 - y0) / long
 		if a and not a.rings:
-			a.out_ = lerpf(a.out_, asin(clampf(f.up / f.v / Land.slope(LEAVES), 0.12, 0.88)), 0.6)
+			a.out_ = lerpf(a.out_, asin(clampf(f.up / f.v / (Land.slope(LEAVES) * a.steep), 0.12, 0.88)), 0.6)
 		if b and not b.rings:
-			b.in_ = lerpf(b.in_, asin(clampf(f.down / f.v / Land.slope(ENTERS), 0.12, 0.88)), 0.6)
+			b.in_ = lerpf(b.in_, asin(clampf(f.down / f.v / (Land.slope(ENTERS) * b.steep), 0.12, 0.88)), 0.6)
 
 
 ## How strongly we must be drawn down in each flight, and so how hard we are thrown up, to clear what lies under it.
@@ -586,7 +589,7 @@ func clear_ridges(kept: float) -> void:
 ## What follows from where the wells lie.
 func finish() -> void:
 	for w in legs:
-		w.depth = w.radius * Land.STEEP
+		w.depth = w.radius * Land.STEEP * w.steep
 		w.near = w.least * w.radius
 	for i in legs.size():          # The wells that reach so far that they are felt here.
 		var w := legs[i]
@@ -698,7 +701,7 @@ func fly() -> void:
 			pz[n] = w.z + cos(angle) * r * w.radius
 			py[n] = stand(w, angle, r, i)
 			speeds[n] = lerpf(w.quick[k], w.quick[k + 1], part)
-			var tilt := Land.slope(r) * 0.8
+			var tilt: float = Land.slope(r) * w.steep * 0.8
 			above[n] = Vector3(-sin(angle) * tilt, 1, -cos(angle) * tilt).normalized()
 			if w.rings:
 				above[n] = Vector3(cos(w.highest - PI / 2) * 0.0 + sin(w.highest) * w.lean, 1, cos(w.highest) * w.lean).normalized()

@@ -17,6 +17,7 @@ uniform vec4 air = vec4(0.0);
 uniform vec3 to_sun = vec3(0.0, 0.0, 1.0);
 uniform float turned = 0.0;      // How far it has turned, in radians.
 uniform float level = 1.0;
+uniform vec4 egg = vec4(1.0, 0.0, 0.0, 0.0);      // Which way it would be drawn out, and how much to take away.
 varying vec3 n;
 varying vec3 sun_here;           // Towards the Sun, in the world's own directions.
 varying vec3 eye;
@@ -30,6 +31,9 @@ void vertex() {
 	sun_here = normalize((back * vec4(to_sun, 0.0)).xyz);
 	below = normalize((back * vec4(0.0, -1.0, 0.0, 0.0)).xyz);
 	eye = (back * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+	// Near the edge a wide view draws a ball out like an egg. It is pressed together that way by as much, so that it looks round.
+	vec3 off_ = mat3(MODEL_MATRIX) * VERTEX;
+	VERTEX -= inverse(mat3(MODEL_MATRIX)) * egg.xyz * (egg.w * dot(egg.xyz, off_));
 }
 float bright(vec2 uv, vec2 dx, vec2 dy) { return dot(textureGrad(surface, uv, dx, dy).rgb, vec3(0.35, 0.5, 0.15)); }
 void fragment() {
@@ -92,7 +96,7 @@ void fragment() {
 		sunlit *= 1.0 - 0.85 * textureLod(rings, vec2((length(q) - 1.178) / 1.152, 0.5), 1.0).a;
 	}
 	// The Sun lights it from where the Sun is. The night side is lifted, as in a long exposure, so that it is no black disc.
-	vec3 light = ground * ((earth ? vec3(0.035, 0.038, 0.046) : vec3(0.115, 0.118, 0.127)) + vec3(1.55, 1.50, 1.42) * sunlit) + lamps;
+	vec3 light = ground * ((earth ? vec3(0.035, 0.038, 0.046) : rough == 0.0 ? vec3(0.055) : vec3(0.115, 0.118, 0.127)) + vec3(1.55, 1.50, 1.42) * sunlit) + lamps;
 	float haze = air.a * pow(1.0 - facing, 3.0);
 	light = mix(light, air.rgb * 1.25 * smoothstep(-0.25, 0.55, round_day), clamp(haze + air.a * 0.06, 0.0, 0.9));
 	ALBEDO = light * level;

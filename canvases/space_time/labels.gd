@@ -1,0 +1,130 @@
+extends "res://voyager/hud.gd"
+## What is written over the picture, where a song's folder asks for it in show.json:
+##
+##   {"names": true, "speed": true, "fade": [10, 20], "words": [{"text": "...", "from": 1.0, "to": 2.5}]}
+##
+## The name of the world we come to, how far it is and how wide; how fast we truly go; words that are spoken in the music.
+## Fades from black and to black in so many seconds. All of it depends on the moment alone.
+## The words belong to their writers and are never kept in the repository.
+
+const LEAST := 1.3               # Seconds a line of words stays at least, if the next one leaves it the time.
+
+var about := {}
+var ride: Node3D
+
+
+static func read(path: String) -> Dictionary:
+	var it = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	return it if it is Dictionary else {}
+
+
+## Puts it over a ride.
+func open(what: Dictionary, its_ride: Node3D) -> void:
+	about = what
+	ride = its_ride
+	voyage = its_ride
+	var layer := CanvasLayer.new()
+	ride.add_child(layer)
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(self)
+
+
+## 0 in the black at both ends, 1 between.
+func light(at: float) -> float:
+	var fade: Array = about.get("fade", [])
+	if fade.size() < 2:
+		return 1.0
+	var long: float = ride.map.length
+	return smoothstep(0.0, maxf(fade[0], 0.01), at) * (1.0 - smoothstep(long - maxf(fade[1], 0.01), long - 0.2, at))
+
+
+func _draw() -> void:
+	s = size.y / 1080.0
+	middle = size.x / s / 2
+	on = 1.0
+	if about.get("names", false):
+		world_name()
+	if about.get("speed", false):
+		how_fast()
+	spoken()
+	var lit := light(t)
+	if lit < 1.0:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 1.0 - lit))
+
+
+## The world that is written about at a moment, and how strongly: from when we come to it until we leave it, one at a time.
+func named(at: float) -> Dictionary:
+	var stops: Array = ride.solar.journey.stops
+	for i in stops.size():
+		var w: Dictionary = stops[i]
+		if w.name == "" or at > w.to:
+			continue
+		var opens: float = maxf(w.from - 9.0, (stops[i - 1].to if i else 0.0) + 0.3)
+		return {} if at < opens else {stop = w, strong = smoothstep(opens, opens + 0.8, at) * (1.0 - smoothstep(w.to - 1.0, w.to, at))}
+	return {}
+
+
+static func rounded(n: float) -> float:       # Three figures: more would only flicker.
+	var step_ := pow(10.0, floorf(log(maxf(n, 1.0)) / log(10.0)) - 2.0)
+	return roundf(n / step_) * step_ if step_ > 1.0 else n
+
+
+static func grouped_km(n: float) -> String:
+	return grouped(rounded(n)) + " km" if n < 1e6 else "%.1f million km" % (n / 1e6) if n < 1e8 else "%.0f million km" % (n / 1e6) if n < 1e9 else "%.2f billion km" % (n / 1e9)
+
+
+func world_name() -> void:
+	var it := named(t)
+	if it.is_empty():
+		return
+	var w: Dictionary = it.stop
+	var far: float = maxf((ride.now.behind if ride.now.there else ride.now.before) - w.km, 0.0)
+	var way := Vector3.ZERO
+	var r := 0.0
+	var tall := 540.0 / tan(deg_to_rad(ride.camera.fov) / 2)
+	if w.name == "Sun":
+		way = ride.sun_way
+		r = asin(clampf(w.km / (far + w.km), 0.0, 1.0))
+	else:
+		for o in ride.worlds:
+			if o.it.leg == w.leg:
+				way = (o.at - ride.camera.position).normalized()
+				r = asin(clampf(o.looks, 0.0, 1.0))
+	var p := seen(way)
+	if p == Vector2.INF:
+		return
+	var a: float = it.strong
+	# It goes as its world leaves the picture.
+	a *= smoothstep(-r * tall - 40, -r * tall * 0.5 + 40, minf(minf(p.x, middle * 2 - p.x), minf(p.y, 1080 - p.y)))
+	var wide: float = tan(minf(r, 1.2)) * tall / maxf(-ride.camera.basis.z.dot(way), 0.4)      # Further from the middle of the picture everything is larger.
+	# On the side towards the middle: we go round to the left of some and to the right of others.
+	var left: bool = ride.flight.legs[w.leg].sense < 0
+	var align := 1.0 if left else 0.0
+	var beside := Vector2(p.x + (wide * 1.05 + 28) * (-1.0 if left else 1.0), p.y - 8)
+	beside.x = clampf(beside.x, MARGIN + 330 * align, middle * 2 - MARGIN - 330 * (1.0 - align))
+	beside.y = clampf(beside.y, 210, 720)
+	words(beside, w.name if w.name not in ["Sun", "Moon"] else "The " + w.name, 38, faded(AIM, a), align)
+	digits(beside + Vector2(0, 36), grouped_km(far) + " away", 25, faded(BRIGHT, a), align)
+	digits(beside + Vector2(0, 66), grouped(roundf(w.km * 2)) + " km wide", 25, faded(BRIGHT, a * 0.8), align)
+
+
+func how_fast() -> void:
+	var quick: float = ride.now.quick
+	var lights: float = quick / ride.Solar.Journey.LIGHT
+	var at := Vector2(middle * 2 - MARGIN, 84)
+	digits(at, grouped(rounded(quick)) + " km/s", 30, faded(BRIGHT, 0.85), 1.0)
+	var over := smoothstep(0.97, 1.03, lights)
+	if over > 0:
+		digits(at + Vector2(0, 32), ("%.1f" % lights if lights < 10 else "%.0f" % lights) + " times the speed of light", 22, faded(BRIGHT, 0.6 * over), 1.0)
+
+
+## A line comes as it is spoken and goes when the voice rests.
+func spoken() -> void:
+	var lines: Array = about.get("words", [])
+	for i in lines.size():
+		var next: float = lines[i + 1].from if i + 1 < lines.size() else INF
+		var from: float = lines[i].from - 0.12
+		var to: float = minf(maxf(lines[i].to + 0.5, from + LEAST), next - 0.12)
+		if t < from or t > to:
+			continue
+		words(Vector2(middle, 952), lines[i].text, 42, faded(BRIGHT, smoothstep(from, from + 0.18, t) * (1.0 - smoothstep(to - 0.18, to, t))), 0.5)

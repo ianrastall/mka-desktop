@@ -1,5 +1,5 @@
 // How deep every place of space-time lies. land.gd has the same sums for the ride; change both together.
-uniform vec4 wells[64];          // Place, depth, radius
+uniform vec4 wells[64];          // Place, depth, radius: below 0 where nothing lies in it.
 uniform int well_count = 0;
 uniform vec2 from_sun;           // From the Sun to us,
 uniform float sun_far = 1.0;     // how long that is,
@@ -7,7 +7,7 @@ uniform float start = 1.0;       // and how long it was when the journey began.
 
 vec3 well(vec2 e, float r) {     // How deep, and how steep both ways, for a depth of 1.
 	const float P = 4.5 * 4.5;
-	float q = dot(e, e) / (r * r);
+	float q = dot(e, e) / (r * r);          // r below 0 is the same.
 	if (q >= P) return vec3(0.0);
 	float edge = 1.0 - q / P, w, d;
 	if (q < 1.0) { w = 1.0 - q * (2.0 / 3.0 - 0.2 * q); d = -2.0 / 3.0 + 0.4 * q; }

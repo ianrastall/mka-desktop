@@ -12,6 +12,8 @@ const Journey := preload("res://space_time/journey.gd")
 const SUN_SIZE := 0.5        # The Sun's radius, against how near we come to its middle.
 const TOGETHER := 95.0       # A planet's moons are met within so many seconds before it and after it.
 const HEIGHT := 20000.0     # Kilometers over the ground at which we pass every world, so that a large one looks large and a small one small.
+const NEARER := 5000.0       # The same for the worlds under SMALL kilometers of radius, which from there would be points.
+const SMALL := 700.0
 const APART := 62.0          # Seconds from one planet to the next, at least, in a song without a route.
 const RAIL := 1.985          # The gap in the rings of Saturn, in radii of the planet. We fly along both its edges.
 const SCALE := Flight.SCALE
@@ -45,11 +47,13 @@ const MOONS := {
 		["Umbriel", 266000, 4.144, 584.7, 85.1],
 		["Titania", 436300, 8.706, 788.9, 227],
 		["Oberon", 583500, 13.463, 761.4, 205.3]],
-	"Saturn": [["Enceladus", 238000, 1.370, 252.1, 7.21],
+	"Saturn": [["Mimas", 186000, 0.942, 198.2, 2.503],
+		["Enceladus", 238000, 1.370, 252.1, 7.21],
 		["Tethys", 294700, 1.888, 531.1, 41.2],
 		["Dione", 377400, 2.737, 561.4, 73.1],
 		["Rhea", 527100, 4.518, 763.8, 153.9],
-		["Titan", 1221900, 15.945, 2574.7, 8978]],
+		["Titan", 1221900, 15.945, 2574.7, 8978],
+		["Iapetus", 3561700, 79.33, 734.3, 120.5]],
 	"Jupiter": [["Io", 421800, 1.7627, 1821.5, 5959.9],
 		["Europa", 671100, 3.5255, 1560.8, 3202.7],
 		["Ganymede", 1070400, 7.1556, 2631.2, 9887.8],
@@ -64,7 +68,7 @@ const MOONS := {
 const POLES := {
 	"Mercury": [281.01, 61.42], "Venus": [272.76, 67.16], "Earth": [0.0, 90.0], "Mars": [317.68, 52.89],
 	"Jupiter": [268.06, 64.50], "Saturn": [40.59, 83.54], "Uranus": [257.31, -15.18], "Neptune": [299.36, 43.46],
-	"Pluto": [132.99, -6.16], "Moon": [269.99, 66.54], "Triton": [303.5, 21.0],
+	"Pluto": [132.99, -6.16], "Moon": [269.99, 66.54], "Triton": [303.5, 21.0], "Iapetus": [318.16, 75.03],
 }
 
 # How far the rings reach, in radii of the planet.
@@ -94,11 +98,19 @@ const LOOKS := {
 }
 
 # Maps that are colored too strongly, and the color of that world to the eye, over the mean brightness of its map. Neptune is nearly
-# as pale as Uranus (Irwin and others, 2024), Venus a yellowish white, Titan a dull orange.
+# as pale as Uranus (Irwin and others, 2024), Venus a yellowish white, Jupiter cream and tan, Titan a dull orange.
 const PLAIN := {
 	"Neptune": Vector4(2.223, 3.842, 4.597, 0.9),
+	"Jupiter": Vector4(0.90, 0.80, 0.64, 0.6),
 	"Venus": Vector4(1.564, 1.418, 1.077, 0.9),
 	"Titan": Vector4(1.776, 1.011, 0.308, 0.9),
+}
+
+# How much light each moon sends back, against its map: the maps are all about equally bright, the moons are not. Europa sends back
+# two thirds of the sunlight, Ganymede less than half, Callisto a fifth, and the small moons of Saturn nearly everything.
+const BRIGHTER := {
+	"Europa": 2.1, "Ganymede": 2.0, "Callisto": 1.1, "Io": 1.35, "Mimas": 2.0, "Enceladus": 2.7, "Tethys": 2.5, "Dione": 2.3, "Rhea": 2.2,
+	"Iapetus": 1.5, "Miranda": 1.2, "Ariel": 1.7, "Umbriel": 1.9, "Titania": 1.5, "Oberon": 1.5,
 }
 
 var flight: Flight
@@ -196,11 +208,21 @@ static func truly(name: String) -> Journey.Place:
 
 
 ## We go straight from one moon to the next, and their planet must not stand in the way: they come in the order that keeps us
-## furthest from it.
+## furthest from it. The order of the route is kept if it is clear of it by itself.
 func order_moons(planet: String) -> void:
 	var named := flight.legs.filter(func(w): return w.body != "")
 	var ours := named.filter(func(w): return w.body != planet and system_of(w.body) == planet)
 	if ours.is_empty():
+		return
+	var room := func() -> float:
+		var least := INF
+		for k in named.size() - 1:
+			var a: String = named[k].body
+			var b: String = named[k + 1].body
+			if a != planet and b != planet and planet in [system_of(a), system_of(b)]:
+				least = minf(least, passes(truly(a), truly(b), Journey.planet(planet)) / km_of(planet))
+		return least
+	if flight.map.route and room.call() > 2.0:
 		return
 	var orders: Array[Array] = [[]]
 	for w in ours:
@@ -216,12 +238,7 @@ func order_moons(planet: String) -> void:
 	for o in [best] + orders:
 		for k in ours.size():
 			ours[k].body = o[k]
-		var least := INF
-		for k in named.size() - 1:
-			var a: String = named[k].body
-			var b: String = named[k + 1].body
-			if a != planet and b != planet and planet in [system_of(a), system_of(b)]:
-				least = minf(least, passes(truly(a), truly(b), Journey.planet(planet)) / km_of(planet))
+		var least: float = room.call()
 		if minf(least, 6.0) > most + 0.01:        # Further than that is far enough.
 			most = minf(least, 6.0)
 			best = o
@@ -288,7 +305,7 @@ func add_world(w: Dictionary, i: int) -> void:
 		for m: Array in MOONS[planet]:
 			if m[0] == w.body:
 				world.merge({km = m[3], spin = m[2], planet = planet}, true)
-	world.size = w.near * world.km / (world.km + HEIGHT)
+	world.size = w.near * world.km / (world.km + (NEARER if world.km < SMALL else HEIGHT))
 	if w.body == "":               # A small body, of those there are thousands of.
 		var au := au_at((w.from + w.to) / 2)
 		var icy := au > 12
@@ -300,7 +317,8 @@ func add_world(w: Dictionary, i: int) -> void:
 		world.look = [["phobos", "deimos", "ceres"][i % 3] if not icy else ["tethys", "rhea", "umbriel", "oberon"][i % 4],
 				Color(0.95, 0.86, 0.78) if not icy else Color(1.0, 0.94, 0.9), 1.2, Color(0, 0, 0, 0)]
 	else:
-		world.look = LOOKS.get(w.body, [w.body.to_lower(), Color(1.1, 1.1, 1.1), 0.8, Color(0, 0, 0, 0)])
+		world.look = LOOKS.get(w.body, [w.body.to_lower(), Color(1.1, 1.1, 1.1), 0.8, Color(0, 0, 0, 0)]).duplicate()
+		world.look[1] = world.look[1] * float(BRIGHTER.get(w.body, 1.0) / (1.1 if BRIGHTER.has(w.body) and w.body != "Io" else 1.0))
 	match w.body:
 		"Haumea": world.shape = Vector3(1.38, 0.68, 1.02)
 		"Vesta":
