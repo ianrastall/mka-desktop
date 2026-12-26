@@ -94,6 +94,8 @@ Ian, 2026-12-25: all of the work on wireframes, with the player, is the first pa
 
 *Proposed:* a film starts from a finished wireframe. What serves any song goes back into the wireframe and the player. What belongs to one film, such as the narration in O.O.B.E., stays with that film. This is the split between map and score below.
 
+The next film after the Orb ride is the Beastie Boys mix as a console role-playing game of the 1990s: `docs/beastie-boys-rpg.md`.
+
 ## Two steps for each wireframe
 
 Ian, 2026-12-25: a wireframe takes two steps. First it is made, with a film, and changes by the minute. Then it is consolidated: what it can do goes into the player and is hardened.
