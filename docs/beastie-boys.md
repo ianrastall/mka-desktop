@@ -71,7 +71,7 @@ These follow the cues already in `build/beasties/song/map.json`, by fixed rules.
 | 2:32 | Heart Attack Man | Battles on the open land |
 | 4:47 | Finger Lickin' Good | The market town |
 | 8:25 | The Sound of Science | The tower of a scholar, floor by floor |
-| 11:42 | No Sleep Till Brooklyn | The long road, through a night and a day |
+| 11:42 | No Sleep Till Brooklyn | The long road by night, and the inn called Brooklyn |
 | 15:15 | Intergalactic | The machine halls under the desert |
 | 18:47 | The Blue Nun | An inn |
 | 19:19 | Pass The Mic | A long battle in turns |
@@ -115,7 +115,14 @@ These follow the cues already in `build/beasties/song/map.json`, by fixed rules.
    - `film_parts.sh N` films a song in pieces of about 14 seconds. `stutter.py` found 0 jumps in the walks of all the new places.
 7. The whole film in 4K. *Made and opened for Ian on 2026-12-25: `Beastie-Boys-RPG.mp4`, 41 minutes 31 seconds, 149,454 pictures, by `build/bb/join.py`; waiting for Ian.* The sound is 0.0 ms off at ten points from start to end. Changes over a third of the picture come from the fades between places and from the land going by, not from flashes (`flash.py`).
 
-It becomes a canvas of its own. Nothing is changed in `canvases/` until the second Orb film is done. The lyrics stay out of Git. YouTube may claim or block the film because of the music.
+It becomes a canvas of its own. Nothing is changed in `canvases/` until the second Orb film is done. The lyrics stay out of Git.
+
+8. The second telling, on Ian's word after the whole film: "Not too much, but we do need to work up the story a bit, and add in some better elements." *Made and opened for Ian on 2026-12-25: `Beastie-Boys-RPG-2.mp4`, the same length; waiting for Ian.* All 149,454 pictures are there, and the sound is 0.0 ms off at eleven points. The windows come from `build/bb/rpg.py`, which every scene uses; `changed.py` and `film_some.sh` film only the pieces that changed:
+   - **No Sleep Till Brooklyn.** The road stays dark to the end. Three times a bed is offered (12:29 an inn in the rain, 13:14 a tent, 14:36 a house by the river), and the answer is No on the sung "No". Over the great bridge they come to the town, and stand before the inn called Brooklyn when the name is sung for the last time. The answer is Yes. Inside they pay, lie down, and their points come back while the band ends; in the silence they sleep.
+   - **Levels.** After every fight a window counts the experience and the gold. The three go from level 1 to level 9; level and gold stand under their points. They pay for blades, beds, a supper and the passage by ship.
+   - **The story.** Every place shows its name. Every place gives back its sound at the end of its song, fourteen in all; the last is the temple's. Five short lines in the quiet parts say where to go next and why.
+   - **A named opponent's 0.** In the first film the last 115 points of Intergalactic fell in half a second and the panel left two seconds later. The last blows are now smaller, the 0 turns gold and stays for more than four seconds. The Champion and Professor Booty fall 10 and 8 seconds earlier, because their songs run into the next without a last hit.
+   - **The echo.** `build/bb/echo.py` lays an echo in time with the song on the quiet spoken part after Intergalactic (18:28 to 18:47), in a copy of the music, `song-2.wav`. Everything outside 18:28 to 18:50 is bit for bit the same.
 
 ## Tools looked at
 
@@ -123,5 +130,6 @@ On 2026-12-25 Ian asked for an RPG designer on GitHub that runs from the command
 
 ## Open
 
+- Whether the echo is on the right spoken part: after Intergalactic, or The Blue Nun.
 - Whether the film comes before the ride is brought into the player and before the jet (`docs/vision.md`, `docs/clouds.md`). Ian called it the next one, so *proposed:* yes.
 - Its title.
