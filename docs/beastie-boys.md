@@ -8,6 +8,7 @@ The plan for the next film, written on 2026-12-25 and rewritten the same evening
 - It is not a complicated 3D render. It is set in a video game.
 - The lyrics appear as the message of the dumb, squishy character.
 - **The ideal reference is Dragon's Lair**, the arcade cabinet of the 1980s that played like a cartoon.
+- It should look kitschy, campy and retro, not accurate and modern.
 
 The first idea was a role-playing game on a 1990s console, in pixel art. The model takes the place of that look. What stays of it is the creature and its message box.
 
@@ -69,6 +70,15 @@ These follow the cues already in `build/beasties/song/map.json`, by fixed rules.
 | 38:22 | Bodhisattva Vow | The top of the tower, a temple. No beast waits there. Then the way back down past every room, the names of the songs, and the coin light goes out as the music fades |
 
 The temple is shown with respect. The jokes stop at its door.
+
+## The look: kitschy, campy, retro
+
+- Loud colors that do not quite go together: magenta, turquoise, orange, slime green.
+- Hammy poses and faces. Everybody overacts except the creature.
+- Flat paint with one hard shadow, thick ink that wobbles from drawing to drawing, figures that lie visibly on top of the painted room and throw a small shadow on it.
+- Worn film and an old picture tube: dust, a picture that is never quite still, rounded corners, faint lines.
+- Cheap on purpose: few drawings a second, moves that come back, a room that goes past again and again.
+- Nothing glossy, smooth or realistic. No correct armor, no correct castle.
 
 ## How it can be drawn
 
