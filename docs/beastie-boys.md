@@ -113,7 +113,7 @@ These follow the cues already in `build/beasties/song/map.json`, by fixed rules.
    - On the ridge the northern lights rise with the loudness of the drums.
    - At the end the sound of the bells gives the land its color back, and each place lights up with the name of its song. The last words answer the opening page.
    - `film_parts.sh N` films a song in pieces of about 14 seconds. `stutter.py` found 0 jumps in the walks of all the new places.
-7. The whole film, first small, then in 4K.
+7. The whole film in 4K. *Made and opened for Ian on 2026-12-25: `Beastie-Boys-RPG.mp4`, 41 minutes 31 seconds, 149,454 pictures, by `build/bb/join.py`; waiting for Ian.* The sound is 0.0 ms off at ten points from start to end. Changes over a third of the picture come from the fades between places and from the land going by, not from flashes (`flash.py`).
 
 It becomes a canvas of its own. Nothing is changed in `canvases/` until the second Orb film is done. The lyrics stay out of Git. YouTube may claim or block the film because of the music.
 
