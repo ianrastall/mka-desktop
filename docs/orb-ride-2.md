@@ -1,6 +1,6 @@
 # The Orb Mix ride, second version
 
-Planned 2026-12-25 from what Ian named after seeing the first whole ride, and from `docs/authenticity-check.md`. Nothing here is built. The first version stays as it is and is published first.
+Planned 2026-12-25 from what Ian named after seeing the first whole ride, and from `docs/authenticity-check.md`. Built on 2026-12-25 up to the sample. The first version stays as it is and is published first.
 
 ## What stays
 
@@ -8,9 +8,7 @@ The ride, the fire that follows the bass, the squares, and the times at which th
 
 ## What is new
 
-1. **Two spoken passages, as words.** They appear as they are spoken, a line at a time, stand low in the picture, and are gone when the voice rests. Nowhere else in the mix are there words. They belong to their writers: they stay in the ignored folders `lyrics/` and `build/`.
-   - **O.O.B.E.**, the narration on Karl Popper and the third world, 38:20 to 38:56, on the way from Venus to Mercury. The music falls silent at 38:18 and the voice begins alone. One line comes back at 40:28. Ian gave the text; its 17 lines have their time (`build/orb/words/oobe-lines.json`), six of them only to about half a second: to be checked by eye and ear in the sample.
-   - **"Little Fluffy Clouds"**, live in Tokyo 1993, 15:19 to 17:12, in the emptiness between Saturn and Jupiter. Ian gave the text on 2026-12-25; all of its 37 lines have their time (`build/orb/words/little-fluffy-clouds-lines.json`).
+1. **Everything that is spoken, as words.** On 2026-12-25 Ian found the subtitles made for the mix, 134 lines from 0:10 to 51:38, and asked for all of them. They appear as they are spoken, a line at a time, stand low in the picture, and are gone when the voice rests. The text is Ian's; its times are right where a passage begins and up to 6 s late within one, so every line is timed again to the voice. The words belong to their writers: they stay in the ignored folders `lyrics/` and `build/`.
 2. **The grand tour.** Every planet, and all 18 moons that are large enough to be round, instead of 10. (More than 400 moons are known; most are rocks a few kilometers wide.) They lie in wells that are empty now.
 
    | At | New | A map is there |

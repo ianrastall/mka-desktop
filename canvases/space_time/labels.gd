@@ -39,6 +39,8 @@ func light(at: float) -> float:
 
 
 func _draw() -> void:
+	if ride.now.is_empty():          # Nothing is shown yet.
+		return
 	s = size.y / 1080.0
 	middle = size.x / s / 2
 	on = 1.0
