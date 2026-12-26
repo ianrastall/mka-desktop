@@ -6,6 +6,7 @@ A canvas shows any moment by itself, so each piece is filmed on its own and the 
 The project films in 4K whatever the window. For another size this puts an override.cfg beside project.godot while it works: film one size at a time.
 The flight of Voyager 2 (--canvas=voyager) has no song: then any folder will do, and the film has no sound.
 The pieces stay in build/film, so that a film that was stopped goes on where it was: empty that folder after a change to the ride.
+To keep the black windows of the canvas out of the way, run it through quiet.py: python canvases/tools/quiet.py python canvases/tools/film.py ...
 Needs ffmpeg, and about 12 GB for the pieces being worked on. Three at once is as many as a graphics card with 6 GB holds in 4K: with four all of them crawl.
 """
 import subprocess
