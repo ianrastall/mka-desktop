@@ -122,7 +122,7 @@ It becomes a canvas of its own. Nothing is changed in `canvases/` until the seco
    - **Levels.** After every fight a window counts the experience and the gold. The three go from level 1 to level 9; level and gold stand under their points. They pay for blades, beds, a supper and the passage by ship.
    - **The story.** Every place shows its name. Every place gives back its sound at the end of its song, fourteen in all; the last is the temple's. Five short lines in the quiet parts say where to go next and why.
    - **A named opponent's 0.** In the first film the last 115 points of Intergalactic fell in half a second and the panel left two seconds later. The last blows are now smaller, the 0 turns gold and stays for more than four seconds. The Champion and Professor Booty fall 10 and 8 seconds earlier, because their songs run into the next without a last hit.
-   - **The echo.** `build/bb/echo.py` lays an echo in time with the song on the quiet spoken part after Intergalactic (18:28 to 18:47), in a copy of the music, `song-2.wav`. Everything outside 18:28 to 18:50 is bit for bit the same.
+   - **The echo.** `build/bb/echo.py` lays an echo in time with the song on the quiet spoken part after Intergalactic (18:28 to 18:47), in a copy of the music, `song-2.wav`. Ian: "Yes, that's the one." Everything outside 18:28 to 18:50 is bit for bit the same.
 
 ## Tools looked at
 
@@ -130,6 +130,5 @@ On 2026-12-25 Ian asked for an RPG designer on GitHub that runs from the command
 
 ## Open
 
-- Whether the echo is on the right spoken part: after Intergalactic, or The Blue Nun.
 - Whether the film comes before the ride is brought into the player and before the jet (`docs/vision.md`, `docs/clouds.md`). Ian called it the next one, so *proposed:* yes.
 - Its title.
