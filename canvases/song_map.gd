@@ -4,6 +4,9 @@ extends RefCounted
 
 const LANES := 16            # The left channel from high to low, then the right one from low to high: the bass is in the middle.
 const RATE := 60
+const LINE_RATE := 100       # How often a second the line of the bass is written down,
+const RISE_BEAT := 8         # and how often a beat the height of the ground is, at so many places across.
+const RISE_WIDE := 64
 
 var length := 0.0
 var measures := PackedFloat64Array()
@@ -15,6 +18,10 @@ var big: Array[Dictionary] = []        # time, strength
 var beats := PackedFloat64Array()
 var route: Array[Dictionary] = []      # at, and what is there: see flight.gd. Empty when the canvas may choose.
 var sound := PackedByteArray()         # How strong each part of the sound is: LANES bytes for each row, RATE rows a second.
+var bass := PackedByteArray()          # The line of the bass, LINE_RATE times a second: four times its half tones over 32.7 Hz, and 200 times how loud it is.
+var rise := PackedByteArray()          # What lifts the ground, RISE_BEAT rows a beat of RISE_WIDE places: five times the units of the canvas.
+var looks: Array[Dictionary] = []      # For each section the colors of what is painted on the way: line, bass, kick, snare, hat, high; few: a drum lights one square a side.
+var show := {}                         # What is written over the picture: see labels.gd.
 var error := ""
 
 
@@ -69,6 +76,16 @@ static func from(data: Dictionary) -> SongMap:
 	map.route.sort_custom(func(a, b): return a.at < b.at)
 	for list in [map.drums, map.notes, map.big, map.sections]:
 		list.sort_custom(func(a, b): return a.get("time", a.get("start")) < b.get("time", b.get("start")))
+	var line: Dictionary = data.get("bass", {})
+	if int(line.get("rate", 0)) == LINE_RATE:
+		map.bass = Marshalls.base64_to_raw(str(line.get("rows", "")))
+	var ground: Dictionary = data.get("rise", {})
+	if int(ground.get("per_beat", 0)) == RISE_BEAT and int(ground.get("wide", 0)) == RISE_WIDE:
+		map.rise = Marshalls.base64_to_raw(str(ground.get("rows", "")))
+	if data.get("looks", []).size() == data.get("sections", []).size():
+		for l in data.get("looks", []):
+			map.looks.append(l)
+	map.show = data.get("show", {})
 	var given: Dictionary = data.get("sound", {})
 	if int(given.get("rate", 0)) == RATE and int(given.get("lanes", 0)) == LANES:
 		map.sound = Marshalls.base64_to_raw(str(given.get("rows", "")))

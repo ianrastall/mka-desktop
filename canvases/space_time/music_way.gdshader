@@ -3,7 +3,10 @@ render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabl
 // The music on the ground along our way: see music_way.gd. A strip that lies on space-time and bends with it.
 #include "ground.gdshaderinc"
 uniform sampler2D path : filter_linear, repeat_disable;
-uniform sampler2D sheet_lines : filter_linear, repeat_disable;    // Pressed down, lifted, shining: what mix/make_orb.py heard.
+uniform sampler2D fire_lines : filter_linear, repeat_disable;     // The bass,
+uniform float fire_full = 1.5;   // and what its brightest stands for.
+uniform sampler2D rise_lines : filter_linear, repeat_disable;     // What lifts the ground.
+uniform float rise_full = 51.0;
 uniform sampler2D near_lines : filter_nearest, repeat_disable;     // The squares: kind, strength, how much later than its row it strikes.
 uniform sampler2D high_lines : filter_nearest, repeat_disable;
 uniform vec3 kinds[5];
@@ -11,7 +14,7 @@ uniform vec3 line_color;
 uniform vec3 glow_color;
 uniform vec2 us;
 uniform float now = 0.0;         // The beat we are at, from the first line of the textures on,
-uniform float kept = 14.0;       // which hold so many.
+uniform float kept = 16.0;       // which hold so many.
 uniform float beat_long = 0.5;
 uniform float lanes = 32.0;
 uniform float half_wide = 4000.0;
@@ -31,8 +34,8 @@ void vertex() {
 	float y = slope_at(e, steep), down = 0.0;
 	for (int i = 0; i < well_count; i++) down += well(us + e - wells[i].xy, wells[i].w).x * wells[i].z;
 	y = mix(y - down, q.x, q.y);
-	vec4 shape = texture(sheet_lines, vec2(side * 0.5 + 0.5, min(beat, now) / kept)) * smoothstep(2.0, 0.0, beat - now) * step(0.0, beat);
-	y += shape.g * tall * smoothstep(0.02, 0.22, ahead) + 12.0;
+	float lift = texture(rise_lines, vec2(side * 0.5 + 0.5, min(beat, now) / kept)).r * rise_full * smoothstep(2.0, 0.0, beat - now) * step(0.0, beat);
+	y += lift * tall * smoothstep(0.02, 0.22, ahead) + 12.0;
 	vec3 world = (MODEL_MATRIX * vec4(e.x, y, e.y, 1.0)).xyz;
 	world = mix(world, CAMERA_POSITION_WORLD, 0.012);      // A little before the ground it lies on, seen from us in the same place.
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(world, 1.0)).xyz;
@@ -62,8 +65,8 @@ void fragment() {
 	float beats = line(beat, 1.0, 0.030), bars = line(beat, 4.0, 0.060);
 	vec3 c = line_color * (beats * (0.6 + 2.2 * struck) + bars * 0.8) * edge * to_come;
 	c += line_color * line(side, 0.25, 0.006) * edge * to_come * 0.35;
-	vec4 s = beat > now || beat < 0.0 ? vec4(0.0) : texture(sheet_lines, vec2(side * 0.5 + 0.5, beat / kept));
-	c += glow_color * min(pow(max(s.b, 0.0), 1.8) * 4.6, 3.4);
+	float fire = beat > now || beat < 0.0 ? 0.0 : texture(fire_lines, vec2(side * 0.5 + 0.5, beat / kept)).r * fire_full;
+	c += glow_color * min(pow(fire, 1.8) * 4.6, 3.4);
 	c += (squares(near_lines) + squares(high_lines) * 1.2) * 1.5;
 	ALBEDO = c * there * level * smoothstep(1.0, 0.86, ahead);
 }

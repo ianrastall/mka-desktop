@@ -4,7 +4,7 @@ extends Node
 ## The player starts it with `--wid <window>` and `res://host.tscn`, writes commands to its input,
 ## each ended by `|`, and reads answers from its output, one to a line:
 ##
-##   song FOLDER|          get a song ready            ->  ready MILLISECONDS, and shown once it is drawn
+##   song FOLDER|          get a song ready            ->  ready MILLISECONDS, and shown once it is drawn; working every second until then
 ##   time SECONDS SPEED|   where the song is now; speed 0 is paused
 ##   rest 1|               draw nothing until `rest 0`
 ##   report 1|             say what every frame shows  ->  drew SECONDS FRAME_MS
@@ -19,6 +19,10 @@ extends Node
 const Canvas := preload("res://space_time/space_time.gd")
 
 var reader := Thread.new()
+var planner: Thread            # Lays out the flight of a song, which takes seconds for a long one. The window answers meanwhile.
+var next := ""                 # The folder of the song that is asked for and not begun yet.
+var began := 0
+var said := 0
 var lock := Mutex.new()
 var waiting: Array[PackedStringArray] = []
 var canvas: Node3D
@@ -79,6 +83,7 @@ func _process(delta: float) -> void:
 	lock.unlock()
 	for c in commands:
 		obey(c[0], c[1], int(c[2]))
+	lay_out()
 	if canvas == null:
 		return
 	var time := clampf(anchor + (Time.get_ticks_usec() - heard) / 1e6 * speed, 0.0, canvas.map.length)
@@ -94,21 +99,8 @@ func _process(delta: float) -> void:
 func obey(what: String, with: String, when: int) -> void:
 	match what:
 		"song":
-			var began := Time.get_ticks_msec()
-			var map := SongMap.read(with.path_join("map.json"))
-			if map.error:
-				print("error ", map.error)
-				return
-			if canvas:
-				canvas.free()
-			canvas = Canvas.new()
-			add_child(canvas)
-			if patch:
-				patch.move_to_front()
-			canvas.prepare(map)
-			shown = -1.0
-			unseen = true
-			print("ready ", Time.get_ticks_msec() - began)
+			next = with
+			ease_off()
 		"time":
 			var parts := with.split(" ")
 			anchor = float(parts[0])
@@ -128,12 +120,54 @@ func obey(what: String, with: String, when: int) -> void:
 			get_tree().quit()
 
 
+## Gets the song ready that was asked for last.
+func lay_out() -> void:
+	if planner:
+		if planner.is_alive():
+			if Time.get_ticks_msec() - said >= 1000:
+				said = Time.get_ticks_msec()
+				print("working")
+			return
+		var got: Dictionary = planner.wait_to_finish()
+		planner = null
+		if next == "":               # Otherwise another song is wanted by now.
+			take(got)
+	if next != "":
+		var folder := next
+		next = ""
+		began = Time.get_ticks_msec()
+		said = began
+		planner = Thread.new()
+		planner.start(func() -> Dictionary:
+			var map := SongMap.read(folder.path_join("map.json"))
+			return {map = map} if map.error else {map = map, plan = Canvas.plan(map)})
+	ease_off()
+
+
+func take(got: Dictionary) -> void:
+	if got.map.error:
+		print("error ", got.map.error)
+		return
+	if canvas:
+		canvas.free()
+	canvas = Canvas.new()
+	add_child(canvas)
+	if patch:
+		patch.move_to_front()
+	canvas.prepare(got.map, got.plan)
+	shown = -1.0
+	unseen = true
+	print("ready ", Time.get_ticks_msec() - began)
+
+
 ## While nothing moves, a frame is drawn only when something changes, such as the size.
 func ease_off() -> void:
-	OS.low_processor_usage_mode = resting or speed == 0.0
+	OS.low_processor_usage_mode = resting or speed == 0.0 or planner != null
 
 
 func _exit_tree() -> void:
 	# After `quit` the reading thread still waits for input, and joining it would wait too.
 	if not reader.is_alive():
 		reader.wait_to_finish()
+	if planner:
+		planner.wait_to_finish()

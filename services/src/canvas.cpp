@@ -20,7 +20,6 @@ namespace {
 // From asking for a picture until it is on the screen, which is 66 to 79 ms
 // (experiments/godot-window). It is asked for this much ahead.
 constexpr double screenDelay = 0.073;
-constexpr int startLimit = 30000;
 constexpr int closeLimit = 1000;
 // More failures than this within a minute, and it stays off until the next song.
 constexpr int mostFailures = 3;
@@ -166,7 +165,7 @@ void Canvas::start()
     say("song " + QDir::fromNativeSeparators(song_).toUtf8());
     sayTime();
     sayRest();
-    deadline_.start(startLimit);
+    deadline_.start(startLimit_);
 }
 
 // The program's window comes to the front when it opens, and the keys would go to it.
@@ -232,6 +231,11 @@ void Canvas::read()
             if (window_ && !song_.isEmpty()) {
                 deadline_.stop();
                 setState(State::Drawing);
+            }
+        } else if (line == "working") {
+            // A long mix takes a while to lay out.
+            if (deadline_.isActive() && !stopping_) {
+                deadline_.start(startLimit_);
             }
         } else if (line.startsWith("error ")) {
             // It is well, but cannot draw this song.

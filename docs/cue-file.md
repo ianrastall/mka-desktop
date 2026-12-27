@@ -1,0 +1,33 @@
+# The cue file
+
+A draft, version 0. MKA Studio will define the real one. `core/domain/src/maps.rs` checks it and `canvases/song_map.gd` reads it.
+
+It is JSON, at most 32 MB, attached to the MKA under a name ending in `.cues.json`, or beside it as `ALBUM.cues.json`. It is data only. Everything in it is checked, and the canvas gets a copy with only what was understood.
+
+```json
+{"format": "mka-cues", "version": 0, "duration": 2834.2, "songs": [{"start": 0.0, "map": {"length": 259.9}}]}
+```
+
+`duration` is that of the recording. A file made for another recording is refused if it is off by more than half a second. `start` is where a song begins in the recording. All other times are seconds in the song. A file may also hold one map alone.
+
+| In a map | Holds | Needed |
+| --- | --- | --- |
+| `length` | Seconds | Yes |
+| `title` | Text | |
+| `measures`, `beats` | When each begins, in order | |
+| `sections` | `start`, `end`, `intensity` 0 to 1, `voice`, `alike` (the same word for parts that are alike) | |
+| `drums` | `[time, kind, strength]`; kind is kick, snare, fill, crash or other | |
+| `notes` | `[time, length, pitch, strength, instrument]`; pitch as in MIDI | |
+| `voice`, `big` | `[from, to]` and `[time, strength]` | |
+| `route` | Which world we are at, and when: see `canvases/space_time/flight.gd` | |
+| `sound` | `rate` 60, `lanes` 16, `rows`: how strong each part of the sound is | |
+| `bass` | `rate` 100, `rows`: two bytes each, four times the half tones over 32.7 Hz and 200 times the loudness (0 is no bass) | |
+| `rise` | `per_beat` 8, `wide` 64, `rows`: how far the music lifts the ground, five times the units of the canvas | |
+| `looks` | One for each section, or none: `line`, `bass`, `kick`, `snare`, `hat` and `high`, each `[r, g, b]` from 0 to 1, and `few`, which lights one square a side for a drum | |
+| `show` | What is written over the picture: `names`, `speed`, `frame` ("plain" or "line"), `running`, `fade` `[in, out]` in seconds, and `words`, each with `text`, `from` and `to` | |
+
+`rows` are bytes in base64.
+
+With `beats` and `bass`, the music is painted on the ground of the ride. Without them the lines of the ground alone answer the drums. In the painted ride a note of the instrument "bass" lights a square on its lane, 24 being the lowest tone, and a note of "high" lights the lane that is its pitch less 60; other instruments are spread over the width.
+
+Lyrics belong to their writers. Leave `words` out of a cue file that you pass on.

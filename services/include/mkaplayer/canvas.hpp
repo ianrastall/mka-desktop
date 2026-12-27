@@ -44,6 +44,8 @@ public:
     void setData(const QString& folder) { data_ = folder; }
     void setArguments(const QStringList& arguments) { arguments_ = arguments; }
     void setPatience(int milliseconds) { patience_ = milliseconds; }
+    // How long it may take to show a song without saying that it is at work.
+    void setStartLimit(int milliseconds) { startLimit_ = milliseconds; }
     void stop();
 
     [[nodiscard]] State state() const { return state_; }
@@ -78,6 +80,7 @@ private:
     quintptr place_ = 0;
     quintptr window_ = 0;
     std::atomic<int> patience_ = 6000;
+    int startLimit_ = 30000;
     int failures_ = 0;
     int run_ = 0;
     int askedWidth_ = 0, askedHeight_ = 0;

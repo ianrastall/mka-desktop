@@ -310,7 +310,7 @@ dependencies = [
 
 [[package]]
 name = "mka-player-harness"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "mka_player_core",
  "serde_json",
@@ -318,7 +318,7 @@ dependencies = [
 
 [[package]]
 name = "mka_player_core"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "libloading",
  "rusqlite",
@@ -329,7 +329,7 @@ dependencies = [
 
 [[package]]
 name = "mka_player_ffi"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "mka_player_core",
  "prost",
@@ -340,7 +340,7 @@ dependencies = [
 
 [[package]]
 name = "mka_player_native"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "mka_player_core",
 ]

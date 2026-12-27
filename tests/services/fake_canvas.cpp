@@ -1,6 +1,7 @@
 // Talks to the player as the canvas program does, without drawing. Everything it is told goes to a log.
 //   fake_canvas --wid WINDOW ... -- --log FILE
-// The folder in "song FOLDER" decides what it does: one ending in bad, crash or hang does that.
+// The folder in "song FOLDER" decides what it does: one ending in bad, crash or hang does that,
+// slow takes over a second and says that it is at work, and silent takes as long and says nothing.
 
 #include <condition_variable>
 #include <cstdio>
@@ -70,6 +71,12 @@ int main(int argc, char* argv[])
             if (command.ends_with("bad")) {
                 std::puts("error Not a map");
                 continue;
+            }
+            for (int i = 0; i < 12 && (command.ends_with("slow") || command.ends_with("silent")); ++i) {
+                Sleep(100);
+                if (command.ends_with("slow")) {
+                    std::puts("working");
+                }
             }
             std::puts("ready 1\nshown");
             if (command.ends_with("hang")) {

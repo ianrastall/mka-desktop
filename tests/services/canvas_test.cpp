@@ -120,6 +120,23 @@ TEST_CASE("A program that stops answering is ended and started again")
     CHECK(until([&] { return s.canvas.state() == State::Drawing && s.told().contains(QStringLiteral("song one")); }));
 }
 
+TEST_CASE("One that is at work on a long song is given the time")
+{
+    Setup s;
+    s.canvas.setStartLimit(700);
+    s.canvas.setSong(QStringLiteral("slow"));
+    REQUIRE(until([&] { return s.canvas.state() == State::Drawing; }));
+    CHECK(s.told().count(QStringLiteral("song slow")) == 1);
+}
+
+TEST_CASE("One that says nothing for too long is started again")
+{
+    Setup s;
+    s.canvas.setStartLimit(700);
+    s.canvas.setSong(QStringLiteral("silent"));
+    CHECK(until([&] { return s.told().count(QStringLiteral("song silent")) == 2; }));
+}
+
 TEST_CASE("One that keeps crashing stays off until another song")
 {
     Setup s;

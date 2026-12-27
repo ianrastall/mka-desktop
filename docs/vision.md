@@ -103,12 +103,12 @@ Ian, 2026-12-25: a wireframe takes two steps. First it is made, with a film, and
 | Run | Step one, made | Step two, in the player |
 | --- | --- | --- |
 | 1. Tube City | Yes, in the Rush Mix video | No |
-| 2. The solar system | First version being filmed; the second is planned in [orb-ride-2.md](orb-ride-2.md) and ends this step | An early state only, in 0.6.0 |
+| 2. The solar system | Yes: [orb-ride-2.md](orb-ride-2.md) | Yes, since 0.7.0: the second version, as filmed |
 | 3. Clouds, the jet in the storm | Ideas in [clouds.md](clouds.md) | |
 
 *Proposed* for step two of the second run:
 
-1. The player shows the ride as filmed. `canvases/host.gd` does not load the music painted on the way (`music_way.gd`), and the cue file has no place for the bass line or the colors.
+1. The player shows the ride as filmed. Done in 0.7.0: the cue file holds the line of the bass, the ground, the colors and what is written over the picture ([cue-file.md](cue-file.md)).
 2. A song can say which canvas it wants. The host knows only one.
 3. What hears the music (`canvases/tools/hear.py`, `mix/make_orb_ride.py`) moves to MKA Studio and works for any song, not for one mix.
 4. Hardening: broken and foreign cue files, long play, two screens, the start of the next song without a gap, speed measured again, then the installer.

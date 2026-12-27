@@ -8,6 +8,7 @@ extends Node3D
 const Flight := preload("res://space_time/flight.gd")
 const Land := preload("res://space_time/land.gd")
 const Solar := preload("res://space_time/solar.gd")
+const MusicWay := preload("res://space_time/music_way.gd")
 
 const SCALE := Flight.SCALE   # How much larger than it is worked out everything is.
 const SEEN := 450.0          # Seconds before we are at a world, and after it, that it is looked for in the sky.
@@ -49,13 +50,27 @@ var sun_way := Vector3.FORWARD          # Where the Sun stands at the moment sho
 var now := {}                           # Where we truly are at the moment shown: see journey.gd.
 
 
-func prepare(song: SongMap) -> void:
+## The flight takes seconds to work out for a long mix. It touches nothing on the screen, so another thread may do it: plan(), then prepare().
+static func plan(song: SongMap) -> Dictionary:
+	var its_flight := Flight.new(song)
+	return {flight = its_flight, solar = Solar.new(its_flight)}
+
+
+func prepare(song: SongMap, planned := {}) -> void:
 	map = song
-	flight = Flight.new(map)
-	solar = Solar.new(flight)
+	if planned.is_empty():
+		planned = plan(song)
+	flight = planned.flight
+	solar = planned.solar
 	color_sections()
 	beats_picture = ImageTexture.create_from_image(Image.create_empty(PLACES, 1, false, Image.FORMAT_RGB8))
 	build()
+	if MusicWay.can_paint(map):
+		music = MusicWay.new()
+		music.open(self)
+	if map.show:
+		labels = load("res://space_time/labels.gd").new()
+		labels.open(map.show, self)
 
 
 # ---------------------------------------------------------------- once for each song

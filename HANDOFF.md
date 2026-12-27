@@ -1,22 +1,34 @@
 # MKA Desktop, second version
 
-Version 0.6.0 is the first working player of the second version: it opens an MKA, plays it, and Space-time follows the song in the window or on the full screen. [The vision](docs/vision.md) says what the second version is, the rules it follows and what is still open. The program that makes the cue data is `D:\titania\mka-studio`; it does not write this player's cues yet.
+Version 0.7.0 plays an MKA and shows the ride through the solar system as it was filmed for the Orb Mix, live, in the window or on the full screen. [The vision](docs/vision.md) says what the second version is, the rules it follows and what is still open. The program that makes the cue data is `D:\titania\mka-studio`; it does not write this player's cues yet.
 
 ## The player
 
-- `Xanadu with cues.mka` in this folder is the song to try it with. Git ignores it, as it holds a recording.
+- `Orb Mix.mka` in this folder is the album to try it with: 52 minutes, nine tracks, with its cues. `Xanadu with cues.mka` has the plainer ride, without a line of the bass. Git ignores both, as they hold recordings.
+- New in 0.7.0: the cue file holds all that the filmed ride needs (`docs/cue-file.md`), and the canvas paints the way from it (`canvases/space_time/music_way.gd`). Before, that took 190 MB of prepared files that only the films could read. The Orb Mix takes 9.4 MB. It is made with:
+
+  ```powershell
+  uv run --with numpy --with scipy python mix/make_orb_ride.py build/orb/whole build/orb/mix/stems build/orb/player build/orb/words-shown
+  uv run --no-project --with numpy python canvases/tools/add_sound.py build/orb/player
+  python mix/pack_album.py build/orb/player "Orb Mix tracklist.txt" "Orb Mix.mka"
+  ```
+
+- Held against the film's own code at 30 moments over the whole mix, 2026-12-27: at 29 of them at most 0.56% of the picture differs, most of it at the edges of squares and of the lifted ground. At 0:15 it is 2.0%, as the beats now lie evenly between their times where the beat has not begun. The flight, the worlds and the words are the same.
+- A long mix is laid out on a thread of its own while the window answers: 6 to 9 s for the Orb Mix, during which the music plays and the picture is said to be on its way. Before, the player would have ended the canvas after 6 s. The canvas says `working` every second meanwhile, and the player waits as long as it does.
+- Tested on 2026-12-27: 10 of 10 in Debug and Release; all tests of the canvases but those of the theremin, which did not change; the ride over the whole mix in six parts; `stage5_window.py` against the installed copy (24 closings, at most 0.25 s; it needs `--app` with the installed program, as the one in `build` finds Qt only inside the toolchain). Installed over 0.6.0 and launched from Start, with its history kept.
+- Setup is 273 MB, 81 MB before: the maps of Mercury, the Earth, the Moon and Mars are 45 MB each, as the films in 4K need them.
 - The playback, resume and interface code came back from commit `ba4fff2` without the tunnel, tempo and camera parts. New are the song clock (`core/domain/src/player.rs`), the reading of cues (`maps.rs`) and the canvas program's keeper (`services/`).
-- Tested in Debug and Release: 10 of 10 in each. Also tried by hand on 2026-12-24: full screen and back, pause, an album of two songs with a cue map each, a canvas killed while playing (a new one after 2.4 s), closing (nothing left running), and the installed copy from Start.
-- `tests/stage2_chapters.py`, `stage3_resume.py` and `stage5_window.py` pass: chapters, resume after a kill, exits, closing the window, the space bar. They need albums of an hour or more, given by their full paths. The window closes within 0.24 s.
+- Tried by hand on 2026-12-24 with 0.6.0: full screen and back, pause, an album of two songs with a cue map each, a canvas killed while playing (a new one after 2.4 s), closing (nothing left running), and the installed copy from Start.
+- `tests/stage2_chapters.py`, `stage3_resume.py` and `stage5_window.py` pass: chapters, resume after a kill, exits, closing the window, the space bar. They need albums of an hour or more, given by their full paths. The window closes within 0.24 s. Stages 2 and 3 were not run again for 0.7.0.
 - The canvas program comes to the front when it opens. `Canvas::keepKeys` keeps the keyboard with the player; `stage5_window.py` fails without it.
 - Not tried: a real double-click on the picture, two screens with different scaling, several hours of play.
 - The next song's ride is only made ready when that song begins, so its picture can start up to about a second late.
 - Picture against sound: 21 ms early, `experiments/live-sync`.
-- Playing, the canvas takes 6 to 13% of one processor core and the player under 1%. Paused, the canvas takes about 1%.
+- Playing Xanadu, the canvas takes 6 to 13% of one processor core and the player under 1%; the Orb Mix 27% and 1%, and 1.1 GB of memory. Paused, the canvas takes about 1%.
 
 ## Canvases
 
-**The second version of the ride** is built as `docs/orb-ride-2.md` plans it; `Orb-ride-2-sample.mp4` in this folder shows 94 seconds of it (18:24 to 19:22 and 38:16 to 38:52). The song folder is made with `mix/make_orb_ride.py build/orb/whole build/orb/mix/stems build/orb/second build/orb/words-shown` and `canvases/tools/add_sound.py build/orb/second`. Checked on 2026-12-25: all tests pass, over the whole mix in three parts; the music painted on the ground is the same, byte for byte, as in the first version. Laying out the whole ride takes 11.3 s, 7.6 s before. The 135 lines of words come from Ian's subtitles, each timed to the voice; `docs/orb-ride-2.md` says how.
+**The second version of the ride** is built as `docs/orb-ride-2.md` plans it; `Orb-ride-2-sample.mp4` in this folder shows 94 seconds of it (18:24 to 19:22 and 38:16 to 38:52). The film was made with the code of commit `6c6c76d`, and its song folder `build/orb/second` can be read only by that; the code since then reads `build/orb/player`. Checked on 2026-12-25: all tests pass, over the whole mix in three parts; the music painted on the ground is the same, byte for byte, as in the first version. Laying out the whole ride takes 11.3 s, 7.6 s before. The 135 lines of words come from Ian's subtitles, each timed to the voice; `docs/orb-ride-2.md` says how.
 
 Ian saw the samples and said on 2026-12-25 to film the whole. It has a thin frame round the picture, and the music runs through the darker strip outside it (`"frame"` and `"running"` in `show.json`, from `mix/orb_route.json`). It was filmed into `Orb-ride-2-whole.mp4` (17.0 GB), on a hidden desktop so that the black windows come up in nobody's way:
 
@@ -80,7 +92,7 @@ The journey through the Beastie Boys mix is built, from Neptune to the Sun and o
 & "$env:LOCALAPPDATA\Programs\Godot-4.8-TubeCity\Godot_v4.8-stable_win64.exe" --path D:\titania\mka-desktop\canvases -- --song=D:/titania/mka-desktop/build/beasties/song
 ```
 
-- The installed player does not have it yet.
+- The installed player has this ride, but no album has been packed with it. `mix/pack_album.py` can do that.
 - This is the thirteenth version of the ride, made on 2026-12-24: only the wireframe of space-time, the Sun, the planets with their rings and moons, the stars and the Milky Way. After seeing two songs filmed, Ian had everything else taken out: the squares of light, dust, comets, rocks, Van Allen belts and the man on the moons. The drums light the lines of the wireframe ahead of us, and nothing else answers the music. The twelfth version, with the squares in patterns, is in Git at `23fb3f1`; the scripts that heard who was on, up to `4e4b3d8`.
 - The planets and moons stand where JPL's Horizons puts them at noon on 24 December 2026 (`canvases/space_time/journey.gd`). Every world is passed at about the same height, 20,000 km (`HEIGHT` in `solar.gd`), so they look as large against each other as they are. Before, small ones were passed much nearer. Checked on 2026-12-24 against orbits, sizes and moon distances written down apart from the code (`build/drawn.py`): the ways between the planets agree to 0.01 au, and each world is drawn as large as it looks from there, within 4% in the middle.
 - We come from the heliopause at 120 au and go back out to it. The most is 1,460 times the speed of light. Neptune to Uranus is 26.4 au in six and a half minutes. Each planet is met once on the way in; on the way out the Earth and Jupiter.
@@ -115,7 +127,16 @@ GeForce GTX 1660 Ti, 3840 x 2160, the Godot 4.8 editor program, a whole song run
 
 These are of the thirteenth version. The twelfth took 6.67 and 7.14 ms in the middle. A frame has 16.67 ms at 60 Hz. The card slows as it warms, so compare versions turn about, in the same minutes.
 
-Getting the mix ready takes 7 s for the flight alone and up to 12 s with every test running at once, and Xanadu about 3 s: the flight is worked out as a whole before the song begins. The player should do this while something else is shown.
+The Orb Mix as painted from its cues, against the film's code, turn about on 2026-12-27, 52 minutes in 20 s, in 4K:
+
+| Code | Frame, middle | 99% under | Longest | Graphics | Script |
+| --- | --- | --- | --- | --- | --- |
+| Film | 8.33 ms | 9.38 ms | 14.28 ms | 7.23 ms | 2.42 ms |
+| 0.7.0 | 8.33 ms | 11.11 ms | 15.06 ms | 7.39 ms | 3.07 ms |
+
+Run through this fast, it paints new beats in almost every frame. Played, it paints four beats at a time, about every two seconds: 2.1 ms, 4.4 at most.
+
+Getting the Beastie Boys mix ready takes 7 s for the flight alone and up to 12 s with every test running at once, and Xanadu about 3 s: the flight is worked out as a whole before the song begins. The player does this while the music already plays.
 
 ## Kept
 
@@ -124,4 +145,4 @@ Getting the mix ready takes 7 s for the flight alone and up to 12 s with every t
 
 ## On this computer
 
-Version 0.6.0 is installed over 0.5.0, with its settings and history kept. The videos and pictures of the first version are still in this folder, ignored by Git. `BPM-backup` holds the original chapter data of the music library from before tempo tags were written. Do not delete it.
+Version 0.7.0 is installed over 0.6.0, with its settings and history kept. The repository is https://github.com/ianrastall/mka-desktop; each version is a tag and a release with its Setup. The videos and pictures of the first version are still in this folder, ignored by Git. `BPM-backup` holds the original chapter data of the music library from before tempo tags were written. Do not delete it.

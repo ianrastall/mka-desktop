@@ -1,5 +1,5 @@
 extends "res://voyager/hud.gd"
-## What is written over the picture, where a song's folder asks for it in show.json:
+## What is written over the picture, where a song's map asks for it in "show":
 ##
 ##   {"names": true, "speed": true, "fade": [10, 20], "words": [{"text": "...", "from": 1.0, "to": 2.5}]}
 ##
@@ -20,11 +20,6 @@ const LEAST := 1.3               # Seconds a line of words stays at least, if th
 
 var about := {}
 var ride: Node3D
-
-
-static func read(path: String) -> Dictionary:
-	var it = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-	return it if it is Dictionary else {}
 
 
 ## Puts it over a ride.
