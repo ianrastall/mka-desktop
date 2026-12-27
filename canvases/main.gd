@@ -3,7 +3,7 @@ extends Node
 ##
 ##   godot --path canvases -- --song=FOLDER [--at=SECONDS] [--shots=T,T,T --out=FOLDER] [--measure=SECONDS] [--window=WxH] [--to=SECONDS]
 
-const Canvas := preload("res://space_time/space_time.gd")
+const Canvases := preload("res://canvases.gd")            # The song says which, or --canvas=NAME.
 const Voyager := preload("res://voyager/voyager.gd")      # Has no song: --canvas=voyager
 const Theremin := preload("res://theremin/theremin.gd")   # Has a song folder of its own kind: --canvas=theremin
 
@@ -37,7 +37,9 @@ func _ready() -> void:
 			push_error(map.error)
 			get_tree().quit(1)
 			return
-	canvas = Theremin.new() if theremin else Voyager.new() if alone else Canvas.new()
+		if args.has("canvas"):
+			map.canvas = args.canvas
+	canvas = Theremin.new() if theremin else Voyager.new() if alone else Canvases.of(map).new()
 	add_child(canvas)
 	if theremin:
 		canvas.open(folder)

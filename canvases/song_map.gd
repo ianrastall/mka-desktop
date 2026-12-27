@@ -7,10 +7,14 @@ const RATE := 60
 const LINE_RATE := 100       # How often a second the line of the bass is written down,
 const RISE_BEAT := 8         # and how often a beat the height of the ground is, at so many places across.
 const RISE_WIDE := 64
+const BAR_RATE := 30         # How often a second the frequency bars are written down, and how many there are.
+const BARS := 96
 
+var title := ""
+var canvas := ""                       # Which canvas the song wants: see canvases.gd.
 var length := 0.0
 var measures := PackedFloat64Array()
-var sections: Array[Dictionary] = []   # start, end, level (0 quietest part of this song, 1 loudest), voice, alike
+var sections: Array[Dictionary] = []   # start, end, level (0 quietest part of this song, 1 loudest), intensity (as given), voice, alike
 var drums: Array[Dictionary] = []      # time, kind, strength
 var notes: Array[Dictionary] = []      # time, length, pitch (0 lowest for its instrument, 1 highest), tone (as in MIDI), strength, instrument
 var voice: Array[Vector2] = []
@@ -22,6 +26,8 @@ var bass := PackedByteArray()          # The line of the bass, LINE_RATE times a
 var rise := PackedByteArray()          # What lifts the ground, RISE_BEAT rows a beat of RISE_WIDE places: five times the units of the canvas.
 var looks: Array[Dictionary] = []      # For each section the colors of what is painted on the way: line, bass, kick, snare, hat, high; few: a drum lights one square a side.
 var show := {}                         # What is written over the picture: see labels.gd.
+var bars := PackedByteArray()          # How high each frequency bar is, BAR_RATE rows a second of BARS bytes: 255 is half the picture.
+var city := {}                         # What Tube City is told about the song: see tube_city/ride.gd.
 var error := ""
 
 
@@ -37,6 +43,8 @@ static func read(path: String) -> SongMap:
 
 static func from(data: Dictionary) -> SongMap:
 	var map := SongMap.new()
+	map.title = str(data.get("title", ""))
+	map.canvas = str(data.get("canvas", ""))
 	map.length = float(data.get("length", 0))
 	if not (map.length > 0 and map.length < 36000):
 		map.error = "The map has no usable length."
@@ -51,10 +59,10 @@ static func from(data: Dictionary) -> SongMap:
 		low = minf(low, float(s.intensity))
 		high = maxf(high, float(s.intensity))
 	for s in data.get("sections", []):
-		map.sections.append({start = float(s.start), end = float(s.end), voice = bool(s.get("voice", false)), alike = str(s.get("alike", "")), name = str(s.get("name", "")),
+		map.sections.append({start = float(s.start), end = float(s.end), voice = bool(s.get("voice", false)), alike = str(s.get("alike", "")), name = str(s.get("name", "")), intensity = float(s.intensity),
 				level = (float(s.intensity) - low) / (high - low) if high - low > 0.02 else 0.5})
 	if map.sections.is_empty():
-		map.sections.append({start = 0.0, end = map.length, voice = false, alike = "", name = "", level = 0.5})
+		map.sections.append({start = 0.0, end = map.length, voice = false, alike = "", name = "", intensity = 0.5, level = 0.5})
 	for d in data.get("drums", []):
 		map.drums.append({time = float(d[0]), kind = str(d[1]), strength = float(d[2])})
 	for i in range(1, map.sections.size()):        # Too short to be a change of pace.
@@ -86,6 +94,10 @@ static func from(data: Dictionary) -> SongMap:
 		for l in data.get("looks", []):
 			map.looks.append(l)
 	map.show = data.get("show", {})
+	map.city = data.get("city", {})
+	var rows: Dictionary = data.get("bars", {})
+	if int(rows.get("rate", 0)) == BAR_RATE and int(rows.get("lanes", 0)) == BARS:
+		map.bars = Marshalls.base64_to_raw(str(rows.get("rows", "")))
 	var given: Dictionary = data.get("sound", {})
 	if int(given.get("rate", 0)) == RATE and int(given.get("lanes", 0)) == LANES:
 		map.sound = Marshalls.base64_to_raw(str(given.get("rows", "")))

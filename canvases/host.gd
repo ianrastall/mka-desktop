@@ -16,7 +16,7 @@ extends Node
 ##
 ## When the player goes away its end of the input closes, and the canvas closes with it.
 
-const Canvas := preload("res://space_time/space_time.gd")
+const Canvases := preload("res://canvases.gd")
 
 var reader := Thread.new()
 var planner: Thread            # Lays out the flight of a song, which takes seconds for a long one. The window answers meanwhile.
@@ -140,7 +140,7 @@ func lay_out() -> void:
 		planner = Thread.new()
 		planner.start(func() -> Dictionary:
 			var map := SongMap.read(folder.path_join("map.json"))
-			return {map = map} if map.error else {map = map, plan = Canvas.plan(map)})
+			return {map = map} if map.error else {map = map, plan = Canvases.of(map).plan(map)})
 	ease_off()
 
 
@@ -150,7 +150,7 @@ func take(got: Dictionary) -> void:
 		return
 	if canvas:
 		canvas.free()
-	canvas = Canvas.new()
+	canvas = Canvases.of(got.map).new()
 	add_child(canvas)
 	if patch:
 		patch.move_to_front()

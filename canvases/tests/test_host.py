@@ -1,6 +1,6 @@
 """Checks the canvas host without a window: commands, the clock, and closing when the player goes.
 
-    uv run --offline --no-project python canvases/tests/test_host.py GODOT SONG_FOLDER
+    uv run --offline --no-project python canvases/tests/test_host.py GODOT SONG_FOLDER [ANOTHER_FOR_TUBE_CITY]
 """
 import subprocess
 import sys
@@ -8,7 +8,7 @@ import threading
 import time
 from pathlib import Path
 
-godot, song = sys.argv[1:]
+godot, song, *city = sys.argv[1:]
 canvases = Path(__file__).resolve().parents[1]
 failed = []
 
@@ -65,6 +65,18 @@ check(seen and all(t == 50 for _, t in seen), "it stands still when paused")
 sent = h.say("song C:/no such folder")
 check(h.wait("error", sent)[0], "a folder without a map gives an error")
 check(h.p.poll() is None and h.drew(time.perf_counter() - 0.2, time.perf_counter()), "and the old song stays")
+if city:
+    sent = h.say("song " + city[0], "time 20 1")
+    check(h.wait("ready", sent)[0], "a song for Tube City takes its place")
+    time.sleep(1.5)
+    now = time.perf_counter()
+    seen = [t for _, t in h.drew(now - 0.5, now)]
+    check(len(seen) > 10 and seen[-1] > 20.5, "and is drawn on the clock")
+    sent = h.say("song " + song, "time 30 1")
+    check(h.wait("ready", sent)[0], "and a song for the solar system comes back")
+    time.sleep(1.0)
+    now = time.perf_counter()
+    check(len(h.drew(now - 0.5, now)) > 10, "and is drawn")
 h.say("quit")
 check(h.p.wait(10) == 0, "it quits when told")
 

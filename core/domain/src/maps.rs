@@ -126,11 +126,58 @@ struct Show {
     words: Vec<Words>,
 }
 
+/// The frequency bars along the bottom: how high each is, a byte each, as base64.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct Bars {
+    rate: u32,
+    lanes: u32,
+    rows: String,
+}
+
+/// Ten colors for the ten parts of the tube, and the pattern of its wall.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct CityLook {
+    #[serde(default)]
+    wall: String,
+    tones: [Color; 10],
+}
+
+/// What Tube City is told about a song. It works out for itself what is left out.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct City {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    looks: Vec<CityLook>,
+    /// From when, and which of the looks.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    when: Vec<(f64, u32)>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    tints: Vec<Color>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    depth: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    turn: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    low: Option<f64>,
+    /// From when, and how many times the first speed.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    speed: Vec<(f64, f64)>,
+    /// Which of the ten colors each big moment brings.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    floods: Vec<u32>,
+    /// From, to, and how much of the light stays.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    calm: Vec<(f64, f64, f64)>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct Map {
     #[serde(default)]
     title: String,
     length: f64,
+    /// Which canvas the song wants. Without one, or with one that is not known, it is the solar system.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    canvas: String,
     #[serde(default)]
     measures: Vec<f64>,
     #[serde(default)]
@@ -162,6 +209,10 @@ struct Map {
     looks: Vec<Look>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     show: Option<Show>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    bars: Option<Bars>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    city: Option<City>,
 }
 
 #[derive(Deserialize)]
@@ -201,6 +252,23 @@ fn rows(text: &str, long: usize) -> bool {
         && body.iter().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/'))
 }
 
+impl City {
+    fn good(&self, time: impl Fn(f64) -> bool) -> bool {
+        let share = |s: f64| (0.0..=1.0).contains(&s);
+        let some = |v: Option<f64>| v.is_none_or(|v| (0.1..=4.0).contains(&v));
+        self.looks.len() <= 4
+            && self.looks.iter().all(|l| l.wall.len() <= MAX_WORD && l.tones.iter().flatten().all(|c| share(*c)))
+            && self.when.iter().all(|(t, k)| time(*t) && (*k as usize) < self.looks.len())
+            && self.when.windows(2).all(|w| w[1].0 > w[0].0)
+            && self.tints.iter().flatten().all(|c| share(*c))
+            && [self.depth, self.turn, self.low].into_iter().all(some)
+            && self.speed.iter().all(|(t, v)| time(*t) && (1.0..=4.0).contains(v))
+            && self.speed.windows(2).all(|w| w[1].0 > w[0].0)
+            && self.floods.iter().all(|k| *k < 10)
+            && self.calm.iter().all(|(a, b, s)| time(*a) && time(*b) && b >= a && share(*s))
+    }
+}
+
 impl Map {
     /// Leaves out what falls outside the song, such as measures counted past its end.
     fn trim(&mut self) {
@@ -228,6 +296,12 @@ impl Map {
             self.route.len(),
             self.looks.len(),
             self.show.as_ref().map_or(0, |s| s.words.len()),
+            self.city.as_ref().map_or(0, |c| {
+                [c.when.len(), c.tints.len(), c.speed.len(), c.floods.len(), c.calm.len()]
+                    .into_iter()
+                    .max()
+                    .unwrap_or(0)
+            }),
         ];
         if lists.iter().any(|n| *n > MAX_ENTRIES) {
             return Err("a song has too many cues".into());
@@ -263,6 +337,9 @@ impl Map {
             && self.sound.as_ref().is_none_or(|s| s.rate == 60 && s.lanes == 16 && rows(&s.rows, 16))
             && self.bass.as_ref().is_none_or(|b| b.rate == 100 && rows(&b.rows, 2))
             && self.rise.as_ref().is_none_or(|r| r.per_beat == 8 && r.wide == 64 && rows(&r.rows, 64))
+            && word(&self.canvas)
+            && self.bars.as_ref().is_none_or(|b| b.rate == 30 && b.lanes == 96 && rows(&b.rows, 96))
+            && self.city.as_ref().is_none_or(|c| c.good(time))
             && (self.looks.is_empty() || self.looks.len() == self.sections.len())
             && self
                 .looks
@@ -423,6 +500,53 @@ mod tests {
             (r#""beats":[0,1]"#, r#""beats":[1,1]"#),
         ] {
             let text = painted();
+            assert!(text.contains(from), "{from}");
+            assert!(parse(&text.replace(from, to), 10.0).is_err(), "{to}");
+        }
+    }
+
+    /// What Tube City adds.
+    fn tube() -> String {
+        let tones = ["[1,0.5,0]"; 10].join(",");
+        MAP.replace(
+            r#""big":[[4,1]]"#,
+            &format!(
+                r#""big":[[4,1]],"canvas":"tube_city","bars":{{"rate":30,"lanes":96,"rows":"{}"}},
+                "city":{{"looks":[{{"wall":"waves","tones":[{tones}]}}],"when":[[5,0]],"tints":[[1,0.5,0.2]],"depth":0.9,"low":1.5,
+                "speed":[[0,1.5],[4,3.5]],"floods":[3],"calm":[[2,3,0.6]]}}"#,
+                "A".repeat(128)
+            ),
+        )
+    }
+
+    #[test]
+    fn passes_on_the_canvas_and_what_tube_city_needs() {
+        let song = parse(&tube(), 10.0).unwrap().remove(0);
+        let copy = serde_json::to_string(&song.map).unwrap();
+        assert_eq!(serde_json::from_str::<Map>(&copy).unwrap(), song.map);
+        assert!(copy.contains(r#""canvas":"tube_city""#) && copy.contains("waves") && !copy.contains(r#""turn":"#));
+        let plain = serde_json::to_string(&parse(MAP, 10.0).unwrap()[0].map).unwrap();
+        assert!(["canvas", "bars", "city"].iter().all(|k| !plain.contains(&format!(r#""{k}":"#))));
+    }
+
+    #[test]
+    fn refuses_a_tube_city_that_does_not_fit() {
+        for (from, to) in [
+            (r#""canvas":"tube_city""#, r#""canvas":7"#),
+            (r#""lanes":96"#, r#""lanes":95"#),
+            (r#""rate":30"#, r#""rate":3000"#),
+            (r#""tones":[[1,0.5,0],"#, r#""tones":["#),
+            (r#""tones":[[1,0.5,0],"#, r#""tones":[[1,0.5,7],"#),
+            (r#""when":[[5,0]]"#, r#""when":[[5,1]]"#),
+            (r#""when":[[5,0]]"#, r#""when":[[500,0]]"#),
+            (r#""depth":0.9"#, r#""depth":0"#),
+            (r#"[4,3.5]"#, r#"[4,35]"#),
+            (r#"[4,3.5]"#, r#"[0,3.5]"#),
+            (r#""floods":[3]"#, r#""floods":[10]"#),
+            (r#""floods":[3]"#, r#""floods":[-1]"#),
+            (r#"[2,3,0.6]"#, r#"[3,2,0.6]"#),
+        ] {
+            let text = tube();
             assert!(text.contains(from), "{from}");
             assert!(parse(&text.replace(from, to), 10.0).is_err(), "{to}");
         }

@@ -1,11 +1,23 @@
 # MKA Desktop, second version
 
-Version 0.7.0 plays an MKA and shows the ride through the solar system as it was filmed for the Orb Mix, live, in the window or on the full screen. [The vision](docs/vision.md) says what the second version is, the rules it follows and what is still open. The program that makes the cue data is `D:\titania\mka-studio`; it does not write this player's cues yet.
+Version 0.8.0 plays an MKA and shows its picture live, in the window or on the full screen: the ride through the solar system as it was filmed for the Orb Mix, or Tube City as in the Rush video. The song says which. [The vision](docs/vision.md) says what the second version is, the rules it follows and what is still open. The program that makes the cue data is `D:\titania\mka-studio`; it does not write this player's cues yet.
 
 ## The player
 
 - `Orb Mix.mka` in this folder is the album to try it with: 52 minutes, nine tracks, with its cues. `Xanadu with cues.mka` has the plainer ride, without a line of the bass. Git ignores both, as they hold recordings.
-- New in 0.7.0: the cue file holds all that the filmed ride needs (`docs/cue-file.md`), and the canvas paints the way from it (`canvases/space_time/music_way.gd`). Before, that took 190 MB of prepared files that only the films could read. The Orb Mix takes 9.4 MB. It is made with:
+- New in 0.8.0: a song names its canvas in its map, and Tube City is the second one (`canvases/tube_city`, `docs/cue-file.md`). `Tom Sawyer.mka` in this folder is the song to try it with; Git ignores it. It is made with:
+
+  ```powershell
+  uv run --no-project --with numpy --with scipy python mix/make_tube_city.py D:/rush-mix-viz F:/rush-playlist-work/songs tomsawyer build/tube-city/tomsawyer 124.4-125.6 133.9-135.1
+  uv run --no-project --with numpy python canvases/tools/add_sound.py build/tube-city/tomsawyer
+  python mix/pack_album.py build/tube-city/tomsawyer "Tom Sawyer tracklist.txt" "Tom Sawyer.mka"
+  ```
+
+- Tube City held against the numbers the video recorded for Tom Sawyer, at 491 moments: way, speed, height, look, chambers and big moments are the same. How strongly the light follows the loudness is close but not the same (it correlates at 0.82 to 0.97), as the player works from the frequency bars and the video measured the recording and its separated bass. Side by side at 14 moments the pictures are alike; the greatest difference is at 2:55, where the waves of the wall stand elsewhere. Not taken over: the camera that comes from the song before, and the next song's mouth at the end. The blur of speed is worked out along the tube only.
+- Flashing in Tom Sawyer by the rule of the broadcasters (three flashes in a second, a tenth of full light): at most 24% of the picture, after the light is held back at 2:04 and 2:14; a quarter is the limit. By the stricter rule used for the ride, a change within 4 frames, many single beats pass a quarter, up to about half. The video has the same beats. Xanadu and the test song, shown in Tube City without anything held back, reach 18% and 7% by the first rule.
+- Tube City in 4K, 2026-12-27, GTX 1660 Ti, turn about with Xanadu in the solar system: a frame 10.0 ms in the middle and 11.1 at 99% (Xanadu 7.1 and 8.3), graphics 9.4 and 10.5, script 0.2 and 0.3. A song is laid out in 0.2 to 0.6 s, a mix of 53 minutes in 2.6 s.
+- Tested for 0.8.0: 10 of 10 in Debug and Release; the canvas tests, with the new `test_tube_city.gd` and a change from one canvas to the other and back in `test_host.py`. Not run: the theremin, which did not change, and the ride over the Orb and Beastie mixes. `Tom Sawyer.mka` and Xanadu were played in the installed copy; `stage5_window.py` passes against it (24 closings, at most 0.22 s).
+- From 0.7.0: the cue file holds all that the filmed ride needs (`docs/cue-file.md`), and the canvas paints the way from it (`canvases/space_time/music_way.gd`). Before, that took 190 MB of prepared files that only the films could read. The Orb Mix takes 9.4 MB. It is made with:
 
   ```powershell
   uv run --with numpy --with scipy python mix/make_orb_ride.py build/orb/whole build/orb/mix/stems build/orb/player build/orb/words-shown
@@ -14,12 +26,12 @@ Version 0.7.0 plays an MKA and shows the ride through the solar system as it was
   ```
 
 - Held against the film's own code at 30 moments over the whole mix, 2026-12-27: at 29 of them at most 0.56% of the picture differs, most of it at the edges of squares and of the lifted ground. At 0:15 it is 2.0%, as the beats now lie evenly between their times where the beat has not begun. The flight, the worlds and the words are the same.
-- A long mix is laid out on a thread of its own while the window answers: 6 to 9 s for the Orb Mix, during which the music plays and the picture is said to be on its way. Before, the player would have ended the canvas after 6 s. The canvas says `working` every second meanwhile, and the player waits as long as it does.
-- Tested on 2026-12-27: 10 of 10 in Debug and Release; all tests of the canvases but those of the theremin, which did not change; the ride over the whole mix in six parts; `stage5_window.py` against the installed copy (24 closings, at most 0.25 s; it needs `--app` with the installed program, as the one in `build` finds Qt only inside the toolchain). Installed over 0.6.0 and launched from Start, with its history kept.
+- A long mix is laid out on a thread of its own while the window answers: 6 to 9 s for the Orb Mix, during which the music plays and the picture is said to be on its way. In 0.6.0 the player would have ended the canvas after 6 s. The canvas says `working` every second meanwhile, and the player waits as long as it does.
+- Tested for 0.7.0 on 2026-12-27: 10 of 10 in Debug and Release; all tests of the canvases, those of the theremin after the release; the ride over the whole mix in six parts; `stage5_window.py` against the installed copy (24 closings, at most 0.25 s; it needs `--app` with the installed program, as the one in `build` finds Qt only inside the toolchain). Installed over 0.6.0 and launched from Start, with its history kept.
 - Setup is 273 MB, 81 MB before: the maps of Mercury, the Earth, the Moon and Mars are 45 MB each, as the films in 4K need them.
 - The playback, resume and interface code came back from commit `ba4fff2` without the tunnel, tempo and camera parts. New are the song clock (`core/domain/src/player.rs`), the reading of cues (`maps.rs`) and the canvas program's keeper (`services/`).
 - Tried by hand on 2026-12-24 with 0.6.0: full screen and back, pause, an album of two songs with a cue map each, a canvas killed while playing (a new one after 2.4 s), closing (nothing left running), and the installed copy from Start.
-- `tests/stage2_chapters.py`, `stage3_resume.py` and `stage5_window.py` pass: chapters, resume after a kill, exits, closing the window, the space bar. They need albums of an hour or more, given by their full paths. The window closes within 0.24 s. Stages 2 and 3 were not run again for 0.7.0.
+- `tests/stage2_chapters.py`, `stage3_resume.py` and `stage5_window.py` pass: chapters, resume after a kill, exits, closing the window, the space bar. They need albums of an hour or more, given by their full paths. The window closes within 0.24 s. Give the paths with backslashes. Stages 2 and 3 were not run again for 0.7.0 and 0.8.0.
 - The canvas program comes to the front when it opens. `Canvas::keepKeys` keeps the keyboard with the player; `stage5_window.py` fails without it.
 - Not tried: a real double-click on the picture, two screens with different scaling, several hours of play.
 - The next song's ride is only made ready when that song begins, so its picture can start up to about a second late.
