@@ -13,6 +13,22 @@ Version 0.8.0 plays an MKA and shows its picture live, in the window or on the f
   python mix/pack_album.py build/tube-city/tomsawyer "Tom Sawyer tracklist.txt" "Tom Sawyer.mka"
   ```
 
+- The video's other ten Tube City songs lie beside it as MKAs since 2026-12-27: 2112, By-Tor and the Snow Dog, Cygnus X-1, Distant Early Warning, Marathon, Red Barchetta, Subdivisions, The Spirit of Radio, Working Man and YYZ. They are made in the same way, with a tracklist of one line. After FILM and SONGS come the name, the folder and where the light is held back besides the places of the video:
+
+  ```text
+  2112         222.9-225.1 228.9-230.1 302.9-304.1 775.9-777.1 863.9-865.1
+  barchetta
+  bytor        234.4-235.6 244.4-245.6
+  cygnus
+  marathon
+  spirit       170.4-171.6
+  subdivisions 220.4-221.6 228.9-230.1 266.4-267.6
+  warning      82.9-84.1 159.9-161.6 200.9-202.1 223.9-226.6 262.9-266.6
+  workingman   186.4-187.6
+  yyz          223.9-225.1
+  ```
+
+  By the rule of the broadcasters none passes a quarter of the picture anywhere; several come up to it. All ten pass `test_tube_city.gd`, and each was played for some seconds in the installed player. Against the video's numbers, every two seconds: height, look, chambers, big moments and the place round the tube are the same, but in Cygnus X-1. There the video whirls round the tube two and a half times as fast from about 8:05 to 9:09, a rule for that song alone that the cue file cannot say. Some notes light up on the other side, and some openings lie elsewhere. The video's first three songs (Territories, Xanadu, The Big Money) were made by older programs and are not among them.
 - Tube City held against the numbers the video recorded for Tom Sawyer, at 491 moments: way, speed, height, look, chambers and big moments are the same. How strongly the light follows the loudness is close but not the same (it correlates at 0.82 to 0.97), as the player works from the frequency bars and the video measured the recording and its separated bass. Side by side at 14 moments the pictures are alike; the greatest difference is at 2:55, where the waves of the wall stand elsewhere. Not taken over: the camera that comes from the song before, and the next song's mouth at the end. The blur of speed is worked out along the tube only.
 - Flashing in Tom Sawyer by the rule of the broadcasters (three flashes in a second, a tenth of full light): at most 24% of the picture, after the light is held back at 2:04 and 2:14; a quarter is the limit. By the stricter rule used for the ride, a change within 4 frames, many single beats pass a quarter, up to about half. The video has the same beats. Xanadu and the test song, shown in Tube City without anything held back, reach 18% and 7% by the first rule.
 - Tube City in 4K, 2026-12-27, GTX 1660 Ti, turn about with Xanadu in the solar system: a frame 10.0 ms in the middle and 11.1 at 99% (Xanadu 7.1 and 8.3), graphics 9.4 and 10.5, script 0.2 and 0.3. A song is laid out in 0.2 to 0.6 s, a mix of 53 minutes in 2.6 s.
