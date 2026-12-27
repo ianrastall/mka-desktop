@@ -41,6 +41,7 @@ Tube City needs nothing but a length, and more of the map makes it better. It wo
 | `when` | `[time, look]`: when it goes over to which look |
 | `tints` | `[r, g, b]`, one after the other for each new section. 0.5 leaves a color as it is, 1 doubles it. |
 | `speed` | `[time, times]`: from when, and how many times 3,500 km/h, from 1 to 4 |
+| `spin` | `[from, to, degrees]`: the sections that begin there take us round the tube so many degrees a second, at most 45. The usual is 3 to 13. |
 | `floods` | For each big moment, which of the ten tones it brings |
 | `calm` | `[from, to, share]`: where the light is held back, and how much of it stays |
 | `depth`, `turn`, `low` | How deep the chambers are, how fast we circle the tube and how low we fly, 1 being the usual, from 0.1 to 4 |

@@ -45,6 +45,7 @@ from songs import SONGS  # noqa: E402  The video's own list.
 title = next(s[1] for s in SONGS if s[0] == name)
 length = float(f["END"])
 look = f["LK"]
+spin = dict(spin=[[485, 549, 25]]) if name == "cygnus" else {}      # The one rule of the score for one song: near its end it whirls.
 share = lambda x: round(float(np.clip(x, 0, 1)), 4)
 at = lambda t: round(float(t), 4)
 sections = [dict(start=at(max(s["a"], 0)), end=at(min(s["b"], length)), intensity=share(s["I"]), voice=s["V"], alike=str(s["k"])) for s in f["SEC"]]
@@ -65,7 +66,7 @@ song = dict(
     city=dict(
         looks=[dict(wall=WALLS[w], tones=[[round(c / 255, 4) for c in rgb] for rgb in tones[:10]]) for tones, w in look["looks"]],
         when=[[at(t), int(k)] for t, k in f["marks"] if t < length], tints=[[round(c / 2, 4) for c in m] for m in look["moods"]],
-        depth=look["depth"], turn=look["orbit"], low=look["low"], speed=[[at(t), round(float(2**v), 4)] for t, v in f["SP"]],
+        depth=look["depth"], turn=look["orbit"], low=look["low"], **spin, speed=[[at(t), round(float(2**v), 4)] for t, v in f["SP"]],
         floods=[int(k) for k in f["order_"][:len(f["HITS"])]], calm=sorted([a, b, k] for a, b, k in [*f["calm"], *more])))
 (out / "map.json").write_text(json.dumps(song, separators=(",", ":"), default=float), encoding="utf-8", newline="\n")
 if not (out / "song.wav").exists():

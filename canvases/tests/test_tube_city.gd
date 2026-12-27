@@ -57,7 +57,7 @@ func told() -> Dictionary:
 	for i in 10:
 		tones.append([i / 10.0, 0.5, 1.0 - i / 10.0])
 	return {length = 60.0, canvas = "tube_city", big = [[20.0, 1.0], [40.0, 0.5]], sections = [{start = 0, end = 20, intensity = 0.2}, {start = 20, end = 60, intensity = 0.9}],
-		city = {looks = [{wall = "waves", tones = tones}, {wall = "no such wall", tones = tones}], when = [[20, 1]], tints = [[1, 0.5, 0.2]], speed = [[0, 1.5], [20, 3.5]], floods = [3, 4], calm = [[19, 22, 0.5]]}}
+		city = {looks = [{wall = "waves", tones = tones}, {wall = "no such wall", tones = tones}], when = [[20, 1]], tints = [[1, 0.5, 0.2]], speed = [[0, 1.5], [20, 3.5]], floods = [3, 4], spin = [[15, 30, 25]], calm = [[19, 22, 0.5]]}}
 
 
 func choices() -> void:
@@ -68,6 +68,7 @@ func choices() -> void:
 	expect(absf(ride.at(10.0).speed - 1.5) < 0.05 and absf(ride.at(50.0).speed - 3.5) < 0.05, "a song sets its own speed")
 	expect(ride.at(20.5).flood_tone == 3 and ride.at(40.5).flood_tone == 4, "and the colors of its big moments")
 	expect(ride.at(5.0).look < 0.01 and ride.at(40.0).look > 0.99, "and when its look changes")
+	expect(absf((ride.lane_at(40.0) - ride.lane_at(39.0)) * 3.6 - 25.0) < 0.01 and (ride.lane_at(15.0) - ride.lane_at(14.0)) * 3.6 < 15.0, "and how fast it goes round the tube")
 	expect(ride.calm(20.0) < 0.6 and ride.calm(30.0) == 1.0, "and where the light is held back")
 
 

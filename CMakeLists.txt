@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(MkaDesktop VERSION 0.8.0 LANGUAGES C CXX)
+project(MkaDesktop VERSION 0.8.1 LANGUAGES C CXX)
 
 include(FetchContent)
 set(TITANIA_UI_REPOSITORY "https://github.com/ianrastall/titania-ui.git" CACHE STRING "titania-ui Git repository")

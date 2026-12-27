@@ -157,6 +157,9 @@ struct City {
     depth: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     turn: Option<f64>,
+    /// From, to, and how many degrees a second the sections that begin there take us round the tube.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    spin: Vec<(f64, f64, f64)>,
     #[serde(skip_serializing_if = "Option::is_none")]
     low: Option<f64>,
     /// From when, and how many times the first speed.
@@ -265,6 +268,7 @@ impl City {
             && self.speed.iter().all(|(t, v)| time(*t) && (1.0..=4.0).contains(v))
             && self.speed.windows(2).all(|w| w[1].0 > w[0].0)
             && self.floods.iter().all(|k| *k < 10)
+            && self.spin.iter().all(|(a, b, d)| time(*a) && time(*b) && b >= a && (0.0..=45.0).contains(d))
             && self.calm.iter().all(|(a, b, s)| time(*a) && time(*b) && b >= a && share(*s))
     }
 }
@@ -297,7 +301,7 @@ impl Map {
             self.looks.len(),
             self.show.as_ref().map_or(0, |s| s.words.len()),
             self.city.as_ref().map_or(0, |c| {
-                [c.when.len(), c.tints.len(), c.speed.len(), c.floods.len(), c.calm.len()]
+                [c.when.len(), c.tints.len(), c.spin.len(), c.speed.len(), c.floods.len(), c.calm.len()]
                     .into_iter()
                     .max()
                     .unwrap_or(0)
@@ -512,7 +516,7 @@ mod tests {
             r#""big":[[4,1]]"#,
             &format!(
                 r#""big":[[4,1]],"canvas":"tube_city","bars":{{"rate":30,"lanes":96,"rows":"{}"}},
-                "city":{{"looks":[{{"wall":"waves","tones":[{tones}]}}],"when":[[5,0]],"tints":[[1,0.5,0.2]],"depth":0.9,"low":1.5,
+                "city":{{"looks":[{{"wall":"waves","tones":[{tones}]}}],"when":[[5,0]],"tints":[[1,0.5,0.2]],"depth":0.9,"low":1.5,"spin":[[4,9,25]],
                 "speed":[[0,1.5],[4,3.5]],"floods":[3],"calm":[[2,3,0.6]]}}"#,
                 "A".repeat(128)
             ),
@@ -540,6 +544,10 @@ mod tests {
             (r#""when":[[5,0]]"#, r#""when":[[5,1]]"#),
             (r#""when":[[5,0]]"#, r#""when":[[500,0]]"#),
             (r#""depth":0.9"#, r#""depth":0"#),
+            (r#"[4,9,25]"#, r#"[9,4,25]"#),
+            (r#"[4,9,25]"#, r#"[4,9,-25]"#),
+            (r#"[4,9,25]"#, r#"[4,9,250]"#),
+            (r#"[4,9,25]"#, r#"[4,900,25]"#),
             (r#"[4,3.5]"#, r#"[4,35]"#),
             (r#"[4,3.5]"#, r#"[0,3.5]"#),
             (r#""floods":[3]"#, r#""floods":[10]"#),

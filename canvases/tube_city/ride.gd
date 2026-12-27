@@ -6,7 +6,7 @@ extends RefCounted
 ## bar, and we fly in as the next one starts. The drums are built into the tube at the place we pass when they are played.
 ## We circle the tube one way only.
 ##
-## The map may hold `city`, what is chosen for this song: looks, when, tints, depth, turn, low, speed, floods, calm. What it leaves
+## The map may hold `city`, what is chosen for this song: looks, when, tints, depth, turn, spin, low, speed, floods, calm. What it leaves
 ## out is worked out here. _init() takes about a second and touches nothing on the screen. at() gives any moment.
 
 const Held := preload("res://tube_city/held.gd")
@@ -357,7 +357,7 @@ func speed_at(t: float) -> float:
 # ---------------------------------------------------------------- the way
 
 func lay_way() -> void:
-	spin = by(func(p): return float(city.turn) * (3.0 + 2.0 * (p.kind % 3) if p.power < 0.40 else 13.0 if p.voice and p.power > 0.70 and p.kind % 2 else 10.0 if not p.voice and p.power > 0.66 else 4.0 + p.kind * 7 % 5), 3.5)
+	spin = by(degrees, 3.5)
 	var rows := ceili(length * RATE) + 1
 	way.resize(rows)
 	lanes.resize(rows)
@@ -368,6 +368,14 @@ func lay_way() -> void:
 		lanes[i] = lane
 		far += speed_at((i + 0.5) / RATE) * FIRST / RATE
 		lane += turning((i + 0.5) / RATE) / RATE
+
+
+## How fast a section takes us round the tube, in degrees a second.
+func degrees(p: Dictionary) -> float:
+	for s in city.get("spin", []):
+		if p.from >= float(s[0]) and p.from < float(s[1]):
+			return float(s[2])
+	return float(city.turn) * (3.0 + 2.0 * (p.kind % 3) if p.power < 0.40 else 13.0 if p.voice and p.power > 0.70 and p.kind % 2 else 10.0 if not p.voice and p.power > 0.66 else 4.0 + p.kind * 7 % 5)
 
 
 ## Lanes a second.
