@@ -1,14 +1,30 @@
-# The cue file
+# The Strophe file
 
-A draft, version 0. MKA Studio will define the real one. `core/domain/src/maps.rs` checks it and `canvases/song_map.gd` reads it.
+Version 1. A `.strophe` file is one song or a whole album: the music, the timed lyrics and the cues for the picture. `mix/pack_strophe.py` makes it and Strophe plays it.
 
-It is JSON, at most 32 MB, attached to the MKA under a name ending in `.cues.json`, or beside it as `ALBUM.cues.json`. It is data only. Everything in it is checked, and the canvas gets a copy with only what was understood.
+It is a Matroska audio file, so other players that read Matroska can play the sound. In it are:
+
+| Part | Holds | Needed |
+| --- | --- | --- |
+| Audio track | The music | Yes |
+| Chapters | The songs, with their titles | |
+| Attachment `cues.json` | The cues, as below | Without them there is no picture |
+| Attachment `lyrics.lrc` | The lyrics, timed from the beginning of the recording. A line may hold times for its words: `[01:02.50]<01:02.50>One <01:02.90>two` | |
+| Cover | As in any Matroska file | |
+
+A plain `.mka` may hold the same parts and is played in the same way. For any album the cues may also lie beside it as `ALBUM.cues.json`; those come first.
+
+# The cues
+
+`core/domain/src/maps.rs` checks them and `canvases/song_map.gd` reads them.
+
+They are JSON in UTF-8, at most 192 MB. They are data only. Everything in them is checked and put in order, and the canvas gets a copy with only what was understood. If they cannot be used, the player says why and plays the music.
 
 ```json
-{"format": "mka-cues", "version": 0, "duration": 2834.2, "songs": [{"start": 0.0, "map": {"length": 259.9}}]}
+{"format": "mka-cues", "version": 1, "duration": 2834.2, "songs": [{"start": 0.0, "map": {"length": 259.9}}]}
 ```
 
-`duration` is that of the recording. A file made for another recording is refused if it is off by more than half a second. `start` is where a song begins in the recording. All other times are seconds in the song. A file may also hold one map alone.
+A `version` greater than 1 is refused; 0 was the draft and is read in the same way. `duration` is that of the recording: cues made for another recording are refused if it is off by more than half a second, or if a song goes on past its end. `start` is where a song begins in the recording. All other times are seconds in the song. The JSON may also be one map alone. A song shorter than five seconds gets no picture.
 
 | In a map | Holds | Needed |
 | --- | --- | --- |
@@ -46,4 +62,4 @@ Tube City needs nothing but a length, and more of the map makes it better. It wo
 | `calm` | `[from, to, share]`: where the light is held back, and how much of it stays |
 | `depth`, `turn`, `low` | How deep the chambers are, how fast we circle the tube and how low we fly, 1 being the usual, from 0.1 to 4 |
 
-Lyrics belong to their writers. Leave `words` out of a cue file that you pass on.
+Lyrics belong to their writers. Leave them out, `words` too, when you pass on a file.

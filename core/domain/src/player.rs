@@ -389,7 +389,7 @@ impl Player {
             ("load-scripts", "no"),
             ("volume", volume_text.as_str()),
             ("mute", if mute { "yes" } else { "no" }),
-            ("audio-client-name", "MKA Desktop"),
+            ("audio-client-name", "Strophe"),
             ("audio-exclusive", if config.audio_exclusive { "yes" } else { "no" }),
         ];
         if let Some(ao) = config.audio_output.as_deref() {

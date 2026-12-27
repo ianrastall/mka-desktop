@@ -501,7 +501,7 @@ void MainWindow::buildMenus()
         dialog.exec();
     });
     help->addSeparator();
-    auto* about = help->addAction(tr("&About MKA Desktop"));
+    auto* about = help->addAction(tr("&About Strophe"));
     connect(about, &QAction::triggered, this, [this] { titania::showAbout(this); });
     // Keep menu shortcuts reachable from the dock widgets.
     for (auto* menu : menuBar()->findChildren<QMenu*>(Qt::FindDirectChildrenOnly))
@@ -522,7 +522,7 @@ void MainWindow::receiveLaunch(const QString& path)
 void MainWindow::openFile()
 {
     const auto path = QFileDialog::getOpenFileName(this, tr("Open audio"), model_.preferences().lastFolder,
-        tr("Audio files (*.mka *.mkv *.webm *.flac *.m4a *.m4b *.mp3 *.ogg *.opus *.wav);;All files (*)"));
+        tr("Audio files (*.strophe *.mka *.mkv *.webm *.flac *.m4a *.m4b *.mp3 *.ogg *.opus *.wav);;All files (*)"));
     if (!path.isEmpty()) model_.open(path);
 }
 
@@ -548,7 +548,7 @@ void MainWindow::refreshAlbum()
 {
     const auto& album = model_.album();
     const auto title = album.title.isEmpty() ? QFileInfo(album.path).completeBaseName() : album.title;
-    setWindowTitle(model_.playable() && !title.isEmpty() ? tr("%1 - MKA Desktop").arg(title) : titania::identity().name);
+    setWindowTitle(model_.playable() && !title.isEmpty() ? tr("%1 - Strophe").arg(title) : titania::identity().name);
     const QFileInfo file(album.path);
     albumTitle_->setText(title.isEmpty() ? tr("No album open") :
                          (title==file.fileName() ? file.completeBaseName() : title));
@@ -876,7 +876,7 @@ void MainWindow::saveLayout()
         save->deleteLater();
         if (result != QSettings::NoError) {
             QMessageBox::warning(this, tr("Settings could not be saved"),
-                tr("MKA Desktop could not save its settings."));
+                tr("Strophe could not save its settings."));
         }
         layoutSaving_ = false;
         finishClosing();
@@ -944,7 +944,7 @@ bool MainWindow::smokeTest()
     const bool panelsClosed = trackDock_->isClosed() && albumDock_->isClosed();
     togglePanels();
     showSettings();
-    const bool settingsShown = settings_ && settings_->isVisible() && settings_->windowTitle() == tr("Settings - MKA Desktop");
+    const bool settingsShown = settings_ && settings_->isVisible() && settings_->windowTitle() == tr("Settings - Strophe");
     settings_->close();
     return tracksClosed && alone && back && panelsClosed && !trackDock_->isClosed() && !albumDock_->isClosed()
         && settingsShown && model_.ready() && model_.picture() == Picture::NoAlbum && !stage_->showsPicture()

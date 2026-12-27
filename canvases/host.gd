@@ -5,6 +5,7 @@ extends Node
 ## each ended by `|`, and reads answers from its output, one to a line:
 ##
 ##   song FOLDER|          get a song ready            ->  ready MILLISECONDS, and shown once it is drawn; working every second until then
+##   next FOLDER|          get the song ready that comes after this one, without showing it  ->  prepared MILLISECONDS. When `song` asks for it, it is there at once
 ##   time SECONDS SPEED|   where the song is now; speed 0 is paused
 ##   rest 1|               draw nothing until `rest 0`
 ##   report 1|             say what every frame shows  ->  drew SECONDS FRAME_MS
@@ -19,8 +20,12 @@ extends Node
 const Canvases := preload("res://canvases.gd")
 
 var reader := Thread.new()
-var planner: Thread            # Lays out the flight of a song, which takes seconds for a long one. The window answers meanwhile.
-var next := ""                 # The folder of the song that is asked for and not begun yet.
+var planner: Thread            # Makes a song's picture ready, which takes seconds for a long one. The window answers meanwhile.
+var making := ""               # The folder it is at work on.
+var stale: Thread              # An earlier one, at work on a song that is no longer the first to be wanted.
+var next := ""                 # The folder of the song that is asked for and not shown yet,
+var after := ""                # and of the one that comes after it.
+var kept := {}                 # That one, made ready: its folder, and what make() gave.
 var began := 0
 var said := 0
 var lock := Mutex.new()
@@ -69,7 +74,7 @@ func read_commands() -> void:
 		lock.lock()
 		for i in parts.size() - 1:
 			var command := parts[i].strip_edges()
-			waiting.append(PackedStringArray([command.get_slice(" ", 0), command.substr(command.find(" ") + 1), str(now)]))
+			waiting.append(PackedStringArray([command.get_slice(" ", 0), command.substr(command.find(" ") + 1) if " " in command else "", str(now)]))
 		lock.unlock()
 	lock.lock()
 	waiting.append(PackedStringArray(["quit", "", "0"]))
@@ -84,7 +89,7 @@ func _process(delta: float) -> void:
 	for c in commands:
 		obey(c[0], c[1], int(c[2]))
 	lay_out()
-	if canvas == null:
+	if canvas == null or next != "":     # The clock is that of the song to come: what is shown stands still until it is there.
 		return
 	var time := clampf(anchor + (Time.get_ticks_usec() - heard) / 1e6 * speed, 0.0, canvas.map.length)
 	if time != shown:
@@ -100,7 +105,10 @@ func obey(what: String, with: String, when: int) -> void:
 	match what:
 		"song":
 			next = with
+			began = when / 1000
 			ease_off()
+		"next":
+			after = with
 		"time":
 			var parts := with.split(" ")
 			anchor = float(parts[0])
@@ -120,41 +128,78 @@ func obey(what: String, with: String, when: int) -> void:
 			get_tree().quit()
 
 
-## Gets the song ready that was asked for last.
+## Gets the song ready that was asked for last, and then the one after it. One is made at a time.
 func lay_out() -> void:
+	if stale and not stale.is_alive():
+		drop(stale.wait_to_finish())
+		stale = null
+	if planner:
+		if planner.is_alive() and next != "" and making != next and not stale:
+			stale = planner          # Nobody waits for a song that comes later.
+			planner = null
 	if planner:
 		if planner.is_alive():
-			if Time.get_ticks_msec() - said >= 1000:
+			if next != "" and Time.get_ticks_msec() - said >= 1000:
 				said = Time.get_ticks_msec()
 				print("working")
 			return
 		var got: Dictionary = planner.wait_to_finish()
 		planner = null
-		if next == "":               # Otherwise another song is wanted by now.
-			take(got)
-	if next != "":
-		var folder := next
+		if making in [next, after]:
+			drop(kept)
+			kept = got
+			if making != next:
+				print("prepared ", got.took)
+		else:                        # Neither is wanted any more.
+			drop(got)
+	if next != "" and kept.get("folder", "") == next:
+		var got := kept
+		kept = {}
 		next = ""
-		began = Time.get_ticks_msec()
-		said = began
-		planner = Thread.new()
-		planner.start(func() -> Dictionary:
-			var map := SongMap.read(folder.path_join("map.json"))
-			return {map = map} if map.error else {map = map, plan = Canvases.of(map).plan(map)})
+		take(got)
+	elif next != "":
+		make(next)
+	elif after != "" and not stale and kept.get("folder", "") != after:
+		make(after)
 	ease_off()
 
 
+## All of it is done away from the screen. The picture that is shown goes on meanwhile.
+func make(folder: String) -> void:
+	drop(kept)
+	kept = {}
+	making = folder
+	said = Time.get_ticks_msec()
+	planner = Thread.new()
+	planner.start(func() -> Dictionary:
+		var start := Time.get_ticks_msec()
+		var map := SongMap.read(folder.path_join("map.json"))
+		if map.error:
+			return {folder = folder, error = map.error, took = 0}
+		var kind := Canvases.of(map)
+		var plan: Dictionary = kind.plan(map)
+		var made: Node3D = kind.new()
+		made.prepare(map, plan)
+		return {folder = folder, canvas = made, took = Time.get_ticks_msec() - start}, Thread.PRIORITY_LOW)
+
+
+func drop(got: Dictionary) -> void:
+	if got.has("canvas"):
+		got.canvas.free()
+
+
 func take(got: Dictionary) -> void:
-	if got.map.error:
-		print("error ", got.map.error)
+	if got.has("error"):
+		print("error ", got.error)
 		return
 	if canvas:
 		canvas.free()
-	canvas = Canvases.of(got.map).new()
+	canvas = got.canvas
+	if after == got.folder:
+		after = ""
 	add_child(canvas)
 	if patch:
 		patch.move_to_front()
-	canvas.prepare(got.map, got.plan)
 	shown = -1.0
 	unseen = true
 	print("ready ", Time.get_ticks_msec() - began)
@@ -162,12 +207,14 @@ func take(got: Dictionary) -> void:
 
 ## While nothing moves, a frame is drawn only when something changes, such as the size.
 func ease_off() -> void:
-	OS.low_processor_usage_mode = resting or speed == 0.0 or planner != null
+	OS.low_processor_usage_mode = resting or speed == 0.0 or next != ""
 
 
 func _exit_tree() -> void:
 	# After `quit` the reading thread still waits for input, and joining it would wait too.
 	if not reader.is_alive():
 		reader.wait_to_finish()
-	if planner:
-		planner.wait_to_finish()
+	for thread: Thread in [planner, stale]:
+		if thread:
+			drop(thread.wait_to_finish())
+	drop(kept)

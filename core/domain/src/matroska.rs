@@ -37,6 +37,8 @@ const MAX_TITLE_SCAN_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_STRING_BYTES: u64 = 64 * 1024;
 /// Attached files larger than this are listed without their contents.
 pub const MAX_ATTACHMENT_BYTES: u64 = 32 * 1024 * 1024;
+/// Cue data takes about 17 MB for an hour of music.
+pub const MAX_CUE_BYTES: u64 = 192 * 1024 * 1024;
 /// Top-level elements visited in a linear walk before giving up.
 const MAX_TOP_LEVEL_ELEMENTS: usize = 20_000;
 
@@ -152,7 +154,7 @@ pub struct Attachment {
     pub mime: String,
     pub description: String,
     pub size: u64,
-    /// Empty when the file is larger than [`MAX_ATTACHMENT_BYTES`].
+    /// Empty when the file is too large, or is cue data and was not asked for.
     pub data: Vec<u8>,
 }
 
@@ -174,6 +176,12 @@ impl Attachment {
         name.ends_with(".lrc") || name == "lyrics.txt" || name.ends_with(".lyrics.txt")
     }
 
+    /// What a canvas draws from: see `maps.rs`.
+    pub fn is_cues(&self) -> bool {
+        let name = self.name.to_ascii_lowercase();
+        name == "cues.json" || name.ends_with(".cues.json")
+    }
+
     /// An image the shell can show.
     pub fn is_image(&self) -> bool {
         let mime = self.mime.to_ascii_lowercase();
@@ -182,7 +190,7 @@ impl Attachment {
     }
 }
 
-fn read_attached_file(file: &mut BufReader<File>, end: u64) -> Option<Attachment> {
+fn read_attached_file(file: &mut BufReader<File>, end: u64, cues: bool) -> Option<Attachment> {
     let mut attachment = Attachment::default();
     while file.stream_position().ok()? < end {
         let (id, size) = read_element(file)?;
@@ -193,7 +201,12 @@ fn read_attached_file(file: &mut BufReader<File>, end: u64) -> Option<Attachment
             FILE_DESCRIPTION => attachment.description = read_string(file, size)?,
             FILE_DATA => {
                 attachment.size = size;
-                match read_bytes(file, size, MAX_ATTACHMENT_BYTES) {
+                let limit = match (attachment.is_cues(), cues) {
+                    (true, true) => MAX_CUE_BYTES,
+                    (false, false) => MAX_ATTACHMENT_BYTES,
+                    _ => 0,
+                };
+                match read_bytes(file, size, limit) {
                     Some(data) => attachment.data = data,
                     None => skip(file, size)?,
                 }
@@ -205,7 +218,7 @@ fn read_attached_file(file: &mut BufReader<File>, end: u64) -> Option<Attachment
 }
 
 /// Reads an Attachments element whose data starts at the current position.
-fn read_attachment_list(file: &mut BufReader<File>, size: u64) -> Option<Vec<Attachment>> {
+fn read_attachment_list(file: &mut BufReader<File>, size: u64, cues: bool) -> Option<Vec<Attachment>> {
     let end = file.stream_position().ok()? + size;
     let mut list = Vec::new();
     while file.stream_position().ok()? < end {
@@ -213,7 +226,7 @@ fn read_attachment_list(file: &mut BufReader<File>, size: u64) -> Option<Vec<Att
         let size = size?;
         if id == ATTACHED_FILE {
             let item_end = file.stream_position().ok()? + size;
-            if let Some(attachment) = read_attached_file(file, item_end) {
+            if let Some(attachment) = read_attached_file(file, item_end, cues) {
                 list.push(attachment);
             }
             file.seek(SeekFrom::Start(item_end)).ok()?;
@@ -270,9 +283,15 @@ fn read_seek_head(file: &mut BufReader<File>, size: u64) -> Option<SeekTargets> 
 
 /// Every attached file, in file order. A file with none, or that is not
 /// Matroska, gives an empty list; a file that cannot be opened is an error.
+/// Cue data is listed without its contents, as [`read_cues`] is there for it.
 pub fn read_attachments(path: &Path) -> Result<Vec<Attachment>, String> {
     File::open(path).map_err(|e| format!("cannot open {}: {e}", path.display()))?;
-    Ok(find_attachments(path).unwrap_or_default())
+    Ok(find_attachments(path, false).unwrap_or_default())
+}
+
+/// The attached cue data. Without contents it is too large.
+pub fn read_cues(path: &Path) -> Option<Attachment> {
+    find_attachments(path, true)?.into_iter().find(Attachment::is_cues)
 }
 
 /// Reads the element at `position` (relative to the segment data) if it is
@@ -372,7 +391,7 @@ pub fn chapter_tempos(path: &Path) -> Option<Vec<(f64, f64)>> {
     Some(results)
 }
 
-fn find_attachments(path: &Path) -> Option<Vec<Attachment>> {
+fn find_attachments(path: &Path, cues: bool) -> Option<Vec<Attachment>> {
     let (mut file, segment_start, segment_end) = open_segment(path)?;
     let mut indexed = false;
     for _ in 0..MAX_TOP_LEVEL_ELEMENTS {
@@ -382,7 +401,7 @@ fn find_attachments(path: &Path) -> Option<Vec<Attachment>> {
         }
         let (id, size) = read_element(&mut file)?;
         match id {
-            ATTACHMENTS => return read_attachment_list(&mut file, size?),
+            ATTACHMENTS => return read_attachment_list(&mut file, size?, cues),
             SEEK_HEAD if !indexed => {
                 let size = size?;
                 let resume = file.stream_position().ok()? + size;
@@ -398,7 +417,7 @@ fn find_attachments(path: &Path) -> Option<Vec<Attachment>> {
                 if let Some(position) = targets.attachments
                     && let Some(size) = element_at(&mut file, segment_start, position, ATTACHMENTS)
                 {
-                    return read_attachment_list(&mut file, size);
+                    return read_attachment_list(&mut file, size, cues);
                 }
                 // A stale index: carry on with the walk.
                 file.seek(SeekFrom::Start(resume)).ok()?;
@@ -782,6 +801,16 @@ mod tests {
         assert!(list[0].is_text() && !list[0].is_image());
         assert_eq!(decode_text(&list[0].data), "Set 1:\nSugaree");
         assert_eq!(cover(&list).map(|a| a.name.as_str()), Some("cover.jpg"));
+    }
+
+    #[test]
+    fn cue_data_is_read_only_when_asked_for() {
+        let files = [attached("cover.jpg", "image/jpeg", &[1]), attached("Side.CUES.json", "application/json", b"{}")];
+        let segment = element(&ATTACHMENTS.to_be_bytes(), &files.concat());
+        let (_dir, path) = write(&[header(), element(&SEGMENT.to_be_bytes(), &segment)].concat());
+        let list = read_attachments(&path).unwrap();
+        assert_eq!((list.len(), list[0].data.len(), list[1].data.len(), list[1].size), (2, 1, 0, 2));
+        assert_eq!(read_cues(&path).unwrap().data, b"{}");
     }
 
     #[test]

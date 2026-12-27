@@ -122,6 +122,31 @@ var journey: Journey                   # How far we truly are from everything.
 var trail := {}                        # Our way, cut into squares, to keep things clear of it.
 
 
+## What of a route can be flown: worlds whose places are known, and one Sun, with time to fall to it and to come round.
+static func usable(route: Array[Dictionary], length: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var sun := INF
+	for r in route:
+		if r.has("sun"):
+			if sun < INF or r.at < 3 * Flight.ROUND_SUN or r.at > length - Flight.ROUND_SUN:
+				continue
+			sun = r.at
+			r = r.duplicate()
+			var past: Dictionary = r.get("out", {})
+			r.out = {}
+			for name: String in past:
+				if is_known(name) and past[name] > sun + Flight.ROUND_SUN:
+					r.out[name] = past[name]
+		elif not r.has("float") and not (is_known(r.get("body", "")) and is_known(r.get("moon", r.body))):
+			continue
+		out.append(r)
+	return out
+
+
+static func is_known(name: String) -> bool:
+	return Journey.PLACES.has(name) or Journey.MOONS.has(name)
+
+
 func _init(f: Flight) -> void:
 	flight = f
 	var goes_round := flight.legs.find_custom(func(w): return w.sun)
@@ -169,7 +194,7 @@ func fall(x: float, z: float) -> float:
 func name_wells() -> void:
 	var legs := flight.legs
 	var middle := func(w: Dictionary) -> float: return (w.from + w.to) / 2
-	if flight.map.route.is_empty():      # As many planets as there is time for, in their order.
+	if legs.all(func(w): return w.body == ""):      # Without a route as many planets as there is time for, in their order.
 		var order := Journey.ORBITS.keys()
 		order.reverse()
 		var many := clampi(int(flight.map.length / APART), 1, order.size())

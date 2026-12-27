@@ -82,7 +82,9 @@ class Place:
 		return sqrt((x - o.x) * (x - o.x) + (y - o.y) * (y - o.y) + (z - o.z) * (z - o.z))
 
 	func way_to(o: Place) -> Vector3:
-		var d := maxf(far(o), 1e-9)
+		var d := far(o)
+		if d < 1.0:                # The same place.
+			return Vector3(0, 0, 1)
 		return Vector3((o.x - x) / d, (o.y - y) / d, (o.z - z) / d)
 
 	func beside(way: Vector3, much: float) -> Place:

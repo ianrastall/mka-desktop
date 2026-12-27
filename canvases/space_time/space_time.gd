@@ -52,6 +52,7 @@ var now := {}                           # Where we truly are at the moment shown
 
 ## The flight takes seconds to work out for a long mix. It touches nothing on the screen, so another thread may do it: plan(), then prepare().
 static func plan(song: SongMap) -> Dictionary:
+	song.route = Solar.usable(song.route, song.length)
 	var its_flight := Flight.new(song)
 	return {flight = its_flight, solar = Solar.new(its_flight)}
 

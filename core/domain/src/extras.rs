@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
-use crate::matroska::{self, Attachment, LyricCue, MAX_ATTACHMENT_BYTES};
+use crate::matroska::{self, Attachment, LyricCue, LyricSpan, MAX_ATTACHMENT_BYTES};
 
 const MAX_LYRICS_BYTES: u64 = 1024 * 1024;
 
@@ -83,7 +83,7 @@ fn parse_lrc(text: &str) -> Option<Vec<LyricCue>> {
         return None;
     }
     let mut offset = 0;
-    let mut lines = Vec::new();
+    let mut lines: Vec<(i64, &str)> = Vec::new();
     for line in text.lines() {
         let mut rest = line.trim();
         if let Some(value) = rest.strip_prefix("[offset:").and_then(|value| value.strip_suffix(']')) {
@@ -110,21 +110,49 @@ fn parse_lrc(text: &str) -> Option<Vec<LyricCue>> {
         let start = time.saturating_sub(offset) as f64 / 1000.0;
         if let Some(previous) = cues.last_mut() {
             if previous.start == start {
+                previous.spans.clear();
                 if !previous.text.is_empty() && !line.is_empty() {
                     previous.text.push('\n');
                 }
-                previous.text.push_str(line);
+                previous.text.push_str(&lrc_words(line, time).0);
                 continue;
             }
             previous.end = start;
         }
-        cues.push(LyricCue { start, end: f64::INFINITY, text: line.to_owned(), spans: Vec::new() });
+        let (text, spans) = lrc_words(line, time);
+        cues.push(LyricCue { start, end: f64::INFINITY, text, spans });
     }
     cues.retain(|cue| cue.end > 0.0);
     for cue in &mut cues {
         cue.start = cue.start.max(0.0);
     }
     cues.iter().any(|cue| !cue.text.is_empty()).then_some(cues)
+}
+
+/// The words of a line, where it says when each is sung: `<00:12.50>Boats <00:12.90>are`.
+/// A stamp with nothing after it only ends the word before. One that is no time is text.
+fn lrc_words(line: &str, from: i64) -> (String, Vec<LyricSpan>) {
+    let mut spans = vec![LyricSpan { text: String::new(), start: None }];
+    let mut rest = line;
+    while let Some(open) = rest.find('<') {
+        let stamp = rest[open + 1..].split_once('>').and_then(|(stamp, tail)| Some((lrc_time(stamp)?, tail)));
+        let words = &mut spans.last_mut().expect("there is always one").text;
+        if let Some((time, tail)) = stamp {
+            words.push_str(&rest[..open]);
+            spans.push(LyricSpan { text: String::new(), start: Some((time - from).max(0) as f64 / 1000.0) });
+            rest = tail;
+        } else {
+            words.push_str(&rest[..=open]);
+            rest = &rest[open + 1..];
+        }
+    }
+    spans.last_mut().expect("there is always one").text.push_str(rest);
+    spans.retain(|span| !span.text.is_empty());
+    let text = spans.iter().map(|span| span.text.as_str()).collect();
+    if spans.iter().all(|span| span.start.is_none()) {
+        spans.clear();
+    }
+    (text, spans)
 }
 
 fn lrc_time(stamp: &str) -> Option<i64> {
@@ -184,6 +212,20 @@ mod tests {
         assert_eq!(cues[1].end, 4.0);
         assert_eq!(cues[2].text, "Repeated");
         assert!(cues[2].end.is_infinite());
+    }
+
+    #[test]
+    fn lrc_keeps_the_time_of_each_word() {
+        let cues = parse_lrc("[00:12.5]<00:12.50>Boats <00:13>are <3 <00:13.75>\n[00:15]Plain").unwrap();
+        assert_eq!(cues[0].text, "Boats are <3 ");
+        assert_eq!(
+            cues[0].spans,
+            [
+                LyricSpan { text: "Boats ".into(), start: Some(0.0) },
+                LyricSpan { text: "are <3 ".into(), start: Some(0.5) }
+            ]
+        );
+        assert!(cues[1].spans.is_empty());
     }
 
     #[test]

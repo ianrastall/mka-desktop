@@ -77,6 +77,20 @@ if city:
     time.sleep(1.0)
     now = time.perf_counter()
     check(len(h.drew(now - 0.5, now)) > 10, "and is drawn")
+    sent = h.say("next " + city[0])
+    check(h.wait("prepared", sent)[0], "the song that comes next is made ready")
+    time.sleep(0.3)
+    now = time.perf_counter()
+    seen = h.drew(sent, now)
+    gaps = [b[0] - a[0] for a, b in zip(seen, seen[1:])]
+    check(len(seen) > 10 and max(gaps) < 0.1 and seen[-1][1] > 31, f"while this one goes on (longest frame {max(gaps) * 1000:.0f} ms)")
+    sent = h.say("song " + city[0], "time 0 1", "next " + song)
+    at, line = h.wait("ready", sent)
+    check(at and at - sent < 0.1, f"and is there at once ({(at or 0) - sent:.3f} s)")
+    sent = h.say("song " + song, "time 5 1", "next")          # Before it was finished.
+    check(h.wait("ready", sent)[0], "a song is shown that was still being made ready")
+    sent = h.say("next " + city[0], "song C:/no such folder")
+    check(h.wait("error", sent)[0] and h.wait("prepared", sent)[0], "a bad song in between does no harm")
 h.say("quit")
 check(h.p.wait(10) == 0, "it quits when told")
 

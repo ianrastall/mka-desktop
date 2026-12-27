@@ -1,6 +1,6 @@
 titania_add_app(app
-    OUTPUT_NAME MkaDesktop
-    DISPLAY_NAME "MKA Desktop"
+    OUTPUT_NAME Strophe
+    DISPLAY_NAME "Strophe"
     ICON resources/app.ico
     SOURCES main.cpp main_window.cpp main_window.hpp album_notes_dialog.cpp album_notes_dialog.hpp
 )

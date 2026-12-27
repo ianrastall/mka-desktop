@@ -226,12 +226,14 @@ func rings_at(far: float) -> PackedVector4Array:
 
 func show_heights(t: float) -> void:
 	const MANY := SongMap.BARS
-	var at := clampf(t * SongMap.BAR_RATE, 0.0, map.bars.size() / MANY - 1.001)
+	var last := map.bars.size() / MANY - 1
+	var at := clampf(t * SongMap.BAR_RATE, 0.0, last)
 	var low := int(at) * MANY
+	var high := mini(int(at) + 1, last) * MANY
 	var row := PackedByteArray()
 	row.resize(MANY)
 	for k in MANY:
-		row[k] = int(lerpf(map.bars[low + k], map.bars[low + MANY + k], at - int(at)))
+		row[k] = int(lerpf(map.bars[low + k], map.bars[high + k], at - int(at)))
 	heights.set_data(MANY, 1, false, Image.FORMAT_R8, row)
 	heights_picture.update(heights)
 	(bars.material as ShaderMaterial).set_shader_parameter("shown", now.fade)

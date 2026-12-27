@@ -36,6 +36,8 @@ public:
     void fit();
     // A folder with a map.json. Empty leaves the program resting for the next song.
     void setSong(const QString& folder);
+    // The song that comes after it, so that its picture is ready when it begins. Empty for none.
+    void setNext(const QString& folder);
     // Where the song is as heard. The program counts on from there by itself.
     void setTime(double seconds, bool running);
     // Nothing is drawn while the picture is out of sight.
@@ -46,6 +48,8 @@ public:
     void setPatience(int milliseconds) { patience_ = milliseconds; }
     // How long it may take to show a song without saying that it is at work.
     void setStartLimit(int milliseconds) { startLimit_ = milliseconds; }
+    // How long it may be at work on one before that counts as a failure.
+    void setWorkLimit(int milliseconds) { workLimit_ = milliseconds; }
     void stop();
 
     [[nodiscard]] State state() const { return state_; }
@@ -67,20 +71,24 @@ private:
     void look(quintptr window);
     void setState(State state);
     void sayTime();
+    void saySong();
+    void sayNext();
     void sayRest();
 
-    QString program_, data_, song_;
+    QString program_, data_, song_, next_;
     QStringList arguments_;
     std::unique_ptr<QProcess> process_;
     std::unique_ptr<ProcessGroup> group_;
     std::jthread helper_;      // Takes in the window, then watches that it answers.
     QTimer deadline_;          // For starting and for closing.
     QElapsedTimer failing_;
+    QElapsedTimer working_;    // Since the song was asked for.
     State state_ = State::Off;
     quintptr place_ = 0;
     quintptr window_ = 0;
     std::atomic<int> patience_ = 6000;
     int startLimit_ = 30000;
+    int workLimit_ = 180000;
     int failures_ = 0;
     int run_ = 0;
     int askedWidth_ = 0, askedHeight_ = 0;

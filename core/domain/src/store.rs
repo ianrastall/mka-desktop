@@ -200,7 +200,7 @@ fn prepare_schema(db: &Connection) -> StoreResult<()> {
     let version: i32 = db.query_row("PRAGMA user_version", [], |row| row.get(0)).map_err(text)?;
     if version > SCHEMA_VERSION {
         return Err(format!(
-            "the saved positions were written by a newer MKA Desktop (schema {version}); this version reads up to {SCHEMA_VERSION}"
+            "the saved positions were written by a newer Strophe (schema {version}); this version reads up to {SCHEMA_VERSION}"
         ));
     }
     db.query_row("PRAGMA journal_mode=WAL", [], |row| row.get::<_, String>(0)).map_err(text)?;

@@ -1,4 +1,4 @@
-# MKA Desktop, second version
+# Strophe (MKA Desktop until 0.8.1), second version
 
 Status: first draft, 2026-12-23. Ian's decisions are marked **Decided**. Everything marked *Proposed* still needs a yes.
 
@@ -75,9 +75,11 @@ The video did not store guitar and synth as separate instruments: they share one
 
 ### Where it is stored
 
-*Proposed.* Keep the MKA an ordinary MKA, so it still plays anywhere, and put the new data inside as attachments: the LRC, the map, and optionally a score. The new file type is the cue file itself. It can also sit beside the music or be shared alone.
+**Decided** (Ian, 2026-12-27): the player gets a file type of its own. One file holds the music, the timed lyrics and the cues. It is the Strophe file, `.strophe`, and the app is named Strophe too: [strophe-file.md](strophe-file.md).
 
-- The cue file records which audio it was made from. Cues fit one recording only: the mix uses songs at 1.04 to 1.09 times album speed, and album cues would drift off within seconds.
+Built in 0.9.0. Inside it is Matroska, so other players that read Matroska can play the sound. The lyrics are an LRC, as MKA Studio exports it, timed from the start of the recording, and a file may leave them out. Ordinary MKA files go on playing as they do now, with or without cues. This replaces the earlier proposal, in which the cue file was the new type.
+
+- The cues record which audio they were made from. Cues fit one recording only: the mix uses songs at 1.04 to 1.09 times album speed, and album cues would drift off within seconds.
 - *Proposed:* neither program supplies music. A person brings albums they already have, and lyrics are optional: the picture works from the cues alone.
 - Sharing cue files without the music lets people pass their work on without passing on the recording. Lyrics have the same rights problem, so a shared cue file leaves them out.
 - A cue file is data only, never code. It names a canvas; the canvas is installed separately. Opening someone's music must not run their program.
@@ -108,7 +110,7 @@ Ian, 2026-12-25: a wireframe takes two steps. First it is made, with a film, and
 
 *Proposed* for step two of the second run:
 
-1. The player shows the ride as filmed. Done in 0.7.0: the cue file holds the line of the bass, the ground, the colors and what is written over the picture ([cue-file.md](cue-file.md)).
+1. The player shows the ride as filmed. Done in 0.7.0: the cue file holds the line of the bass, the ground, the colors and what is written over the picture ([strophe-file.md](strophe-file.md)).
 2. A song can say which canvas it wants. Done in 0.8.0: `canvas` in its map.
 3. What hears the music (`canvases/tools/hear.py`, `mix/make_orb_ride.py`) moves to MKA Studio and works for any song, not for one mix.
 4. Hardening: broken and foreign cue files, long play, two screens, the start of the next song without a gap, speed measured again, then the installer.

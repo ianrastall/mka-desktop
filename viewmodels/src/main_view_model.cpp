@@ -315,8 +315,10 @@ void MainViewModel::followSong()
     }
     const auto& songs = extras_.songs;
     int song = -1;
+    int next = 0;
     for (int i = 0; playable() && i < songs.size() && songs[i].start <= clock.position + 0.001; ++i) {
         song = clock.position < songs[i].start + songs[i].length + songTail ? i : -1;
+        next = i + 1;
     }
     const bool newSong = song != song_;
     if (newSong) {
@@ -324,6 +326,7 @@ void MainViewModel::followSong()
         canvas_.setSong(song < 0 ? QString() : songs[song].folder);
         updatePicture();
     }
+    canvas_.setNext(playable() && next < songs.size() ? songs[next].folder : QString());
     if (song < 0) {
         return;
     }

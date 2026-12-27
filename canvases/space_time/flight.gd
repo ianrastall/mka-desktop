@@ -149,6 +149,8 @@ func set_times() -> void:
 	fixed.sort_custom(func(a, b): return a.from < b.from)
 	var thrown := -BEFORE - 1.0
 	for w in fixed + [{end = true, from = map.length + AFTER, to = INF}]:
+		if w.from < thrown + 1.0:      # A route that wants two things at once gets the first.
+			continue
 		if w.has("float"):         # From the throw before it to the landing after it.
 			var next: float = map.length
 			if legs:
@@ -163,6 +165,8 @@ func set_times() -> void:
 		fill(thrown, w.from, false)
 		legs.append(w)
 		thrown = w.to
+	if legs.is_empty():            # Too short to choose.
+		legs.append(leg(map.length * 0.4, map.length * 0.4 + 5.0))
 
 
 ## The strongest change of a kind close to a time, or the time itself.

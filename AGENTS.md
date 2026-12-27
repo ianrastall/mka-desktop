@@ -1,4 +1,6 @@
-# MKA Desktop
+# Strophe
+
+The app was called MKA Desktop until 0.8.1. The folder, the repository, the AppId, the AppUserModelID and the data folder keep the old name.
 
 - Read `docs/vision.md` first. It holds the decisions, the rules for the picture and the open questions of the second version.
 - Follow `D:\titania\AGENTS.md`, `D:\titania\design-specs\stack.md` and `D:\titania\design-specs\style.md`. Record any exception in `docs/titania-exceptions.md`.

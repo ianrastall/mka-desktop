@@ -18,7 +18,7 @@ A song says in its map which canvas it wants; `--canvas=tube_city` or `--canvas=
 
 `--canvas=voyager` shows the flight of Voyager 2 instead, which has no song. `--canvas=theremin` shows space-time as a theremin; its song folder is made by `mix/make_orb.py`.
 
-`host.tscn` is what the player starts: it draws in a window the player gives it and takes commands from its input. `host.gd` lists them, and `experiments/godot-window` shows it at work. An exported canvas program opens it by itself.
+`host.tscn` is what the player starts: it draws in a window the player gives it and takes commands from its input. `host.gd` lists them. `next FOLDER` has the coming song made ready while the present one goes on. And `experiments/godot-window` shows it at work. An exported canvas program opens it by itself.
 
 Git does not keep Godot's import settings. In a fresh clone, import once, set `compress/mode=2`, `compress/high_quality=true`, `mipmaps/generate=true` and `detect_3d/compress_to=0` in every `.import` file in `space_time/surfaces`, and import again. `space_time/sky/milky_way.jpg` needs the same, but no mipmaps.
 
@@ -79,7 +79,7 @@ godot --path canvases --disable-vsync --resolution 512x288 -s res://tests/measur
 - It reads no files, plays no sound and analyses nothing.
 - `plan(map)` may run on another thread before `prepare(map, plan)`. The player does that, as a long mix takes seconds to lay out.
 
-`map.json` is one map of the draft in `docs/cue-file.md`.
+`map.json` is one map of those in `docs/strophe-file.md`.
 
 ## Tube City
 
@@ -163,7 +163,7 @@ A map without `sound` gets rows made from its drums and notes.
 
 A map with `show` has names, numbers and words written over the picture: `space_time/labels.gd` says what may be in it. The name of the world we come to, how far off its ground is and how wide it is, one world at a time; how fast we truly go, and how many times the speed of light that is; words that are spoken in the music; and a fade from black and to black. Words belong to their writers: keep them out of Git.
 
-A map with `beats` and `bass` (`mix/make_orb_ride.py` writes one) has its music painted on the ground of the ride. `docs/cue-file.md` says what the map holds. `space_time/music_way.gd` lays a strip along the way we shall go, over the wells and over the rings of Saturn; `music_way.gdshader` draws it.
+A map with `beats` and `bass` (`mix/make_orb_ride.py` writes one) has its music painted on the ground of the ride. `docs/strophe-file.md` says what the map holds. `space_time/music_way.gd` lays a strip along the way we shall go, over the wells and over the rings of Saturn; `music_way.gdshader` draws it.
 
 - What sounds now lights up six beats ahead of us and lies still there. We ride over it, and over the line of each beat on a beat.
 - The fire is the bass and nothing else, by one rule for the whole mix: every half tone is the same step to the side, low to the left and high to the right. A held note runs straight, a slide bends, a new note is a step. Without a bass there is no fire. `bass_path` in `tools/hear.py` follows the pitch.

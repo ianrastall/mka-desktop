@@ -13,7 +13,7 @@ The music of the journey through the solar system. The recordings stay out of Gi
 | `lyrics_file.py` | Nothing by itself: it writes `lyrics.lrc` for both. |
 | `film_mix.py` | One video in 4K for each song, and the whole mix from those. It goes on where it was if it is stopped. |
 
-`make_orb.py` and `make_orb_ride.py` lay out the Orb Mix. `make_tube_city.py` turns a song of the Rush video into a song folder for Tube City. `pack_album.py` packs any song folder into one MKA that the player opens, with its tracks as chapters and its cues attached.
+`make_orb.py` and `make_orb_ride.py` lay out the Orb Mix. `make_tube_city.py` turns a song of the Rush video into a song folder for Tube City. `pack_strophe.py` packs one or more song folders into a `.strophe` file, with the songs or tracks as chapters, the cues, and `lyrics.lrc` where a folder has one.
 
 Each script says at its top how to run it. The song folder also needs the mix as a 16-bit `song.wav`. Then `canvases/tools/add_sound.py SONG_FOLDER` adds the sound to the map; the ups and downs of the ride need it.
 

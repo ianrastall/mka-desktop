@@ -11,6 +11,7 @@
 #include <QFileInfo>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -25,6 +26,26 @@
 #include <string_view>
 
 namespace {
+
+// The app was called this until 0.8.1. The saved positions are still kept under that name, as the core has it too
+// (core/domain/src/lib.rs).
+const auto formerName = QStringLiteral("MKA Desktop");
+
+// Its settings are taken over once, before the theme reads the accent among them.
+void keepSettings()
+{
+    const auto own = [](const QSettings& settings) {
+        auto keys = settings.allKeys();
+        keys.removeIf([](const QString& key) { return key.startsWith(QStringLiteral("Capabilities/")); }); // Setup's.
+        return keys;
+    };
+    QSettings current(QStringLiteral("Titania"), QStringLiteral("Strophe"));
+    current.setFallbacksEnabled(false);
+    if (!own(current).isEmpty()) return;
+    QSettings former(QStringLiteral("Titania"), formerName);
+    former.setFallbacksEnabled(false);
+    for (const auto& key : own(former)) current.setValue(key, former.value(key));
+}
 
 class SessionLock {
 public:
@@ -76,13 +97,14 @@ int main(int argc, char* argv[])
         return std::string_view(value) == "--smoke-test";
     });
     const titania::AppIdentity identity{
-        QStringLiteral("MKA Desktop"),
+        QStringLiteral("Strophe"),
         QStringLiteral("IanRastall.MkaDesktop"),
         mkaplayer::MainViewModel::applicationVersion(),
         QStringLiteral("MIT"),
     };
     titania::prepareProcess(identity);
     QApplication app(argc, argv);
+    if (!smoke) keepSettings();
     titania::initialize(app, identity);
     app.setWindowIcon(QIcon(QStringLiteral(":/app.ico")));
 
@@ -118,7 +140,7 @@ int main(int argc, char* argv[])
         options.audioOutput = QStringLiteral("null");
     } else {
         options.data = arguments.isSet(data) ? QFileInfo(arguments.value(data)).absoluteFilePath()
-            : QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+            : QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Titania/") + formerName;
         options.audioOutput = arguments.value(output);
     }
     if (options.data.isEmpty()) return 1;

@@ -74,8 +74,16 @@ void Canvas::setSong(const QString& folder)
     }
     drawn_ = false;
     setState(State::Starting);
-    say("song " + QDir::fromNativeSeparators(song_).toUtf8());
+    saySong();
     sayRest();
+}
+
+void Canvas::setNext(const QString& folder)
+{
+    if (next_ != folder && !stopping_) {
+        next_ = folder;
+        sayNext();
+    }
 }
 
 void Canvas::setTime(double seconds, bool running)
@@ -120,6 +128,14 @@ void Canvas::say(const QByteArray& command)
     }
 }
 
+void Canvas::saySong()
+{
+    working_.start();
+    say("song " + QDir::fromNativeSeparators(song_).toUtf8());
+}
+
+void Canvas::sayNext() { say("next " + QDir::fromNativeSeparators(next_).toUtf8()); }
+
 void Canvas::sayTime()
 {
     const double since = running_ && told_.isValid() ? double(told_.nsecsElapsed()) / 1e9 + screenDelay : 0;
@@ -162,9 +178,12 @@ void Canvas::start()
     LockSetForegroundWindow(LSFW_LOCK);
     process_->start(program_, QStringList { QStringLiteral("--wid"), QString::number(place_), QStringLiteral("--audio-driver"),
                                   QStringLiteral("Dummy"), QStringLiteral("--") } + arguments_);
-    say("song " + QDir::fromNativeSeparators(song_).toUtf8());
+    saySong();
     sayTime();
     sayRest();
+    if (!failures_) { // The song to come may be what ended it. It is then left until it begins.
+        sayNext();
+    }
     deadline_.start(startLimit_);
 }
 
@@ -234,7 +253,10 @@ void Canvas::read()
             }
         } else if (line == "working") {
             // A long mix takes a while to lay out.
-            if (deadline_.isActive() && !stopping_) {
+            if (working_.isValid() && working_.elapsed() > workLimit_ && !stopping_) {
+                end();
+                setState(State::Failed);
+            } else if (deadline_.isActive() && !stopping_) {
                 deadline_.start(startLimit_);
             }
         } else if (line.startsWith("error ")) {

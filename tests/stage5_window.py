@@ -21,7 +21,7 @@ from ctypes import wintypes
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from stage3_resume import ROOT, TOLERANCE, Result, records, seed, stored  # noqa: E402
 
-APP = ROOT / 'build' / 'windows-msvc-release' / 'bin' / 'MkaDesktop.exe'
+APP = ROOT / 'build' / 'windows-msvc-release' / 'bin' / 'Strophe.exe'
 WM_CLOSE = 0x0010
 user32 = ctypes.windll.user32
 EnumProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
@@ -56,7 +56,7 @@ class Window:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline and self.proc.poll() is None:
             self.handle, title = main_window(self.proc.pid)
-            if self.handle and (not loaded or title.endswith(' - MKA Desktop')):
+            if self.handle and (not loaded or title.endswith(' - Strophe')):
                 return True
             time.sleep(0.02)
         return False

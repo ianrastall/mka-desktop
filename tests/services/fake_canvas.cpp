@@ -64,6 +64,9 @@ int main(int argc, char* argv[])
             log.flush();
             ExitProcess(0);
         }
+        if (command == "next crash") {
+            ExitProcess(3);
+        }
         if (command.starts_with("song ")) {
             if (command.ends_with("crash")) {
                 ExitProcess(3);

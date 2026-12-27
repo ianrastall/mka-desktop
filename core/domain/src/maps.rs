@@ -1,15 +1,15 @@
 //! Cue data: what is in the music, for a canvas to draw.
 //!
-//! The file is a draft, JSON, version 0. MKA Studio will define the real one.
+//! The file is JSON, version 1: see `docs/strophe-file.md`. Version 0 was the draft and reads the same.
 //! It is either one song's map, or a list of songs with the second of the
 //! recording at which each begins:
 //!
 //! ```json
-//! {"format": "mka-cues", "version": 0, "duration": 2834.2,
+//! {"format": "mka-cues", "version": 1, "duration": 2834.2,
 //!  "songs": [{"start": 0.0, "map": {"title": "…", "length": 259.9, "measures": [], …}}]}
 //! ```
 //!
-//! It is found beside the album as `<album>.cues.json`, or attached to it.
+//! It is attached to the album, as in every `.strophe` file, or lies beside it as `<album>.cues.json`.
 //! Such files come from strangers. Everything is checked here, and the canvas
 //! is given a fresh copy holding only what was understood.
 
@@ -18,13 +18,17 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::matroska;
+use crate::matroska::{self, MAX_CUE_BYTES};
 
-const MAX_BYTES: u64 = 32 * 1024 * 1024;
 const MAX_ENTRIES: usize = 200_000;
 const MAX_SONGS: usize = 1_000;
 const MAX_WORD: usize = 64;
 const MAX_LENGTH: f64 = 36_000.0;
+/// A song shorter than this gets no picture.
+const MIN_LENGTH: f64 = 5.0;
+/// Beats and sections closer or shorter than this are a mistake.
+const CLOSEST: f64 = 0.05;
+const SHORTEST_SECTION: f64 = 0.2;
 const MAX_LINE: usize = 1_000;
 const MAX_ROWS: usize = 24 * 1024 * 1024;
 /// Cues fit one recording only. Another edition is off by more than this.
@@ -227,8 +231,6 @@ struct Song {
 
 #[derive(Deserialize)]
 struct Album {
-    format: String,
-    version: u32,
     #[serde(default)]
     duration: Option<f64>,
     songs: Vec<Song>,
@@ -274,15 +276,40 @@ impl City {
 }
 
 impl Map {
-    /// Leaves out what falls outside the song, such as measures counted past its end.
+    /// Puts everything in order and into the song. The canvases count on that. What lies outside, such as
+    /// measures counted past the end, is left out.
     fn trim(&mut self) {
-        let end = self.length + 1.0;
-        let inside = |t: f64| (-1.0..=end).contains(&t);
-        self.measures.retain(|t| inside(*t));
-        self.drums.retain(|d| inside(d.0));
-        self.notes.retain(|n| inside(n.0));
-        self.big.retain(|b| inside(b.0));
-        self.beats.retain(|t| inside(*t));
+        let end = self.length;
+        let near = |t: f64| (-1.0..=end + 1.0).contains(&t);
+        let inside = |t: f64| t.clamp(0.0, end);
+        for times in [&mut self.measures, &mut self.beats] {
+            times.retain(|t| (-CLOSEST..=end).contains(t));
+            times.iter_mut().for_each(|t| *t = inside(*t));
+            times.sort_by(f64::total_cmp);
+            times.dedup_by(|later, earlier| *later - *earlier < CLOSEST);
+        }
+        self.drums.retain(|d| near(d.0));
+        self.drums.iter_mut().for_each(|d| d.0 = inside(d.0));
+        self.notes.retain(|n| near(n.0));
+        self.notes.iter_mut().for_each(|n| n.0 = inside(n.0));
+        self.big.retain(|b| near(b.0));
+        self.big.iter_mut().for_each(|b| b.0 = inside(b.0));
+        self.voice.iter_mut().for_each(|v| *v = (inside(v.0), inside(v.1)));
+
+        // Each section with its look. One begins where the one before it ends, or later.
+        let mut looks = std::mem::take(&mut self.looks).into_iter();
+        let mut sections: Vec<_> = std::mem::take(&mut self.sections).into_iter().map(|s| (s, looks.next())).collect();
+        sections.sort_by(|a, b| a.0.start.total_cmp(&b.0.start));
+        let mut from = 0.0;
+        for (mut section, look) in sections {
+            section.start = inside(section.start).max(from);
+            section.end = inside(section.end);
+            if section.end - section.start >= SHORTEST_SECTION {
+                from = section.end;
+                self.sections.push(section);
+                self.looks.extend(look);
+            }
+        }
     }
 
     fn check(&self) -> Result<(), String> {
@@ -358,26 +385,46 @@ impl Map {
     }
 }
 
+/// What is wrong, for the person who opens the album, and where, for the one who made it.
+fn reason(error: &serde_json::Error) -> String {
+    if error.is_data() {
+        format!("something in it is not as expected: {error}")
+    } else {
+        "it is damaged, or is something else".into()
+    }
+}
+
 fn parse(text: &str, duration: f64) -> Result<Vec<Song>, String> {
+    let text = text.trim_start_matches('\u{feff}');
     #[derive(Deserialize)]
     struct Kind {
         format: Option<String>,
     }
-    let kind: Kind = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    let kind: Kind = serde_json::from_str(text).map_err(|_| "it is damaged, or is something else")?;
     let mut songs = if kind.format.is_some() {
-        let album: Album = serde_json::from_str(text).map_err(|e| e.to_string())?;
-        if album.format != "mka-cues" || album.version != 0 {
-            return Err("it was made for another version of MKA Desktop".into());
+        #[derive(Deserialize)]
+        struct Version {
+            format: String,
+            version: u32,
         }
+        // First of all, as another version may look different.
+        let made: Version = serde_json::from_str(text).map_err(|e| reason(&e))?;
+        if made.format != "mka-cues" {
+            return Err("it is something else".into());
+        }
+        if made.version > 1 {
+            return Err("it was made for a newer version of Strophe".into());
+        }
+        let album: Album = serde_json::from_str(text).map_err(|e| reason(&e))?;
         if album.duration.is_some_and(|d| duration > 0.0 && (d - duration).abs() > SAME_RECORDING) {
             return Err("it was made for another recording".into());
         }
         album.songs
     } else {
-        vec![Song { start: 0.0, map: serde_json::from_str(text).map_err(|e| e.to_string())? }]
+        vec![Song { start: 0.0, map: serde_json::from_str(text).map_err(|e| reason(&e))? }]
     };
-    if songs.is_empty() || songs.len() > MAX_SONGS {
-        return Err("it holds no usable songs".into());
+    if songs.len() > MAX_SONGS {
+        return Err("it holds too many songs".into());
     }
     songs.sort_by(|a, b| a.start.total_cmp(&b.start));
     for song in &mut songs {
@@ -386,6 +433,13 @@ fn parse(text: &str, duration: f64) -> Result<Vec<Song>, String> {
         if !(0.0..=1e6).contains(&song.start) {
             return Err("a song starts outside the recording".into());
         }
+        if duration > 0.0 && song.start + song.map.length > duration + 1.0 {
+            return Err("it was made for another recording".into());
+        }
+    }
+    songs.retain(|s| s.map.length >= MIN_LENGTH);
+    if songs.is_empty() {
+        return Err("it holds no usable songs".into());
     }
     if songs.windows(2).any(|w| w[0].start + w[0].map.length > w[1].start + 1.0) {
         return Err("two songs overlap".into());
@@ -393,26 +447,27 @@ fn parse(text: &str, duration: f64) -> Result<Vec<Song>, String> {
     Ok(songs)
 }
 
+fn text_of(data: Vec<u8>) -> Result<String, String> {
+    String::from_utf8(data).map_err(|_| "it is damaged, or is something else".into())
+}
+
 fn find(album: &Path) -> Result<Option<String>, String> {
     let beside = album.with_extension("cues.json");
     if let Ok(info) = std::fs::metadata(&beside)
         && info.is_file()
     {
-        if info.len() > MAX_BYTES {
+        if info.len() > MAX_CUE_BYTES {
             return Err("it is too large".into());
         }
-        return std::fs::read_to_string(&beside).map(Some).map_err(|e| e.to_string());
+        let data = std::fs::read(&beside).map_err(|e| format!("it cannot be read: {e}"))?;
+        return text_of(data).map(Some);
     }
     // A file that is not Matroska has no attachments, which is no error.
-    let attached = matroska::read_attachments(album).unwrap_or_default();
-    attached
-        .into_iter()
-        .find(|a| {
-            let name = a.name.to_ascii_lowercase();
-            name == "cues.json" || name.ends_with(".cues.json")
-        })
-        .map(|a| String::from_utf8(a.data).map_err(|_| "it is not text".to_owned()))
-        .transpose()
+    let Some(attached) = matroska::read_cues(album) else { return Ok(None) };
+    if attached.data.is_empty() {
+        return Err(if attached.size > 0 { "it is too large" } else { "it is empty" }.into());
+    }
+    text_of(attached.data).map(Some)
 }
 
 /// The album's mapped songs in order, each copied to a folder of its own under
@@ -576,11 +631,43 @@ mod tests {
     }
 
     #[test]
+    fn puts_what_is_in_a_song_in_order() {
+        let look = |red: &str| {
+            let color = format!("[{red},0,0]");
+            let look = ["line", "bass", "kick", "snare", "hat", "high"].map(|k| format!(r#""{k}":{color}"#)).join(",");
+            format!("{{{look}}}")
+        };
+        let text = format!(
+            r#"{{"length":10,"measures":[4,-0.5,2,2.01,11],"beats":[-0.01,0.02,3],"drums":[[-0.5,"kick",1],[10.5,"kick",1]],
+            "sections":[{{"start":4,"end":9,"intensity":0.4}},{{"start":-1,"end":5,"intensity":0.3}},{{"start":8,"end":9.1,"intensity":0.2}}],
+            "looks":[{},{},{}]}}"#,
+            look("0.4"),
+            look("0.3"),
+            look("0.2")
+        );
+        let map = parse(&text, 10.0).unwrap().remove(0).map;
+        assert_eq!((map.measures, map.beats), (vec![2.0, 4.0], vec![0.0, 3.0]));
+        assert_eq!(map.drums.iter().map(|d| d.0).collect::<Vec<_>>(), [0.0, 10.0]);
+        assert_eq!(map.sections.iter().map(|s| (s.start, s.end)).collect::<Vec<_>>(), [(0.0, 5.0), (5.0, 9.0)]);
+        assert_eq!(map.looks.iter().map(|l| l.line[0]).collect::<Vec<_>>(), [0.3, 0.4]);
+    }
+
+    #[test]
+    fn a_song_of_a_few_seconds_gets_no_picture() {
+        let short = MAP.replace(r#""length":10.0"#, r#""length":4.0"#).replace(r#""end":10"#, r#""end":4"#);
+        let songs = parse(&album(&format!(r#"{{"start":0,"map":{short}}},{{"start":5,"map":{MAP}}}"#)), 100.0).unwrap();
+        assert_eq!(songs.iter().map(|s| s.start).collect::<Vec<_>>(), [5.0]);
+        assert!(parse(&short, 10.0).is_err());
+    }
+
+    #[test]
     fn refuses_what_does_not_fit() {
+        assert!(parse(&format!("\u{feff}{MAP}"), 10.0).is_ok());
+        assert!(parse(MAP, 6.0).is_err_and(|e| e.contains("another recording")));
         let one = album(&format!(r#"{{"start":0,"map":{MAP}}}"#));
         assert!(parse(&one, 100.0).is_ok());
         assert!(parse(&one, 104.0).is_err_and(|e| e.contains("another recording")));
-        assert!(parse(&one.replace(r#""version":0"#, r#""version":1"#), 100.0).is_err());
+        assert!(parse(&one.replace(r#""version":0"#, r#""version":2"#), 100.0).is_err());
         assert!(parse(&album(""), 100.0).is_err());
         assert!(parse(&album(&format!(r#"{{"start":0,"map":{MAP}}},{{"start":5,"map":{MAP}}}"#)), 100.0).is_err());
         for (from, to) in [

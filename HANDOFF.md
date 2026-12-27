@@ -1,17 +1,24 @@
-# MKA Desktop, second version
+# Strophe, second version
 
-Version 0.8.1 plays an MKA and shows its picture live, in the window or on the full screen: the ride through the solar system as it was filmed for the Orb Mix, or Tube City as in the Rush video. The song says which. [The vision](docs/vision.md) says what the second version is, the rules it follows and what is still open. The program that makes the cue data is `D:\titania\mka-studio`; it does not write this player's cues yet.
+Called MKA Desktop until 0.8.1. Version 0.9.0 plays a Strophe file or an MKA and shows its picture live, in the window or on the full screen: the ride through the solar system as it was filmed for the Orb Mix, or Tube City as in the Rush video. The song says which. [The vision](docs/vision.md) says what the second version is, the rules it follows and what is still open. The program that makes the cue data is `D:\titania\mka-studio`; it does not write this player's cues yet.
 
 ## The player
 
 - `Orb Mix.mka` in this folder is the album to try it with: 52 minutes, nine tracks, with its cues. `Xanadu with cues.mka` has the plainer ride, without a line of the bass. Git ignores both, as they hold recordings.
+- New in 0.9.0:
+  - The app is named Strophe. The AppId, the AppUserModelID, the install folder (`Programs\MKA Desktop`) and the data folder (`%LOCALAPPDATA%\Titania\MKA Desktop`) keep the old name. The settings are copied once from the old name in the registry (`app/main.cpp`), and Setup takes away the old Start entry and program (`installer/strophe.iss`).
+  - The file type `.strophe`: the music, timed lyrics and cues in one Matroska file (`docs/strophe-file.md`, `mix/pack_strophe.py`). `Rush.strophe` in this folder has twelve songs, 91 minutes; Git ignores it. MKA Studio does not write such files yet.
+  - The picture of the next song is made ready while the present one plays (`next` in `canvases/host.gd`). It is there 17 to 35 ms after the song begins; before, it took 0.5 s for YYZ, 1.8 s for 2112 and 6.3 s for the Orb Mix. While it is made, the frames of the present song stay at 16.7 ms in the middle, 20 ms at most.
+  - Broken cues: `core/domain/src/maps.rs` puts the times in order and into the song, and says plainly why it refuses a file. The canvases stand routes with unknown worlds, songs of a few seconds and single rows. A picture that is not ready after three minutes is given up. `tests/stage6_broken.py GODOT --seed N` tries 25 wrong cue files, damaged Strophe files and 120 made-up maps in the canvases, in about a minute and a half. Seeds 1, 2 and 3 pass. Seven real songs are drawn as before, compared by the camera at 60 moments each.
+  - Memory of the canvas over 72 changes of song: 1.54 GB at first, 1.58 GB at the end, with the same number of handles.
+  - Tested: 10 of 10 in Debug and Release; all canvas tests but the theremin and the Orb and Beastie rides; `stage2_chapters.py` (85 checks) and all parts of `stage3_resume.py` with `Rush.strophe`. Installed over 0.8.1: the settings came along, `.strophe` opens the app, and `stage5_window.py` passes against it (12 closings, at most 0.20 s).
 - New in 0.8.1: a song can say how fast it goes round the tube (`spin`), as Cygnus X-1 does from 8:13 to 9:10. With it the way round the tube is that of the video all through the song. 0.8.0 plays the new `Cygnus X-1.mka` without the spin. Tested: 10 of 10 in Debug and Release, all canvas tests but the theremin and the Orb and Beastie mixes, and flashing in the changed part (at most 12% of the picture). Installed over 0.8.0 and launched from Start; `stage5_window.py` passes against it (24 closings, at most 0.23 s).
-- New in 0.8.0: a song names its canvas in its map, and Tube City is the second one (`canvases/tube_city`, `docs/cue-file.md`). `Tom Sawyer.mka` in this folder is the song to try it with; Git ignores it. It is made with:
+- New in 0.8.0: a song names its canvas in its map, and Tube City is the second one (`canvases/tube_city`, `docs/strophe-file.md`). `Tom Sawyer.mka` in this folder is the song to try it with; Git ignores it. It is made with:
 
   ```powershell
   uv run --no-project --with numpy --with scipy python mix/make_tube_city.py D:/rush-mix-viz F:/rush-playlist-work/songs tomsawyer build/tube-city/tomsawyer 124.4-125.6 133.9-135.1
   uv run --no-project --with numpy python canvases/tools/add_sound.py build/tube-city/tomsawyer
-  python mix/pack_album.py build/tube-city/tomsawyer "Tom Sawyer tracklist.txt" "Tom Sawyer.mka"
+  python mix/pack_strophe.py "Tom Sawyer.mka" build/tube-city/tomsawyer --tracks "Tom Sawyer tracklist.txt"
   ```
 
 - The video's other ten Tube City songs lie beside it as MKAs since 2026-12-27: 2112, By-Tor and the Snow Dog, Cygnus X-1, Distant Early Warning, Marathon, Red Barchetta, Subdivisions, The Spirit of Radio, Working Man and YYZ. They are made in the same way, with a tracklist of one line. After FILM and SONGS come the name, the folder and where the light is held back besides the places of the video:
@@ -34,12 +41,12 @@ Version 0.8.1 plays an MKA and shows its picture live, in the window or on the f
 - Flashing in Tom Sawyer by the rule of the broadcasters (three flashes in a second, a tenth of full light): at most 24% of the picture, after the light is held back at 2:04 and 2:14; a quarter is the limit. By the stricter rule used for the ride, a change within 4 frames, many single beats pass a quarter, up to about half. The video has the same beats. Xanadu and the test song, shown in Tube City without anything held back, reach 18% and 7% by the first rule.
 - Tube City in 4K, 2026-12-27, GTX 1660 Ti, turn about with Xanadu in the solar system: a frame 10.0 ms in the middle and 11.1 at 99% (Xanadu 7.1 and 8.3), graphics 9.4 and 10.5, script 0.2 and 0.3. A song is laid out in 0.2 to 0.6 s, a mix of 53 minutes in 2.6 s.
 - Tested for 0.8.0: 10 of 10 in Debug and Release; the canvas tests, with the new `test_tube_city.gd` and a change from one canvas to the other and back in `test_host.py`. Not run: the theremin, which did not change, and the ride over the Orb and Beastie mixes. `Tom Sawyer.mka` and Xanadu were played in the installed copy; `stage5_window.py` passes against it (24 closings, at most 0.22 s).
-- From 0.7.0: the cue file holds all that the filmed ride needs (`docs/cue-file.md`), and the canvas paints the way from it (`canvases/space_time/music_way.gd`). Before, that took 190 MB of prepared files that only the films could read. The Orb Mix takes 9.4 MB. It is made with:
+- From 0.7.0: the cue file holds all that the filmed ride needs (`docs/strophe-file.md`), and the canvas paints the way from it (`canvases/space_time/music_way.gd`). Before, that took 190 MB of prepared files that only the films could read. The Orb Mix takes 9.4 MB. It is made with:
 
   ```powershell
   uv run --with numpy --with scipy python mix/make_orb_ride.py build/orb/whole build/orb/mix/stems build/orb/player build/orb/words-shown
   uv run --no-project --with numpy python canvases/tools/add_sound.py build/orb/player
-  python mix/pack_album.py build/orb/player "Orb Mix tracklist.txt" "Orb Mix.mka"
+  python mix/pack_strophe.py "Orb Mix.mka" build/orb/player --tracks "Orb Mix tracklist.txt"
   ```
 
 - Held against the film's own code at 30 moments over the whole mix, 2026-12-27: at 29 of them at most 0.56% of the picture differs, most of it at the edges of squares and of the lifted ground. At 0:15 it is 2.0%, as the beats now lie evenly between their times where the beat has not begun. The flight, the worlds and the words are the same.
@@ -50,8 +57,7 @@ Version 0.8.1 plays an MKA and shows its picture live, in the window or on the f
 - Tried by hand on 2026-12-24 with 0.6.0: full screen and back, pause, an album of two songs with a cue map each, a canvas killed while playing (a new one after 2.4 s), closing (nothing left running), and the installed copy from Start.
 - `tests/stage2_chapters.py`, `stage3_resume.py` and `stage5_window.py` pass: chapters, resume after a kill, exits, closing the window, the space bar. They need albums of an hour or more, given by their full paths. The window closes within 0.24 s. Give the paths with backslashes. Stages 2 and 3 were not run again for 0.7.0 and 0.8.0.
 - The canvas program comes to the front when it opens. `Canvas::keepKeys` keeps the keyboard with the player; `stage5_window.py` fails without it.
-- Not tried: a real double-click on the picture, two screens with different scaling, several hours of play.
-- The next song's ride is only made ready when that song begins, so its picture can start up to about a second late.
+- Not tried: a real double-click on the picture, two screens with different scaling, more than 91 minutes of play at a stretch.
 - Picture against sound: 21 ms early, `experiments/live-sync`.
 - Playing Xanadu, the canvas takes 6 to 13% of one processor core and the player under 1%; the Orb Mix 27% and 1%, and 1.1 GB of memory. Paused, the canvas takes about 1%.
 
@@ -121,7 +127,7 @@ The journey through the Beastie Boys mix is built, from Neptune to the Sun and o
 & "$env:LOCALAPPDATA\Programs\Godot-4.8-TubeCity\Godot_v4.8-stable_win64.exe" --path D:\titania\mka-desktop\canvases -- --song=D:/titania/mka-desktop/build/beasties/song
 ```
 
-- The installed player has this ride, but no album has been packed with it. `mix/pack_album.py` can do that.
+- The installed player has this ride, but no album has been packed with it. `mix/pack_strophe.py` can do that.
 - This is the thirteenth version of the ride, made on 2026-12-24: only the wireframe of space-time, the Sun, the planets with their rings and moons, the stars and the Milky Way. After seeing two songs filmed, Ian had everything else taken out: the squares of light, dust, comets, rocks, Van Allen belts and the man on the moons. The drums light the lines of the wireframe ahead of us, and nothing else answers the music. The twelfth version, with the squares in patterns, is in Git at `23fb3f1`; the scripts that heard who was on, up to `4e4b3d8`.
 - The planets and moons stand where JPL's Horizons puts them at noon on 24 December 2026 (`canvases/space_time/journey.gd`). Every world is passed at about the same height, 20,000 km (`HEIGHT` in `solar.gd`), so they look as large against each other as they are. Before, small ones were passed much nearer. Checked on 2026-12-24 against orbits, sizes and moon distances written down apart from the code (`build/drawn.py`): the ways between the planets agree to 0.01 au, and each world is drawn as large as it looks from there, within 4% in the middle.
 - We come from the heliopause at 120 au and go back out to it. The most is 1,460 times the speed of light. Neptune to Uranus is 26.4 au in six and a half minutes. Each planet is met once on the way in; on the way out the Earth and Jupiter.

@@ -110,6 +110,24 @@ TEST_CASE("It draws in its place and is told the song and the time")
     CHECK(s.canvas.processId() == 0);
 }
 
+TEST_CASE("It is told which song comes next, and one that ends it does not take this one along")
+{
+    Setup s;
+    s.canvas.setNext(QStringLiteral("C:\\songs\\two"));
+    CHECK(s.canvas.processId() == 0);
+    s.canvas.setSong(QStringLiteral("one"));
+    REQUIRE(until([&] { return s.told().contains(QStringLiteral("next C:/songs/two")); }));
+    CHECK(s.told().indexOf(QStringLiteral("song one")) < s.told().indexOf(QStringLiteral("next C:/songs/two")));
+    REQUIRE(until([&] { return s.canvas.state() == State::Drawing; }));
+
+    s.canvas.setNext(QStringLiteral("crash"));
+    REQUIRE(until([&] { return s.told().count(QStringLiteral("song one")) == 2; }));
+    REQUIRE(until([&] { return s.canvas.state() == State::Drawing; }));
+    CHECK(s.told().count(QStringLiteral("next crash")) == 1);
+    s.canvas.setNext(QStringLiteral("three"));
+    CHECK(until([&] { return s.told().contains(QStringLiteral("next three")); }));
+}
+
 TEST_CASE("A program that stops answering is ended and started again")
 {
     Setup s;
@@ -127,6 +145,18 @@ TEST_CASE("One that is at work on a long song is given the time")
     s.canvas.setSong(QStringLiteral("slow"));
     REQUIRE(until([&] { return s.canvas.state() == State::Drawing; }));
     CHECK(s.told().count(QStringLiteral("song slow")) == 1);
+}
+
+TEST_CASE("One that never gets done is given up until another song")
+{
+    Setup s;
+    s.canvas.setWorkLimit(300);
+    s.canvas.setSong(QStringLiteral("slow"));
+    REQUIRE(until([&] { return s.canvas.state() == State::Failed; }));
+    CHECK(s.canvas.processId() == 0);
+    CHECK(s.told().count(QStringLiteral("song slow")) == 1);
+    s.canvas.setSong(QStringLiteral("one"));
+    CHECK(until([&] { return s.canvas.state() == State::Drawing; }));
 }
 
 TEST_CASE("One that says nothing for too long is started again")
