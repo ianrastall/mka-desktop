@@ -1,6 +1,7 @@
 #include "main_window.hpp"
+#include "settings_upgrade.hpp"
 
-#include <mkaplayer/main_view_model.hpp>
+#include <sophia/main_view_model.hpp>
 
 #include <titania/application.hpp>
 
@@ -30,22 +31,6 @@ namespace {
 // The app was called this until 0.8.1. The saved positions are still kept under that name, as the core has it too
 // (core/domain/src/lib.rs).
 const auto formerName = QStringLiteral("MKA Desktop");
-
-// Its settings are taken over once, before the theme reads the accent among them.
-void keepSettings()
-{
-    const auto own = [](const QSettings& settings) {
-        auto keys = settings.allKeys();
-        keys.removeIf([](const QString& key) { return key.startsWith(QStringLiteral("Capabilities/")); }); // Setup's.
-        return keys;
-    };
-    QSettings current(QStringLiteral("Titania"), QStringLiteral("Strophe"));
-    current.setFallbacksEnabled(false);
-    if (!own(current).isEmpty()) return;
-    QSettings former(QStringLiteral("Titania"), formerName);
-    former.setFallbacksEnabled(false);
-    for (const auto& key : own(former)) current.setValue(key, former.value(key));
-}
 
 class SessionLock {
 public:
@@ -97,14 +82,23 @@ int main(int argc, char* argv[])
         return std::string_view(value) == "--smoke-test";
     });
     const titania::AppIdentity identity{
-        QStringLiteral("Strophe"),
+        QStringLiteral("Sophia"),
         QStringLiteral("IanRastall.MkaDesktop"),
-        mkaplayer::MainViewModel::applicationVersion(),
+        sophia::MainViewModel::applicationVersion(),
         QStringLiteral("MIT"),
     };
     titania::prepareProcess(identity);
     QApplication app(argc, argv);
-    if (!smoke) keepSettings();
+    const auto args = app.arguments();
+    const bool isolated = std::any_of(args.cbegin(), args.cend(), [](const QString& arg) {
+        return arg == QStringLiteral("--data") || arg.startsWith(QStringLiteral("--data="));
+    });
+    if (!smoke && !isolated) {
+        QSettings current(QStringLiteral("Titania"), identity.name);
+        QSettings strophe(QStringLiteral("Titania"), QStringLiteral("Strophe"));
+        QSettings desktop(QStringLiteral("Titania"), formerName);
+        sophia::upgradeSettings(current, strophe, desktop);
+    }
     titania::initialize(app, identity);
     app.setWindowIcon(QIcon(QStringLiteral(":/app.ico")));
 
@@ -131,7 +125,7 @@ int main(int argc, char* argv[])
     const auto files = arguments.positionalArguments();
     if (files.size() > 1) arguments.showHelp(2);
     std::unique_ptr<QTemporaryDir> sandbox;
-    mkaplayer::LaunchOptions options;
+    sophia::LaunchOptions options;
     options.persistent = !smoke && !arguments.isSet(data);
     if (smoke) {
         sandbox = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/mka-smoke-XXXXXX"));
@@ -159,8 +153,8 @@ int main(int argc, char* argv[])
     const SessionLock lock(key);
     if (!smoke && !lock.primary()) return forwardLaunch(key, options.path) ? 0 : 1;
 
-    mkaplayer::MainViewModel model;
-    mkaplayer::ui::MainWindow window(model, options.persistent);
+    sophia::MainViewModel model;
+    sophia::ui::MainWindow window(model, options.persistent);
     window.setAttribute(Qt::WA_DontShowOnScreen, smoke);
     window.show();
 
@@ -189,7 +183,7 @@ int main(int argc, char* argv[])
 
     int smokeResult = 1;
     if (smoke) {
-        QObject::connect(&model, &mkaplayer::MainViewModel::feedbackChanged, &window, [&] {
+        QObject::connect(&model, &sophia::MainViewModel::feedbackChanged, &window, [&] {
             if (model.ready() || !model.notice().isEmpty()) {
                 smokeResult = window.smokeTest() ? 0 : 1;
                 window.close();

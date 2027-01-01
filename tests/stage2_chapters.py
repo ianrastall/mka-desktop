@@ -1,6 +1,6 @@
 """Stage 2 gate: chapter navigation, seeking and clean-exit resume on real albums.
 
-Drives mka-desktop-cli.exe with a silent audio output and a throwaway data folder.
+Drives sophia-cli.exe with a silent audio output and a throwaway data folder.
 Usage: python tests/stage2_chapters.py <album> [<album> ...]
 """
 import json
@@ -9,9 +9,10 @@ import random
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HARNESS = ROOT / 'build' / 'windows-msvc-release' / 'bin' / 'mka-desktop-cli.exe'
+HARNESS = ROOT / 'build' / 'windows-msvc-release' / 'bin' / 'sophia-cli.exe'
 TOLERANCE = 0.050       # seconds, from the acceptance tests
 PREVIOUS_THRESHOLD = 5.0
 
@@ -109,11 +110,16 @@ def run_album(album, rng):
             c.at(s.status(f'chapter {i}'), chapter['start'], i, f'select {i}')
 
         sample = sorted({0, 1, count - 1, *rng.sample(range(count), min(6, count))})
+        seek_ms = []
         for i in sample:
             start = chapters[i]['start']
             length = chapters[i]['end'] - start
-            # The engine really is there: a second of playback moves on from the start.
-            played = s.status(f'chapter {i}', 'play', 'sleep 1000', 'pause')
+            # The one-second playback check starts after the asynchronous seek.
+            # Measure the seek separately so a slow disk remains visible.
+            began = time.monotonic()
+            c.at(s.status(f'chapter {i}'), start, i, f'before playing {i}')
+            seek_ms.append(round(1000 * (time.monotonic() - began)))
+            played = s.status('play', 'sleep 1000', 'pause')
             c.check(start + 0.3 < played['pos'] < start + 1.8 and played['chapter'] == i,
                     f"play from {i}: {played['pos'] - start:.3f} s in, chapter {played['chapter']}")
             # Previous: early in a chapter goes back one, later restarts it.
@@ -130,6 +136,14 @@ def run_album(album, rng):
             else:
                 c.at(after, before['pos'], i, 'next on the last chapter')
                 c.check(after['state'] == 'paused', f"next on the last chapter: state {after['state']}")
+
+        print(f'  Chapter settling including CLI quiet interval (ms): {seek_ms}', flush=True)
+        # A delayed time report from the old seek must not move a paused
+        # player forward again after a short backwards jump.
+        for offset in (0.9, 1.5, 2.0):
+            first_start = chapters[0]['start']
+            c.at(s.status(f'seek {first_start + offset}', 'settle', 'chapter 0'), first_start, 0,
+                 f'paused rewind by {offset}')
 
         # Absolute seeks land on target and in the right chapter.
         for _ in range(25):

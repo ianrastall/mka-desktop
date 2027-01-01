@@ -1,3 +1,36 @@
+# Sophia 0.10.0 · 2027-01-01
+
+Work in `D:\oberon\sophia` on main. The independent checkout includes the previous history. The original Titania folder still contains the ignored recordings, film work and BPM backup. The older handoff below describes that folder as it was in December 2026.
+
+- The Windows app, CLI and canvas helper are Sophia.exe, sophia-cli.exe and canvas/SophiaCanvas.exe. The version comes from Cargo.toml. Run the two MSVC presets through the Oberon runner. Run installer/build.ps1 inside the Titania toolchain.
+- A .sofi album uses the existing .strophe format. The [file format](docs/sophia-file.md) and [packer](mix/pack_sophia.py) use the new name. The player still reads .strophe and .mka. Keep ABI 1, the AppId, AppUserModelID and existing playback store. See [inherited code and build exceptions](docs/titania-exceptions.md).
+- The reader enforces count limits during decoding and limits external cue bytes even if the file grows. The CLI rejects malformed numeric commands and checks the player queue and pending seeks before reporting settled state. A late position report after a paused jump no longer displaces the target.
+- Setup upgrades Strophe or MKA Desktop in place. Preferences import on normal first launch from Strophe, falling back to MKA Desktop. The smoke test and isolated data option skip import.
+
+## Verification
+
+MSVC 19.52.37029, Rust 1.99.1, Qt 6.12, Godot 4.8, Windows x64, Core i7-10700 (16 logical processors).
+
+- Debug 10/10 and Release 10/10, including the C caller, core, CLI, service, view model, settings migration, offscreen UI and style tests. Release Sophia.exe reports Control Flow Guard, a function ID table and CET compatibility.
+- stage2_chapters.py passed 96 checks on Rush.strophe and 88 on Orb Mix.mka. The playback test measures one second after the seek completes. The 15 seeks took 156–172 ms including the CLI quiet interval. When the test timed playback from command submission, one seek delayed play by 935 ms. Startup latency under I/O load is still worth tracking.
+- All seven stage3_resume.py scenarios passed at --scale 0.03 on Rush.strophe, including forced exits and 30 album switches. A stress run concurrent with compilation had exit and timing failures. Full counts, a power loss test and a new long visible playback run remain untested.
+- stage6_broken.py seed 10 handled 120 damaged files without a crash or hang. Of 120 randomized maps, all 92 accepted maps drew headlessly. One valid case missed the fixed playback deadline under concurrent packaging. The repeat with a separate wait for the queued play command passed the cue cases, all three extensions, malformed CLI arguments and 12 additional trials each of damaged files and maps.
+- The temporary setup used isolated IDs, file associations, install directory and shortcut under the current account. Clean install, repeat install, shortcut launch without the SDK, CLI, uninstall and preservation of a user-created file passed on repeat. The first smoke launch failed under heavy disk load. No separate Windows account was used.
+- The production setup upgraded Strophe 0.9.0 in place. Verified the six player and engine files against Release, the three associations, the single shortcut and identity, a hidden Start smoke launch without development paths and an unchanged playback database hash. The installer is unsigned.
+
+## Release performance
+
+One Release CLI process at a time, --ao null and separate temporary stores. After open and settle, issue maps six times to the same output folder. Discard the first call. Compare with Strophe 0.9.0, then repeat in reverse order. Each number is the median of five calls in milliseconds, including writing the canvas copies. Parsed JSON output matched for every map.
+
+| Input | Maps | Strophe, two runs | Sophia, two runs |
+| --- | ---: | ---: | ---: |
+| Rush.strophe, 91 minutes | 12 | 118.9 / 122.3 | 123.4 / 121.4 |
+| Orb Mix.mka, 52 minutes | 1 | 42.0 / 40.3 | 42.2 / 41.3 |
+
+The largest median difference was 4.5 ms on Rush and changed direction on reversing the order. These measurements cover cue preparation, not GPU frame timing.
+
+## Historical notes from the Titania checkout
+
 # Strophe, second version
 
 Called MKA Desktop until 0.8.1. Version 0.9.0 plays a Strophe file or an MKA and shows its picture live, in the window or on the full screen: the ride through the solar system as it was filmed for the Orb Mix, or Tube City as in the Rush video. The song says which. [The vision](docs/vision.md) says what the second version is, the rules it follows and what is still open. The program that makes the cue data is `D:\titania\mka-studio`; it does not write this player's cues yet.

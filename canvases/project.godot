@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 
-config/name="MKA Desktop canvases"
+config/name="Sophia canvases"
 run/main_scene="res://main.tscn"
 run/main_scene.template="res://host.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")

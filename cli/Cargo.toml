@@ -1,6 +1,6 @@
 [package]
-name = "mka-player-harness"
-description = "Console driver for the MKA Desktop core: one command per line in, one JSON event per line out."
+name = "sophia-cli"
+description = "Console driver for the Sophia core: one command per line in, one JSON event per line out."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,9 +8,9 @@ publish.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "mpharness"
+name = "sophia-cli"
 path = "src/main.rs"
 
 [dependencies]
-mka_player_core.workspace = true
+sophia_core.workspace = true
 serde_json.workspace = true

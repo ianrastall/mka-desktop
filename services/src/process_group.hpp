@@ -4,7 +4,7 @@
 
 #include <memory>
 
-namespace mkaplayer::services {
+namespace sophia::services {
 
 // Puts a process and everything it starts in one Windows job without a console window.
 // All of them end together, also when this app ends.

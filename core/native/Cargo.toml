@@ -1,5 +1,5 @@
 [package]
-name = "mka_player_native"
+name = "sophia_native"
 description = "Direct internal interface for the Titania view model."
 version.workspace = true
 edition.workspace = true
@@ -11,4 +11,4 @@ license.workspace = true
 crate-type = ["staticlib"]
 
 [dependencies]
-mka_player_core.workspace = true
+sophia_core.workspace = true

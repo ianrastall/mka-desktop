@@ -27,7 +27,7 @@ namespace titania {
 class SettingsWindow;
 }
 
-namespace mkaplayer {
+namespace sophia {
 class MainViewModel;
 
 namespace ui {

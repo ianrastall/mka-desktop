@@ -1,6 +1,6 @@
 [package]
 name = "mka_player_ffi"
-description = "C ABI facade over the MKA Desktop core for clients of the original ABI."
+description = "C ABI facade over the Sophia core for clients of the original ABI."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,7 +11,7 @@ license.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-mka_player_core.workspace = true
+sophia_core.workspace = true
 prost.workspace = true
 
 [build-dependencies]

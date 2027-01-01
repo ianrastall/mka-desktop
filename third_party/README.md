@@ -1,6 +1,6 @@
 # Third-party binaries
 
-Nothing in this folder except this file is committed.
+Godot notices are tracked. Supply the libmpv distribution locally.
 
 ## libmpv
 

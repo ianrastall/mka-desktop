@@ -10,8 +10,8 @@ else()
 endif()
 set(cargo_bin "${MKA_CARGO_DIR}/${MKA_RUST_TARGET}/${cargo_profile}")
 set(stage "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
-set(rust_library "${cargo_bin}/mka_player_native.lib")
-set(cli_exe "${stage}/mka-desktop-cli.exe")
+set(rust_library "${cargo_bin}/sophia_native.lib")
+set(cli_exe "${stage}/sophia-cli.exe")
 set(abi_dll "${stage}/mka_player_ffi.dll")
 set(abi_lib "${cargo_bin}/mka_player_ffi.dll.lib")
 set(engine_dll "${stage}/libmpv-2.dll")
@@ -23,7 +23,7 @@ add_custom_command(
     OUTPUT "${rust_library}" "${cli_exe}" "${abi_dll}" "${abi_lib}" "${engine_dll}"
     COMMAND "${CARGO}" build --workspace ${MKA_CARGO_ARGS}
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${stage}"
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${cargo_bin}/mpharness.exe" "${cli_exe}"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${cargo_bin}/sophia-cli.exe" "${cli_exe}"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${cargo_bin}/mka_player_ffi.dll" "${abi_dll}"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${MKA_LIBMPV_DIR}/libmpv-2.dll" "${engine_dll}"
     DEPENDS ${rust_sources} "${PROJECT_SOURCE_DIR}/Cargo.toml" "${PROJECT_SOURCE_DIR}/Cargo.lock"

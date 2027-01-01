@@ -1,5 +1,5 @@
 add_library(viewmodels STATIC
-    include/mkaplayer/main_view_model.hpp
+    include/sophia/main_view_model.hpp
     src/main_view_model.cpp
 )
 target_include_directories(viewmodels PUBLIC include)

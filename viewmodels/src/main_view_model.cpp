@@ -1,4 +1,4 @@
-#include <mkaplayer/main_view_model.hpp>
+#include <sophia/main_view_model.hpp>
 
 #include <titania/settings.hpp>
 
@@ -18,7 +18,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace mkaplayer {
+namespace sophia {
 namespace {
 
 // A song still counts as playing this long after its end.
@@ -215,7 +215,7 @@ MkaChapter TrackModel::track(int row) const
 MainViewModel::MainViewModel(QObject* parent)
     : QObject(parent)
     , status_(tr("Ready"))
-    , canvas_(QCoreApplication::applicationDirPath() + QStringLiteral("/canvas/MkaCanvas.exe"))
+    , canvas_(QCoreApplication::applicationDirPath() + QStringLiteral("/canvas/SophiaCanvas.exe"))
 {
     poll_.setInterval(40);
     connect(&poll_, &QTimer::timeout, this, [this] {

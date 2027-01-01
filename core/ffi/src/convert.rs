@@ -1,8 +1,8 @@
 //! Domain values to ABI messages.
 
-use mka_player_core::RecentAlbum;
-use mka_player_core::extras::AlbumExtras;
-use mka_player_core::player::{ErrorCode, EventKind, PlayerEvent, Snapshot, State};
+use sophia_core::RecentAlbum;
+use sophia_core::extras::AlbumExtras;
+use sophia_core::player::{ErrorCode, EventKind, PlayerEvent, Snapshot, State};
 
 use crate::messages::{self, ErrorKind, EventType, PlaybackState};
 
@@ -69,7 +69,7 @@ pub fn event_to_message(e: &PlayerEvent) -> messages::Event {
 
 pub fn snapshot_to_message(s: &Snapshot, include_chapters: bool) -> messages::Snapshot {
     let album = s.album.as_deref();
-    let text = |f: fn(&mka_player_core::player::AlbumInfo) -> &String| album.map(|b| f(b).clone()).unwrap_or_default();
+    let text = |f: fn(&sophia_core::player::AlbumInfo) -> &String| album.map(|b| f(b).clone()).unwrap_or_default();
     messages::Snapshot {
         state: state(s.state) as i32,
         generation: s.generation,

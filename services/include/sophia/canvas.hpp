@@ -11,7 +11,7 @@
 #include <memory>
 #include <thread>
 
-namespace mkaplayer::services {
+namespace sophia::services {
 
 class ProcessGroup;
 

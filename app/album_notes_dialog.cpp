@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace mkaplayer::ui {
+namespace sophia::ui {
 namespace {
 
 class NoteText final : public QPlainTextEdit {

@@ -1,6 +1,6 @@
 //! Cue data: what is in the music, for a canvas to draw.
 //!
-//! The file is JSON, version 1: see `docs/strophe-file.md`. Version 0 was the draft and reads the same.
+//! The file is JSON, version 1: see `docs/sophia-file.md`. Version 0 was the draft and reads the same.
 //! It is either one song's map, or a list of songs with the second of the
 //! recording at which each begins:
 //!
@@ -9,11 +9,12 @@
 //!  "songs": [{"start": 0.0, "map": {"title": "…", "length": 259.9, "measures": [], …}}]}
 //! ```
 //!
-//! It is attached to the album, as in every `.strophe` file, or lies beside it as `<album>.cues.json`.
+//! It is attached to the album, as in a `.sofi` or legacy `.strophe` file, or lies beside it as `<album>.cues.json`.
 //! Such files come from strangers. Everything is checked here, and the canvas
 //! is given a fresh copy holding only what was understood.
 
 use std::collections::BTreeMap;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -33,6 +34,36 @@ const MAX_LINE: usize = 1_000;
 const MAX_ROWS: usize = 24 * 1024 * 1024;
 /// Cues fit one recording only. Another edition is off by more than this.
 const SAME_RECORDING: f64 = 0.5;
+
+// Enforce limits while decoding. A small JSON value can become a large Rust object.
+fn bounded<'de, D, T, const LIMIT: usize>(decoder: D) -> Result<Vec<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    use serde::de::{Error, IgnoredAny, SeqAccess, Visitor};
+    struct List<T, const LIMIT: usize>(std::marker::PhantomData<T>);
+    impl<'de, T: Deserialize<'de>, const LIMIT: usize> Visitor<'de> for List<T, LIMIT> {
+        type Value = Vec<T>;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            write!(f, "a list of at most {LIMIT} entries")
+        }
+
+        fn visit_seq<A: SeqAccess<'de>>(self, mut items: A) -> Result<Vec<T>, A::Error> {
+            let mut result = Vec::new();
+            while result.len() < LIMIT {
+                let Some(item) = items.next_element()? else { return Ok(result) };
+                result.push(item);
+            }
+            if items.next_element::<IgnoredAny>()?.is_some() {
+                return Err(A::Error::invalid_length(LIMIT + 1, &self));
+            }
+            Ok(result)
+        }
+    }
+    decoder.deserialize_seq(List::<T, LIMIT>(std::marker::PhantomData))
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct Section {
@@ -127,6 +158,7 @@ struct Show {
     frame: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     fade: Option<[f64; 2]>,
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     words: Vec<Words>,
 }
 
@@ -151,11 +183,14 @@ struct CityLook {
 #[serde(default)]
 struct City {
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "bounded::<_, _, 4>")]
     looks: Vec<CityLook>,
     /// From when, and which of the looks.
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     when: Vec<(f64, u32)>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     tints: Vec<Color>,
     #[serde(skip_serializing_if = "Option::is_none")]
     depth: Option<f64>,
@@ -163,17 +198,21 @@ struct City {
     turn: Option<f64>,
     /// From, to, and how many degrees a second the sections that begin there take us round the tube.
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     spin: Vec<(f64, f64, f64)>,
     #[serde(skip_serializing_if = "Option::is_none")]
     low: Option<f64>,
     /// From when, and how many times the first speed.
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     speed: Vec<(f64, f64)>,
     /// Which of the ten colors each big moment brings.
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     floods: Vec<u32>,
     /// From, to, and how much of the light stays.
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     calm: Vec<(f64, f64, f64)>,
 }
 
@@ -186,24 +225,32 @@ struct Map {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     canvas: String,
     #[serde(default)]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     measures: Vec<f64>,
     #[serde(default)]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     sections: Vec<Section>,
     /// Time, kind, strength.
     #[serde(default)]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     drums: Vec<(f64, String, f64)>,
     /// Time, length, pitch, strength, instrument.
     #[serde(default)]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     notes: Vec<(f64, f64, f64, f64, String)>,
     /// From, to.
     #[serde(default)]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     voice: Vec<(f64, f64)>,
     /// Time, strength.
     #[serde(default)]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     big: Vec<(f64, f64)>,
     #[serde(default)]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     beats: Vec<f64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     route: Vec<Stop>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     sound: Option<Sound>,
@@ -213,6 +260,7 @@ struct Map {
     rise: Option<Rise>,
     /// One for each section, or none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "bounded::<_, _, MAX_ENTRIES>")]
     looks: Vec<Look>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     show: Option<Show>,
@@ -233,6 +281,7 @@ struct Song {
 struct Album {
     #[serde(default)]
     duration: Option<f64>,
+    #[serde(deserialize_with = "bounded::<_, _, MAX_SONGS>")]
     songs: Vec<Song>,
 }
 
@@ -316,26 +365,8 @@ impl Map {
         if !(self.length > 0.0 && self.length <= MAX_LENGTH) {
             return Err("a song has no usable length".into());
         }
-        let lists = [
-            self.measures.len(),
-            self.sections.len(),
-            self.drums.len(),
-            self.notes.len(),
-            self.voice.len(),
-            self.big.len(),
-            self.beats.len(),
-            self.route.len(),
-            self.looks.len(),
-            self.show.as_ref().map_or(0, |s| s.words.len()),
-            self.city.as_ref().map_or(0, |c| {
-                [c.when.len(), c.tints.len(), c.spin.len(), c.speed.len(), c.floods.len(), c.calm.len()]
-                    .into_iter()
-                    .max()
-                    .unwrap_or(0)
-            }),
-        ];
-        if lists.iter().any(|n| *n > MAX_ENTRIES) {
-            return Err("a song has too many cues".into());
+        if self.title.len() > 4096 {
+            return Err("a song title is too long".into());
         }
         let time = |t: f64| (-1.0..=self.length + 1.0).contains(&t);
         let share = |s: f64| (0.0..=1.0).contains(&s);
@@ -413,7 +444,7 @@ fn parse(text: &str, duration: f64) -> Result<Vec<Song>, String> {
             return Err("it is something else".into());
         }
         if made.version > 1 {
-            return Err("it was made for a newer version of Strophe".into());
+            return Err("it was made for a newer version of Sophia".into());
         }
         let album: Album = serde_json::from_str(text).map_err(|e| reason(&e))?;
         if album.duration.is_some_and(|d| duration > 0.0 && (d - duration).abs() > SAME_RECORDING) {
@@ -423,9 +454,6 @@ fn parse(text: &str, duration: f64) -> Result<Vec<Song>, String> {
     } else {
         vec![Song { start: 0.0, map: serde_json::from_str(text).map_err(|e| reason(&e))? }]
     };
-    if songs.len() > MAX_SONGS {
-        return Err("it holds too many songs".into());
-    }
     songs.sort_by(|a, b| a.start.total_cmp(&b.start));
     for song in &mut songs {
         song.map.check()?;
@@ -451,6 +479,16 @@ fn text_of(data: Vec<u8>) -> Result<String, String> {
     String::from_utf8(data).map_err(|_| "it is damaged, or is something else".into())
 }
 
+// Metadata can be stale if the file changes while we read it.
+fn read_sidecar(input: impl Read, limit: u64) -> Result<String, String> {
+    let mut data = Vec::new();
+    input.take(limit + 1).read_to_end(&mut data).map_err(|e| format!("it cannot be read: {e}"))?;
+    if data.len() as u64 > limit {
+        return Err("it is too large".into());
+    }
+    text_of(data)
+}
+
 fn find(album: &Path) -> Result<Option<String>, String> {
     let beside = album.with_extension("cues.json");
     if let Ok(info) = std::fs::metadata(&beside)
@@ -459,8 +497,8 @@ fn find(album: &Path) -> Result<Option<String>, String> {
         if info.len() > MAX_CUE_BYTES {
             return Err("it is too large".into());
         }
-        let data = std::fs::read(&beside).map_err(|e| format!("it cannot be read: {e}"))?;
-        return text_of(data).map(Some);
+        let file = std::fs::File::open(&beside).map_err(|e| format!("it cannot be read: {e}"))?;
+        return read_sidecar(file, MAX_CUE_BYTES).map(Some);
     }
     // A file that is not Matroska has no attachments, which is no error.
     let Some(attached) = matroska::read_cues(album) else { return Ok(None) };
@@ -495,6 +533,26 @@ mod tests {
 
     fn album(songs: &str) -> String {
         format!(r#"{{"format":"mka-cues","version":0,"duration":100.0,"songs":[{songs}]}}"#)
+    }
+
+    #[test]
+    fn sidecar_stops_after_the_first_excess_byte() {
+        assert_eq!(read_sidecar(&b"abc"[..], 3).unwrap(), "abc");
+        let mut input = &b"abcdef"[..];
+        assert_eq!(read_sidecar(&mut input, 3).unwrap_err(), "it is too large");
+        assert_eq!(input, b"ef");
+    }
+
+    #[test]
+    fn limits_lists_during_decoding() {
+        let song = r#"{"map":{"length":10}}"#;
+        let full = vec![song; MAX_SONGS].join(",");
+        assert!(serde_json::from_str::<Album>(&album(&full)).is_ok());
+        assert!(parse(&album(&format!("{full},{song}")), 100.0).is_err());
+        let too_many = "0,".repeat(MAX_ENTRIES);
+        let map = format!(r#"{{"length":10,"measures":[{too_many}0]}}"#);
+        assert!(parse(&map, 10.0).is_err());
+        assert!(parse(&MAP.replace("One", &"x".repeat(4097)), 10.0).is_err());
     }
 
     #[test]

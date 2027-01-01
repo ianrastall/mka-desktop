@@ -13,8 +13,8 @@ try {
     if ($LASTEXITCODE) { throw 'The measuring program could not be built.' }
 } finally { Pop-Location }
 python "$PSScriptRoot\clicks.py" $out
-"open $out\clicks.wav", 'settle', 'vol 10', 'sleep 1500', 'quit' | & "$bin\mka-desktop-cli.exe" --data "$out\data" --ao null | Out-Null
-$player = Start-Process "$bin\Strophe.exe" -PassThru -ArgumentList "--data `"$out\data`" --canvas --patch --play `"$out\clicks.wav`""
+"open $out\clicks.wav", 'settle', 'vol 10', 'sleep 1500', 'quit' | & "$bin\sophia-cli.exe" --data "$out\data" --ao null | Out-Null
+$player = Start-Process "$bin\Sophia.exe" -PassThru -ArgumentList "--data `"$out\data`" --canvas --patch --play `"$out\clicks.wav`""
 try {
     Start-Sleep 6
     & "$out\live_sync.exe" $player.Id 12

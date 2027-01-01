@@ -1,4 +1,4 @@
-# Strophe (MKA Desktop until 0.8.1), second version
+# Sophia (formerly Strophe and MKA Desktop), second version
 
 Status: first draft, 2026-12-23. Ian's decisions are marked **Decided**. Everything marked *Proposed* still needs a yes.
 
@@ -75,7 +75,7 @@ The video did not store guitar and synth as separate instruments: they share one
 
 ### Where it is stored
 
-**Decided** (Ian, 2026-12-27): the player gets a file type of its own. One file holds the music, the timed lyrics and the cues. It is the Strophe file, `.strophe`, and the app is named Strophe too: [strophe-file.md](strophe-file.md).
+**Decided** (Ian, 2026-12-27, updated 2027-01-01). One file holds the music, timed lyrics and cues. Strophe 0.9.0 called it .strophe. Sophia calls it `.sofi`, and the app is named Sophia too: [sophia-file.md](sophia-file.md).
 
 Built in 0.9.0. Inside it is Matroska, so other players that read Matroska can play the sound. The lyrics are an LRC, as MKA Studio exports it, timed from the start of the recording, and a file may leave them out. Ordinary MKA files go on playing as they do now, with or without cues. This replaces the earlier proposal, in which the cue file was the new type.
 
@@ -110,7 +110,7 @@ Ian, 2026-12-25: a wireframe takes two steps. First it is made, with a film, and
 
 *Proposed* for step two of the second run:
 
-1. The player shows the ride as filmed. Done in 0.7.0: the cue file holds the line of the bass, the ground, the colors and what is written over the picture ([strophe-file.md](strophe-file.md)).
+1. The player shows the ride as filmed. Done in 0.7.0: the cue file holds the line of the bass, the ground, the colors and what is written over the picture ([sophia-file.md](sophia-file.md)).
 2. A song can say which canvas it wants. Done in 0.8.0: `canvas` in its map.
 3. What hears the music (`canvases/tools/hear.py`, `mix/make_orb_ride.py`) moves to MKA Studio and works for any song, not for one mix.
 4. Hardening: broken and foreign cue files, long play, two screens, the start of the next song without a gap, speed measured again, then the installer.

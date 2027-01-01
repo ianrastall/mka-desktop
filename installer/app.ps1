@@ -1,6 +1,6 @@
 $App = @{
-    AppName        = 'Strophe'
-    AppExe         = 'Strophe.exe'
+    AppName        = 'Sophia'
+    AppExe         = 'Sophia.exe'
     AppId          = '09B84A4A-1134-47A3-8841-7CE2AC18DCD5'
     AppUserModelId = 'IanRastall.MkaDesktop'
 }

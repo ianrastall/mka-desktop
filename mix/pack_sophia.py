@@ -1,6 +1,6 @@
-"""Packs songs into one Strophe file: the sound as FLAC, the tracks as chapters, the timed lyrics and the cues. docs/strophe-file.md describes it.
+"""Packs songs into one Sophia file: the sound as FLAC, the tracks as chapters, the timed lyrics and the cues. docs/sophia-file.md describes it.
 
-    python mix/pack_strophe.py OUT.strophe SONG_FOLDER... [--tracks TRACKLIST] [--title TITLE]
+    python mix/pack_sophia.py OUT.sofi SONG_FOLDER... [--tracks TRACKLIST] [--title TITLE]
 
 Each SONG_FOLDER holds song.wav and map.json, and lyrics.lrc if it has timed lyrics, timed from the start of the song. The songs follow one
 another without a gap, and each is a track. For one long recording, TRACKLIST is a text file with a line for each track: [MM:SS] Title.
@@ -21,6 +21,8 @@ ask.add_argument("songs", type=Path, nargs="+")
 ask.add_argument("--tracks", type=Path)
 ask.add_argument("--title")
 a = ask.parse_args()
+if a.out.suffix.lower() not in {".sofi", ".mka", ".strophe"}:
+    sys.exit("Choose .sofi or .mka for the output album.")
 if a.tracks and len(a.songs) > 1:
     sys.exit("--tracks is for one recording.")
 

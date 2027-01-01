@@ -7,7 +7,7 @@
 #endif
 #include <windows.h>
 
-namespace mkaplayer::services {
+namespace sophia::services {
 
 struct ProcessGroup::State {
     HANDLE job = nullptr;

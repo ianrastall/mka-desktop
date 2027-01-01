@@ -1,4 +1,4 @@
-//! Domain core for MKA Desktop: the playback state machine over libmpv, the
+//! Domain core for Sophia: the playback state machine over libmpv, the
 //! resume store, the cue data and the Matroska reader for titles, cover art
 //! and notes. It has no dependency on any shell; the C ABI facade (`mka_player_ffi`) and
 //! the console harness are its front ends.

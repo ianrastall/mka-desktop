@@ -1,4 +1,4 @@
-#include <mkaplayer/canvas.hpp>
+#include <sophia/canvas.hpp>
 
 #include <catch2/catch_session.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -17,7 +17,7 @@
 #endif
 #include <windows.h>
 
-using mkaplayer::services::Canvas;
+using sophia::services::Canvas;
 using State = Canvas::State;
 
 namespace {

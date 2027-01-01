@@ -11,7 +11,7 @@ titania_set_warnings(core_c_tests WARNINGS_AS_ERRORS)
 add_test(NAME c_abi.compatibility COMMAND core_c_tests)
 
 add_test(NAME cli.version COMMAND "${MKA_CLI}" --version)
-set_tests_properties(cli.version PROPERTIES PASS_REGULAR_EXPRESSION "^mka-desktop-cli ${PROJECT_VERSION}")
+set_tests_properties(cli.version PROPERTIES PASS_REGULAR_EXPRESSION "^sophia-cli ${PROJECT_VERSION}")
 
 if(TITANIA_BUILD_GUI)
     # The service against a small program that talks as the canvas does, and one that hangs or crashes.
@@ -30,7 +30,7 @@ if(TITANIA_BUILD_GUI)
     titania_set_warnings(viewmodel_tests)
     add_test(NAME viewmodels.playback COMMAND viewmodel_tests)
     titania_qt_test_environment(viewmodels.playback)
-    add_executable(album_notes_tests app/album_notes_test.cpp
+    add_executable(album_notes_tests app/album_notes_test.cpp app/settings_upgrade_test.cpp
         ../app/album_notes_dialog.cpp ../app/album_notes_dialog.hpp)
     set_target_properties(album_notes_tests PROPERTIES AUTOMOC ON)
     target_include_directories(album_notes_tests PRIVATE ../app)

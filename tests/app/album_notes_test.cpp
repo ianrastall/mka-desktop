@@ -10,7 +10,7 @@
 #include <QTabWidget>
 #include <QTimer>
 
-using mkaplayer::ui::AlbumNotesDialog;
+using sophia::ui::AlbumNotesDialog;
 
 namespace {
 

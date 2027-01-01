@@ -1,6 +1,6 @@
 titania_add_app(app
-    OUTPUT_NAME Strophe
-    DISPLAY_NAME "Strophe"
+    OUTPUT_NAME Sophia
+    DISPLAY_NAME "Sophia"
     ICON resources/app.ico
     SOURCES main.cpp main_window.cpp main_window.hpp album_notes_dialog.cpp album_notes_dialog.hpp
 )

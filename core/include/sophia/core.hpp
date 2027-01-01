@@ -4,7 +4,7 @@
 
 #include <memory>
 
-namespace mkaplayer::native {
+namespace sophia::native {
 
 using Player = std::shared_ptr<MkaPlayer>;
 using Snapshot = std::shared_ptr<const MkaSnapshot>;

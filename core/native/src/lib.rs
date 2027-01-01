@@ -6,13 +6,11 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use mka_player_core::extras::{self, AlbumExtras};
-use mka_player_core::maps::{self, MappedSong};
-use mka_player_core::player::{
-    DEFAULT_SAVE_INTERVAL, EventSink, LogLevel, Player, PlayerConfig, PlayerEvent, Snapshot,
-};
-use mka_player_core::store::{self, Reader};
-use mka_player_core::{RecentAlbum, default_engine_path, recent};
+use sophia_core::extras::{self, AlbumExtras};
+use sophia_core::maps::{self, MappedSong};
+use sophia_core::player::{DEFAULT_SAVE_INTERVAL, EventSink, LogLevel, Player, PlayerConfig, PlayerEvent, Snapshot};
+use sophia_core::store::{self, Reader};
+use sophia_core::{RecentAlbum, default_engine_path, recent};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -288,7 +286,7 @@ extern "C" fn mka_snapshot(player: *const NativePlayer, out: *mut *const Snapsho
         let out = unsafe { out.as_mut() }.ok_or_else(missing)?;
         let view = unsafe { view.as_mut() }.ok_or_else(missing)?;
         let album = snapshot.album.as_deref();
-        let text = |field: fn(&mka_player_core::player::AlbumInfo) -> &String| {
+        let text = |field: fn(&sophia_core::player::AlbumInfo) -> &String| {
             Bytes::text(album.map_or("", |info| field(info).as_str()))
         };
         *view = PlaybackView {

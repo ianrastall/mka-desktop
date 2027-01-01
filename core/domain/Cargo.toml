@@ -1,6 +1,6 @@
 [package]
-name = "mka_player_core"
-description = "Domain core for MKA Desktop: playback state machine over libmpv, resume store and library."
+name = "sophia_core"
+description = "Domain core for Sophia: playback state machine over libmpv, resume store and library."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

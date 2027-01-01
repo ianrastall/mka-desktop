@@ -1,7 +1,7 @@
 #pragma once
 
-#include <mkaplayer/canvas.hpp>
-#include <mkaplayer/core.hpp>
+#include <sophia/canvas.hpp>
+#include <sophia/core.hpp>
 
 #include <QAbstractTableModel>
 #include <QElapsedTimer>
@@ -15,7 +15,7 @@
 
 #include <optional>
 
-namespace mkaplayer {
+namespace sophia {
 
 QString clockText(double seconds);
 

@@ -1,2 +1,4 @@
 .godot/
 *.import
+!space_time/surfaces/*.import
+!space_time/sky/milky_way.jpg.import

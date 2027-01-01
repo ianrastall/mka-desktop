@@ -5,7 +5,7 @@
 #include <QPair>
 #include <QString>
 
-namespace mkaplayer::ui {
+namespace sophia::ui {
 
 class AlbumNotesDialog final : public QDialog {
     Q_OBJECT

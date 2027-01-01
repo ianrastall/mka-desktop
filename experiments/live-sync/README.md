@@ -12,4 +12,4 @@ The player plays a very quiet click every half second, and its canvas turns one 
 
 2026-12-24, 3840 x 2160 at 60 Hz, Release: the picture is 20.9 ms before the sound, between 20.8 and 21.0 ms over 11 changes. Something lay over the canvas for part of that run, so 13 of 24 changes could not be seen.
 
-The sound is timed as Windows mixes it, a little before it leaves the speakers. The picture asks 73 ms ahead (`services/include/mkaplayer/canvas.hpp`), a value found with a player that made no sound. It was left as it is: 21 ms is just over one frame.
+The sound is timed as Windows mixes it, a little before it leaves the speakers. The picture asks 73 ms ahead (`services/include/sophia/canvas.hpp`), a value found with a player that made no sound. It was left as it is: 21 ms is just over one frame.

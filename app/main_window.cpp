@@ -1,7 +1,7 @@
 #include "main_window.hpp"
 #include "album_notes_dialog.hpp"
 
-#include <mkaplayer/main_view_model.hpp>
+#include <sophia/main_view_model.hpp>
 
 #include <titania/application.hpp>
 #include <titania/docking.hpp>
@@ -50,7 +50,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace mkaplayer::ui {
+namespace sophia::ui {
 namespace {
 
 constexpr int seekUnits = 10000;
@@ -155,7 +155,7 @@ public:
     void show(Picture picture)
     {
         switch (picture) {
-        case Picture::NoAlbum: message_->setText(tr("Open an album or drop an MKA file here")); break;
+        case Picture::NoAlbum: message_->setText(tr("Open an album or drop an audio file here")); break;
         case Picture::NoCues: message_->setText(tr("No picture for this track. It has no cue data.")); break;
         case Picture::Preparing: message_->setText(tr("Preparing the picture…")); return;
         case Picture::Failed: message_->setText(tr("The picture could not be drawn. The music goes on.")); break;
@@ -501,7 +501,7 @@ void MainWindow::buildMenus()
         dialog.exec();
     });
     help->addSeparator();
-    auto* about = help->addAction(tr("&About Strophe"));
+    auto* about = help->addAction(tr("&About Sophia"));
     connect(about, &QAction::triggered, this, [this] { titania::showAbout(this); });
     // Keep menu shortcuts reachable from the dock widgets.
     for (auto* menu : menuBar()->findChildren<QMenu*>(Qt::FindDirectChildrenOnly))
@@ -522,7 +522,7 @@ void MainWindow::receiveLaunch(const QString& path)
 void MainWindow::openFile()
 {
     const auto path = QFileDialog::getOpenFileName(this, tr("Open audio"), model_.preferences().lastFolder,
-        tr("Audio files (*.strophe *.mka *.mkv *.webm *.flac *.m4a *.m4b *.mp3 *.ogg *.opus *.wav);;All files (*)"));
+        tr("Audio files (*.sofi *.strophe *.mka *.mkv *.webm *.flac *.m4a *.m4b *.mp3 *.ogg *.opus *.wav);;All files (*)"));
     if (!path.isEmpty()) model_.open(path);
 }
 
@@ -548,7 +548,7 @@ void MainWindow::refreshAlbum()
 {
     const auto& album = model_.album();
     const auto title = album.title.isEmpty() ? QFileInfo(album.path).completeBaseName() : album.title;
-    setWindowTitle(model_.playable() && !title.isEmpty() ? tr("%1 - Strophe").arg(title) : titania::identity().name);
+    setWindowTitle(model_.playable() && !title.isEmpty() ? tr("%1 - Sophia").arg(title) : titania::identity().name);
     const QFileInfo file(album.path);
     albumTitle_->setText(title.isEmpty() ? tr("No album open") :
                          (title==file.fileName() ? file.completeBaseName() : title));
@@ -876,7 +876,7 @@ void MainWindow::saveLayout()
         save->deleteLater();
         if (result != QSettings::NoError) {
             QMessageBox::warning(this, tr("Settings could not be saved"),
-                tr("Strophe could not save its settings."));
+                tr("Sophia could not save its settings."));
         }
         layoutSaving_ = false;
         finishClosing();
@@ -944,7 +944,7 @@ bool MainWindow::smokeTest()
     const bool panelsClosed = trackDock_->isClosed() && albumDock_->isClosed();
     togglePanels();
     showSettings();
-    const bool settingsShown = settings_ && settings_->isVisible() && settings_->windowTitle() == tr("Settings - Strophe");
+    const bool settingsShown = settings_ && settings_->isVisible() && settings_->windowTitle() == tr("Settings - Sophia");
     settings_->close();
     return tracksClosed && alone && back && panelsClosed && !trackDock_->isClosed() && !albumDock_->isClosed()
         && settingsShown && model_.ready() && model_.picture() == Picture::NoAlbum && !stage_->showsPicture()

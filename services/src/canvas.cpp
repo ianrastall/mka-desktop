@@ -1,4 +1,4 @@
-#include <mkaplayer/canvas.hpp>
+#include <sophia/canvas.hpp>
 
 #include "process_group.hpp"
 
@@ -14,7 +14,7 @@
 #endif
 #include <windows.h>
 
-namespace mkaplayer::services {
+namespace sophia::services {
 namespace {
 
 // From asking for a picture until it is on the screen, which is 66 to 79 ms

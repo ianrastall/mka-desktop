@@ -1,6 +1,6 @@
 """Stage 3 gate: resume torture. Acceptance tests R1 to R7.
 
-Drives mpharness.exe with a silent audio output and throwaway data folders,
+Drives sophia-cli.exe with a silent audio output and throwaway data folders,
 kills it at awkward moments, and reads the store back with Python's sqlite3.
 R12 (power loss) needs a virtual machine and is not covered here.
 
@@ -23,7 +23,7 @@ import threading
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HARNESS = ROOT / 'build' / 'windows-msvc-release' / 'bin' / 'mka-desktop-cli.exe'
+HARNESS = ROOT / 'build' / 'windows-msvc-release' / 'bin' / 'sophia-cli.exe'
 HARNESS_ARGS = []
 STARTED = []
 TOLERANCE = 0.050     # seconds

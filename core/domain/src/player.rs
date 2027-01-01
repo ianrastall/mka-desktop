@@ -266,6 +266,7 @@ enum Command {
 
 struct Queue {
     commands: VecDeque<Command>,
+    busy: bool,
     stopping: bool,
     engine_alive: bool,
 }
@@ -389,7 +390,7 @@ impl Player {
             ("load-scripts", "no"),
             ("volume", volume_text.as_str()),
             ("mute", if mute { "yes" } else { "no" }),
-            ("audio-client-name", "Strophe"),
+            ("audio-client-name", "Sophia"),
             ("audio-exclusive", if config.audio_exclusive { "yes" } else { "no" }),
         ];
         if let Some(ao) = config.audio_output.as_deref() {
@@ -432,7 +433,7 @@ impl Player {
         let shared = Arc::new(Shared {
             clock: Mutex::new(Clock::still(0.0)),
             engine,
-            queue: Mutex::new(Queue { commands: VecDeque::new(), stopping: false, engine_alive: true }),
+            queue: Mutex::new(Queue { commands: VecDeque::new(), busy: false, stopping: false, engine_alive: true }),
             snapshot: Mutex::new(Arc::new(initial)),
             done: Mutex::new(false),
             done_signal: Condvar::new(),
@@ -526,6 +527,13 @@ impl Player {
 
     pub fn set_audio_exclusive(&self, enabled: bool) -> Result<(), ErrorCode> {
         self.post(Command::AudioExclusive(enabled))
+    }
+
+    /// A queued command, one being applied, or a seek awaiting engine restart.
+    /// A quiet output stream does not imply that the player has caught up.
+    pub fn commands_pending(&self) -> bool {
+        let queue = lock(&self.shared.queue);
+        queue.busy || !queue.commands.is_empty()
     }
 
     pub fn snapshot(&self) -> Arc<Snapshot> {
@@ -632,6 +640,8 @@ struct Worker {
     target_accepted: bool,
     /// And has restarted playback after it.
     target_restarted: bool,
+    /// A paused seek stays exactly on its target until playback resumes.
+    hold_target: bool,
     target_time: Option<Instant>,
     eof: bool,
     position_event_value: f64,
@@ -690,6 +700,7 @@ impl Worker {
             seek_serial: 1000,
             target_accepted: false,
             target_restarted: false,
+            hold_target: false,
             target_time: None,
             eof: false,
             position_event_value: -1.0,
@@ -745,7 +756,13 @@ impl Worker {
                 self.handle_event(event);
             }
             loop {
-                let Some(command) = lock(&self.shared.queue).commands.pop_front() else { break };
+                let command = {
+                    let mut queue = lock(&self.shared.queue);
+                    let next = queue.commands.pop_front();
+                    queue.busy = next.is_some() || (self.armed && self.target.is_some() && !self.target_restarted);
+                    next
+                };
+                let Some(command) = command else { break };
                 self.handle_command(command);
                 if self.quit {
                     break;
@@ -866,6 +883,9 @@ impl Worker {
             PROP_PAUSE => {
                 let Value::Flag(paused) = value else { return };
                 self.paused = paused;
+                if !paused {
+                    self.hold_target = false;
+                }
                 if !self.armed || !matches!(self.state, State::Paused | State::Playing) {
                     return;
                 }
@@ -1087,6 +1107,7 @@ impl Worker {
             }
         }
         self.target = Some(start);
+        self.hold_target = true;
         self.target_accepted = false;
         self.target_restarted = false;
         self.publish();
@@ -1350,6 +1371,7 @@ impl Worker {
         // The logical position moves first, so a snapshot shows the new
         // place even while the engine is still busy getting there.
         self.target = Some(target);
+        self.hold_target = self.paused;
         self.target_accepted = false;
         self.target_restarted = false;
         self.set_lyric("");
@@ -1385,9 +1407,9 @@ impl Worker {
         let mut position = if self.has_engine_position { self.engine_position } else { self.position };
         if let Some(target) = self.target {
             let near_target = position >= target - 1.0 && position <= target + END_TOLERANCE;
-            if !self.has_engine_position || !self.target_restarted {
-                // Until the engine has restarted after the seek it still
-                // reports where it was, however long a slow disk makes that take.
+            if self.hold_target || !self.has_engine_position || !self.target_restarted {
+                // Even after restart a delayed observation from the previous
+                // seek can land within two seconds of the new position.
                 position = target;
             } else if near_target {
                 // Paused at a target the engine may report at it and then

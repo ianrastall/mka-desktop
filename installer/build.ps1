@@ -24,18 +24,18 @@ $dockingEntry = Select-String -LiteralPath $cache -Pattern '^QtADS_SOURCE_DIR:ST
 $dockingLicense = Join-Path $build 'Qt-Advanced-Docking-System-LICENSE.txt'
 Copy-Item -LiteralPath (Join-Path $dockingEntry.Matches[0].Groups[1].Value 'LICENSE') -Destination $dockingLicense
 
-# The shared script, in a copy with this app's own part (strophe.iss) at its end.
+# The shared script, in a copy with this app's own part (sophia.iss) at its end.
 $ui = Get-TitaniaUiRoot $build
 $kit = Join-Path $root 'build\installer-kit'
 if (Test-Path -LiteralPath $kit) { Remove-Item -LiteralPath $kit -Recurse -Force }
 New-Item -ItemType Directory -Path $kit | Out-Null
 Copy-Item -LiteralPath (Join-Path $ui 'tools'), (Join-Path $ui 'installer') -Destination $kit -Recurse
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'strophe.iss') -Destination (Join-Path $kit 'installer')
-Add-Content -LiteralPath (Join-Path $kit 'installer\Titania.iss') -Value "`r`n#include `"strophe.iss`""
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'sophia.iss') -Destination (Join-Path $kit 'installer')
+Add-Content -LiteralPath (Join-Path $kit 'installer\Titania.iss') -Value "`r`n#include `"sophia.iss`""
 
 & (Join-Path $kit 'tools\Build-TitaniaInstaller.ps1') @App `
     -BuildDir $build `
-    -Files @('Strophe.exe', 'mka-desktop-cli.exe', 'libmpv-2.dll', 'mka_player_ffi.dll', 'qtadvanceddocking-qt6.dll', 'canvas') `
+    -Files @('Sophia.exe', 'sophia-cli.exe', 'libmpv-2.dll', 'mka_player_ffi.dll', 'qtadvanceddocking-qt6.dll', 'canvas\SophiaCanvas.exe', 'canvas\SophiaCanvas.pck') `
     -SetupIcon (Join-Path $root 'app\resources\app.ico') `
     -OutputDir $root `
     -Notices @((Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD_PARTY.md'), $engineLicense, $dockingLicense, (Join-Path $root 'third_party\godot\GODOT_LICENSES.txt')) `

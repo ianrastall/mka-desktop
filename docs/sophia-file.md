@@ -1,6 +1,6 @@
-# The Strophe file
+# The Sophia file
 
-Version 1. A `.strophe` file is one song or a whole album: the music, the timed lyrics and the cues for the picture. `mix/pack_strophe.py` makes it and Strophe plays it.
+Version 1. The earlier `.strophe` extension uses this same format. A `.sofi` file is one song or a whole album: the music, the timed lyrics and the cues for the picture. `mix/pack_sophia.py` makes it and Sophia plays it.
 
 It is a Matroska audio file, so other players that read Matroska can play the sound. In it are:
 
@@ -18,7 +18,7 @@ A plain `.mka` may hold the same parts and is played in the same way. For any al
 
 `core/domain/src/maps.rs` checks them and `canvases/song_map.gd` reads them.
 
-They are JSON in UTF-8, at most 192 MB. They are data only. Everything in them is checked and put in order, and the canvas gets a copy with only what was understood. If they cannot be used, the player says why and plays the music.
+They are JSON in UTF-8, at most 192 MiB. A file can contain up to 1,000 songs. Each cue list has a limit of 200,000 entries, each song title 4,096 UTF-8 bytes, and each Tube City palette list four looks. They are data only. Everything in them is checked and put in order, and the canvas gets a copy with only what was understood. If they cannot be used, the player says why and plays the music.
 
 ```json
 {"format": "mka-cues", "version": 1, "duration": 2834.2, "songs": [{"start": 0.0, "map": {"length": 259.9}}]}

@@ -1,4 +1,4 @@
-# Runs the shared isolated installation and uninstall check on a machine without Strophe installed.
+# Runs the shared isolated installation and uninstall check on a machine without Sophia installed.
 param([string] $Preset = 'windows-msvc-release')
 
 $ErrorActionPreference = 'Stop'
@@ -6,5 +6,5 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 
 & (Join-Path (Get-TitaniaUiRoot (Join-Path $root "build\$Preset")) 'tools\Test-TitaniaInstall.ps1') @App `
-    -Setup (Join-Path $root 'StropheSetup.exe') `
-    -WorkDir (Join-Path $root 'build') -ExpectedFileTypes .mka, .strophe -CliExe 'mka-desktop-cli.exe'
+    -Setup (Join-Path $root 'SophiaSetup.exe') `
+    -WorkDir (Join-Path $root 'build') -ExpectedFileTypes .mka, .sofi, .strophe -CliExe 'sophia-cli.exe'

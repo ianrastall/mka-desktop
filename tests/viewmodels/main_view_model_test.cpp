@@ -1,4 +1,4 @@
-#include <mkaplayer/main_view_model.hpp>
+#include <sophia/main_view_model.hpp>
 
 #include <catch2/catch_session.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -10,7 +10,7 @@
 #include <QTemporaryDir>
 #include <QTimer>
 
-using namespace mkaplayer;
+using namespace sophia;
 
 TEST_CASE("Playback starts asynchronously with an empty store")
 {

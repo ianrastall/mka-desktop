@@ -309,40 +309,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "mka-player-harness"
-version = "0.9.0"
-dependencies = [
- "mka_player_core",
- "serde_json",
-]
-
-[[package]]
-name = "mka_player_core"
-version = "0.9.0"
-dependencies = [
- "libloading",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
 name = "mka_player_ffi"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
- "mka_player_core",
  "prost",
  "prost-build",
  "protox",
+ "sophia_core",
  "tempfile",
-]
-
-[[package]]
-name = "mka_player_native"
-version = "0.9.0"
-dependencies = [
- "mka_player_core",
 ]
 
 [[package]]
@@ -625,6 +599,32 @@ name = "smallvec"
 version = "1.16.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "149309498a5f7334b12ddae0cad8aba81ce785fe91755068867e017cf98fee46"
+
+[[package]]
+name = "sophia-cli"
+version = "0.10.0"
+dependencies = [
+ "serde_json",
+ "sophia_core",
+]
+
+[[package]]
+name = "sophia_core"
+version = "0.10.0"
+dependencies = [
+ "libloading",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "sophia_native"
+version = "0.10.0"
+dependencies = [
+ "sophia_core",
+]
 
 [[package]]
 name = "sqlite-wasm-rs"

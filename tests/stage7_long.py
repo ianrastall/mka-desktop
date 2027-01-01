@@ -43,7 +43,7 @@ def say(text):
 
 
 def canvas():
-    return next((p for p in player.children(recursive=True) if p.name() == 'MkaCanvas.exe'), None)
+    return next((p for p in player.children(recursive=True) if p.name() == 'SophiaCanvas.exe'), None)
 
 
 due = 10.0

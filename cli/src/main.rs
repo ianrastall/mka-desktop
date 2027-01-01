@@ -1,8 +1,8 @@
-//! Console driver for the MKA Desktop core. Reads one command per line
+//! Console driver for the Sophia core. Reads one command per line
 //! from stdin (UTF-8) and writes every event and every reply as one JSON line
 //! on stdout. The test scripts in `tests/` speak this protocol.
 //!
-//! Usage: mpharness [--data <dir>] [--ao <driver>] [--interval <ms>] [--engine <libmpv-2.dll>]
+//! Usage: sophia-cli [--data <dir>] [--ao <driver>] [--interval <ms>] [--engine <libmpv-2.dll>]
 //! Commands: open <path> | close | play | pause | seek <s> | rel <s>
 //!           chapter <n> | next | prev | vol <0-100> | mute <0|1> | exclusive <0|1>
 //!           status | chapters | extras | clock | maps <folder> | attachments <path>
@@ -15,7 +15,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use mka_player_core::player::{
+use sophia_core::player::{
     DEFAULT_SAVE_INTERVAL, ErrorCode, EventKind, EventSink, LogLevel, Player, PlayerConfig, PlayerEvent, State,
 };
 
@@ -114,7 +114,7 @@ fn print_status(player: &Player, chapters: bool) {
         return;
     }
     let chapter = album.and_then(|b| usize::try_from(s.chapter).ok().and_then(|i| b.chapters.get(i)));
-    let field = |f: fn(&mka_player_core::player::AlbumInfo) -> &str| json(album.map_or("", f));
+    let field = |f: fn(&sophia_core::player::AlbumInfo) -> &str| json(album.map_or("", f));
     line(&format!(
         "{{\"t\":{},\"ev\":\"status\",\"gen\":{},\"state\":\"{}\",\"pos\":{:.3},\"dur\":{:.3},\"chapter\":{},\
          \"chapter_count\":{},\"chapter_title\":{},\"chapter_start\":{:.3},\"error\":{},\"engine_error\":{},\
@@ -160,7 +160,7 @@ fn print_status(player: &Player, chapters: bool) {
 /// Lists a file's attachments without the engine: name, type, size, and
 /// whether it is shown as notes or as the cover.
 fn print_attachments(path: &str) {
-    use mka_player_core::matroska;
+    use sophia_core::matroska;
     let list = match matroska::read_attachments(std::path::Path::new(path)) {
         Ok(list) => list,
         Err(e) => {
@@ -194,11 +194,8 @@ fn print_maps(player: &Player, folder: &str) {
         return;
     };
     let start = Instant::now();
-    let found = mka_player_core::maps::prepare(
-        std::path::Path::new(&album.path),
-        snapshot.duration,
-        std::path::Path::new(folder),
-    );
+    let found =
+        sophia_core::maps::prepare(std::path::Path::new(&album.path), snapshot.duration, std::path::Path::new(folder));
     line(
         &match found {
             Ok(songs) => serde_json::json!({
@@ -222,21 +219,21 @@ fn settle(player: &Player) {
         let now = elapsed_ms();
         let quiet = now.saturating_sub(LAST_EVENT_MS.load(Ordering::Relaxed)) >= 150 && now - begin >= 150;
         let loading = OPENING.load(Ordering::Relaxed) || player.snapshot().state == State::Loading;
-        if (quiet && !loading) || now - begin > 10_000 {
+        if (quiet && !loading && !player.commands_pending()) || now - begin > 10_000 {
             return;
         }
     }
 }
 
 fn default_engine() -> PathBuf {
-    mka_player_core::default_engine_path()
+    sophia_core::default_engine_path()
         .filter(|p| p.is_file())
         .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../third_party/libmpv/libmpv-2.dll")))
 }
 
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("--version") {
-        println!("mka-desktop-cli {}", env!("CARGO_PKG_VERSION"));
+        println!("sophia-cli {}", env!("CARGO_PKG_VERSION"));
         return;
     }
     start_time();
@@ -291,8 +288,8 @@ fn main() {
             continue;
         }
         let (name, arg) = text.split_once(' ').unwrap_or((text, ""));
-        let number: f64 = arg.trim().parse().unwrap_or(0.0);
-        let integer: i32 = arg.trim().parse().unwrap_or(0);
+        let number = || arg.trim().parse::<f64>().map_err(|_| ErrorCode::InvalidArgument);
+        let integer = || arg.trim().parse::<i32>().map_err(|_| ErrorCode::InvalidArgument);
         let status = match name {
             "quit" => break,
             "status" | "chapters" => {
@@ -307,7 +304,7 @@ fn main() {
                 let snapshot = player.snapshot();
                 if let Some(album) = &snapshot.album {
                     let start = std::time::Instant::now();
-                    let result = mka_player_core::extras::read_album(
+                    let result = sophia_core::extras::read_album(
                         std::path::Path::new(&album.path),
                         album.lyric_track,
                         &album.lyrics_tag,
@@ -345,7 +342,10 @@ fn main() {
                 continue;
             }
             "sleep" => {
-                std::thread::sleep(Duration::from_millis(u64::try_from(integer).unwrap_or(0)));
+                match integer() {
+                    Ok(ms) if ms >= 0 => std::thread::sleep(Duration::from_millis(ms as u64)),
+                    _ => reply(name, ErrorCode::InvalidArgument as i32),
+                }
                 continue;
             }
             "open" => {
@@ -360,14 +360,14 @@ fn main() {
             "close" => status_code(player.close_album()),
             "play" => status_code(player.play()),
             "pause" => status_code(player.pause()),
-            "seek" => status_code(player.seek_absolute(number)),
-            "rel" => status_code(player.seek_relative(number)),
-            "chapter" => status_code(player.select_chapter(integer)),
+            "seek" => status_code(number().and_then(|v| player.seek_absolute(v))),
+            "rel" => status_code(number().and_then(|v| player.seek_relative(v))),
+            "chapter" => status_code(integer().and_then(|v| player.select_chapter(v))),
             "next" => status_code(player.next_chapter()),
             "prev" => status_code(player.previous_chapter()),
-            "vol" => status_code(player.set_volume(number)),
-            "mute" => status_code(player.set_mute(integer != 0)),
-            "exclusive" => status_code(player.set_audio_exclusive(integer != 0)),
+            "vol" => status_code(number().and_then(|v| player.set_volume(v))),
+            "mute" => status_code(integer().and_then(|v| player.set_mute(v != 0))),
+            "exclusive" => status_code(integer().and_then(|v| player.set_audio_exclusive(v != 0))),
             _ => ErrorCode::Unsupported as i32,
         };
         reply(name, status);

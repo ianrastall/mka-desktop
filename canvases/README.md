@@ -20,21 +20,21 @@ A song says in its map which canvas it wants; `--canvas=tube_city` or `--canvas=
 
 `host.tscn` is what the player starts: it draws in a window the player gives it and takes commands from its input. `host.gd` lists them. `next FOLDER` has the coming song made ready while the present one goes on. And `experiments/godot-window` shows it at work. An exported canvas program opens it by itself.
 
-Git does not keep Godot's import settings. In a fresh clone, import once, set `compress/mode=2`, `compress/high_quality=true`, `mipmaps/generate=true` and `detect_3d/compress_to=0` in every `.import` file in `space_time/surfaces`, and import again. `space_time/sky/milky_way.jpg` needs the same, but no mipmaps.
+Surface and sky import settings are tracked. To regenerate them, set `compress/mode=2`, `compress/high_quality=true`, `mipmaps/generate=true` and `detect_3d/compress_to=0` in every `.import` file in `space_time/surfaces`, and import again. `space_time/sky/milky_way.jpg` needs the same, but no mipmaps.
 
 ## Test
 
 ```powershell
-uv run --offline --no-project python canvases/tests/test_host.py GODOT D:/titania/mka-desktop/build/test-song D:/titania/mka-desktop/build/tube-city/tomsawyer
+uv run --offline --no-project python canvases/tests/test_host.py GODOT D:/oberon/sophia/build/test-song D:/oberon/sophia/build/tube-city/tomsawyer
 godot --headless --path canvases -s res://tests/test_tube_city.gd
-godot --headless --path canvases -s res://tests/test_tube_city.gd -- D:/titania/mka-desktop/build/tube-city/tomsawyer
+godot --headless --path canvases -s res://tests/test_tube_city.gd -- D:/oberon/sophia/build/tube-city/tomsawyer
 godot --headless --path canvases -s res://tests/test_space_time.gd
-godot --headless --path canvases -s res://tests/test_journey.gd -- D:/titania/mka-desktop/build/test-song
+godot --headless --path canvases -s res://tests/test_journey.gd -- D:/oberon/sophia/build/test-song
 godot --headless --path canvases -s res://tests/test_music_way.gd
 godot --headless --path canvases -s res://tests/test_voyager.gd
-godot --headless --path canvases -s res://tests/test_theremin.gd -- D:/titania/mka-desktop/build/orb/whole
-godot --path canvases --resolution 640x360 -s res://tests/measure_sound.gd -- D:/titania/mka-desktop/build/beasties/song 3 160
-godot --path canvases --disable-vsync --resolution 512x288 -s res://tests/measure_flashes.gd -- D:/titania/mka-desktop/build/xanadu 0 160
+godot --headless --path canvases -s res://tests/test_theremin.gd -- D:/oberon/sophia/build/orb/whole
+godot --path canvases --resolution 640x360 -s res://tests/measure_sound.gd -- D:/oberon/sophia/build/beasties/song 3 160
+godot --path canvases --disable-vsync --resolution 512x288 -s res://tests/measure_flashes.gd -- D:/oberon/sophia/build/xanadu 0 160
 ```
 
 `test_tube_city.gd` rides through made-up maps, or through the song folders given to it, and fails on a jump, a sudden turn, a step back, or a drum or chamber out of place. The other lines, in their order: the first checks the commands and the clock of `host.tscn`, without a window, and with a second song that wants Tube City the change from one canvas to the other; `GODOT` is the path of Godot itself, not of its console version. The second flies through five maps and fails on a jump, a sudden turn, a dip under the sheet or under the rings of Saturn, a world too close, or worlds out of order; `made`, `song` or `film` after `--` rides only those. The third checks where we are in the solar system and how far from each world, and that a beat lights up well ahead of us and is out when it gets here. The fourth paints a small song whose every note is known. The fifth holds the flight of Voyager 2 against the days and distances NASA gives. The sixth goes through a flight laid out for a mix: the beat never runs back, the view turns slowly, nothing jumps, and the planets are passed as near as they were. The seventh counts how much of the picture a hit in the sound changes. After `--` it takes a song folder, the hit to start from and how many to step over. `mix FOLDER FROM TO` rides one stretch of a long map; run the stretches of a whole mix side by side. The last draws every frame between two times and lists where more than a quarter of the picture changes brightness within four frames.
@@ -79,7 +79,7 @@ godot --path canvases --disable-vsync --resolution 512x288 -s res://tests/measur
 - It reads no files, plays no sound and analyses nothing.
 - `plan(map)` may run on another thread before `prepare(map, plan)`. The player does that, as a long mix takes seconds to lay out.
 
-`map.json` is one map of those in `docs/strophe-file.md`.
+`map.json` is one map of those in `docs/sophia-file.md`.
 
 ## Tube City
 
@@ -163,7 +163,7 @@ A map without `sound` gets rows made from its drums and notes.
 
 A map with `show` has names, numbers and words written over the picture: `space_time/labels.gd` says what may be in it. The name of the world we come to, how far off its ground is and how wide it is, one world at a time; how fast we truly go, and how many times the speed of light that is; words that are spoken in the music; and a fade from black and to black. Words belong to their writers: keep them out of Git.
 
-A map with `beats` and `bass` (`mix/make_orb_ride.py` writes one) has its music painted on the ground of the ride. `docs/strophe-file.md` says what the map holds. `space_time/music_way.gd` lays a strip along the way we shall go, over the wells and over the rings of Saturn; `music_way.gdshader` draws it.
+A map with `beats` and `bass` (`mix/make_orb_ride.py` writes one) has its music painted on the ground of the ride. `docs/sophia-file.md` says what the map holds. `space_time/music_way.gd` lays a strip along the way we shall go, over the wells and over the rings of Saturn; `music_way.gdshader` draws it.
 
 - What sounds now lights up six beats ahead of us and lies still there. We ride over it, and over the line of each beat on a beat.
 - The fire is the bass and nothing else, by one rule for the whole mix: every half tone is the same step to the side, low to the left and high to the right. A held note runs straight, a slide bends, a new note is a step. Without a bass there is no fire. `bass_path` in `tools/hear.py` follows the pitch.

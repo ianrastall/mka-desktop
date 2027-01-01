@@ -18,7 +18,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CLI = ROOT / 'build' / 'windows-msvc-release' / 'bin' / 'mka-desktop-cli.exe'
+CLI = ROOT / 'build' / 'windows-msvc-release' / 'bin' / 'sophia-cli.exe'
 LONG = 40.0
 failed = []
 
@@ -156,13 +156,16 @@ refused = {
     'newer': wrap([one], 2), 'no_songs': wrap([]), 'songs_no_list': wrap(7), 'other_recording': wrap([one], duration=LONG + 9), 'endless': good.replace('40.0', '1e999'),
     'negative': good.replace('40.0', '-3'), 'words': good.replace('40.0', '"long"'), 'after_the_end': wrap([{**one, 'start': LONG + 5}]),
     'too_long': wrap([{**one, 'start': 20}]),
+    'too_many_songs': wrap([one] * 1001),
+    'too_many_cues': json.dumps({'length': LONG, 'measures': [0] * 200001}),
+    'too_long_title': json.dumps({'length': LONG, 'title': 'x' * 4097}),
 }
 taken = {'plain': good, 'version_0': wrap([one], 0), 'version_1': wrap([one]), 'bom': b'\xef\xbb\xbf' + good.encode(), 'extra': wrap([{**one, 'more': {'x': [1]}}], author='me')}
 
 
 def cue_file(item):
     name, text = item
-    return name, core(album(text, name), name, 'play', 'sleep 1500', 'status')
+    return name, core(album(text, name), name, 'play', 'settle', 'sleep 1500', 'status')
 
 
 with ThreadPoolExecutor(6) as pool:
@@ -181,11 +184,25 @@ folder.mkdir()
 subprocess.run(['ffmpeg', '-v', 'error', '-i', WORK / 'silence.mka', '-c:a', 'pcm_s16le', folder / 'song.wav'], check=True)
 (folder / 'map.json').write_text(good)
 (folder / 'lyrics.lrc').write_text('[00:01.00]<00:01.00>One <00:02.00>two\n[00:03.00]Three\n')
-subprocess.run([sys.executable, ROOT / 'mix' / 'pack_strophe.py', WORK / 'whole.strophe', folder], check=True, stdout=subprocess.DEVNULL)
-whole = (WORK / 'whole.strophe').read_bytes()
-events = core(WORK / 'whole.strophe', 'whole')
+subprocess.run([sys.executable, ROOT / 'mix' / 'pack_sophia.py', WORK / 'whole.sofi', folder], check=True, stdout=subprocess.DEVNULL)
+whole = (WORK / 'whole.sofi').read_bytes()
+events = core(WORK / 'whole.sofi', 'whole')
 extras = next((e for e in events or [] if e['ev'] == 'extras'), {})
-check(maps_of(events) and len(maps_of(events)['list']) == 1, f'the whole Strophe file is read ({json.dumps(extras)[:160]})')
+check(maps_of(events) and len(maps_of(events)['list']) == 1, f'the whole Sophia file is read ({json.dumps(extras)[:160]})')
+
+
+for suffix in ('.strophe', '.mka'):
+    legacy = WORK / ('whole' + suffix)
+    legacy.write_bytes(whole)
+    old = core(legacy, suffix[1:])
+    old_maps = (maps_of(old) or {}).get('list', [])
+    check(len(old_maps) == 1 and old_maps[0]['length'] == LONG, f'legacy {suffix} cues are read')
+
+
+invalid = ['seek wrong', 'rel NaN', 'chapter 999999999999999', 'vol', 'mute bad', 'exclusive bad', 'sleep -1']
+events = core(WORK / 'whole.sofi', 'commands', *invalid)
+refusals = [e['command'] for e in events or [] if e['ev'] == 'reply' and e['status'] == -1]
+check(refusals == [cmd.split()[0] for cmd in invalid], 'invalid numbers are refused instead of applying zero')
 
 
 def damaged(i):
@@ -203,7 +220,7 @@ def damaged(i):
     else:
         at = r.randrange(len(data))
         data[at:at] = data[r.randrange(len(data)):][:r.randrange(5000)]
-    path = WORK / 'albums' / f'damaged{i}.strophe'
+    path = WORK / 'albums' / f'damaged{i}.sofi'
     path.write_bytes(data)
     began = time.perf_counter()
     events = core(path, f'damaged{i}')

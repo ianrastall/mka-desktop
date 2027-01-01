@@ -1,4 +1,4 @@
-//! C ABI facade over [`mka_player_core`] for the WinUI shell.
+//! C ABI facade over [`sophia_core`] for the WinUI shell.
 //!
 //! Contract (ABI version 1):
 //!
@@ -42,12 +42,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::Duration;
 
-use mka_player_core::extras;
-use mka_player_core::player::{
-    DEFAULT_SAVE_INTERVAL, ErrorCode, EventSink, LogLevel, Player, PlayerConfig, PlayerEvent,
-};
-use mka_player_core::store::Reader;
 use prost::Message;
+use sophia_core::extras;
+use sophia_core::player::{DEFAULT_SAVE_INTERVAL, ErrorCode, EventSink, LogLevel, Player, PlayerConfig, PlayerEvent};
+use sophia_core::store::Reader;
 
 use messages::{ErrorKind, EventType, request, response};
 
@@ -218,7 +216,7 @@ pub fn dispatch(core: &CoreHandle, req: messages::Request) -> messages::Response
         }
         Some(C::RecentAlbums(r)) => {
             let limit = if r.limit == 0 { DEFAULT_RECENT } else { r.limit as usize };
-            match mka_player_core::recent(&mut lock(&core.reader), limit) {
+            match sophia_core::recent(&mut lock(&core.reader), limit) {
                 Ok(list) => ok(response::Result::Recent(convert::recent_to_message(&list))),
                 Err(e) => error_response(id, ErrorKind::Store, e),
             }
@@ -246,13 +244,13 @@ pub fn dispatch(core: &CoreHandle, req: messages::Request) -> messages::Response
 pub fn create(config: messages::CoreConfig) -> Result<CoreHandle, Box<messages::Response>> {
     let fail = |kind: ErrorKind, message: String| Box::new(error_response(0, kind, message));
     let data_dir = if config.data_dir.is_empty() {
-        mka_player_core::default_data_dir()
+        sophia_core::default_data_dir()
             .ok_or_else(|| fail(ErrorKind::InvalidArgument, "LOCALAPPDATA is not set.".into()))?
     } else {
         PathBuf::from(&config.data_dir)
     };
     let engine_path = if config.engine_path.is_empty() {
-        mka_player_core::default_engine_path()
+        sophia_core::default_engine_path()
             .ok_or_else(|| fail(ErrorKind::InvalidArgument, "The program folder is unknown.".into()))?
     } else {
         PathBuf::from(&config.engine_path)

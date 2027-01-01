@@ -8,6 +8,8 @@
 __pycache__/
 
 /*Setup.exe
+/stage-*/
+/stage-*.iss
 /TubeCity.png
 /Gardens.png
 /TubeCity-*.mp4
@@ -31,6 +33,7 @@ __pycache__/
 /Enter-Sandman*.mp4
 /*.mka
 *.strophe
+*.sofi
 /*.wav
 /Solar-system.jpg
 
