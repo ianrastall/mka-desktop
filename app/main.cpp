@@ -105,7 +105,7 @@ int main(int argc, char* argv[])
     QCommandLineParser arguments;
     arguments.addHelpOption();
     arguments.addVersionOption();
-    arguments.addPositionalArgument(QStringLiteral("album"), QObject::tr("Audio file to open."));
+    arguments.addPositionalArgument(QStringLiteral("album"), QObject::tr("Sophia album (.sofi) to open."));
     const auto hiddenSwitch = [&](const QString& name, const QString& value = {}) {
         QCommandLineOption option(name);
         option.setFlags(QCommandLineOption::HiddenFromHelp);

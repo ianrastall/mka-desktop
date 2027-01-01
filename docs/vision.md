@@ -8,7 +8,7 @@ This is the second version of the MKA Desktop idea, not another version of the R
 
 **Decided**
 
-- A music player whose picture is driven by custom MKAs. Those files carry timed lyrics (LRC) and cue data, and the player reads both.
+- A music player whose picture is driven by Sophia albums (.sofi). Those files carry timed lyrics (LRC) and cue data, and the player reads both.
 - Two repositories. This one is the player and its visualizer. The second, MKA Studio (`D:\titania\mka-studio`), holds the data, the method and the software that makes such files, including the way in for a person's own LLM.
 - Someone who watches the Rush Mix and wants to do the same with their music should be able to.
 - It stays a Titania application: a C++ shell over a Rust core, joined by a C interface, in MVVM layers. See [Structure](#structure).
@@ -77,7 +77,7 @@ The video did not store guitar and synth as separate instruments: they share one
 
 **Decided** (Ian, 2026-12-27, updated 2027-01-01). One file holds the music, timed lyrics and cues. Strophe 0.9.0 called it .strophe. Sophia calls it `.sofi`, and the app is named Sophia too: [sophia-file.md](sophia-file.md).
 
-Built in 0.9.0. Inside it is Matroska, so other players that read Matroska can play the sound. The lyrics are an LRC, as MKA Studio exports it, timed from the start of the recording, and a file may leave them out. Ordinary MKA files go on playing as they do now, with or without cues. This replaces the earlier proposal, in which the cue file was the new type.
+Built in 0.9.0. Inside it is Matroska, so other players that read Matroska can play the sound. The lyrics are an LRC, as MKA Studio exports it, timed from the start of the recording, and a file may leave them out. As of 0.10.1 Sophia opens and creates only .sofi albums (Ian, 2027-01-01). This replaces the earlier proposal, in which the cue file was the new type.
 
 - The cues record which audio they were made from. Cues fit one recording only: the mix uses songs at 1.04 to 1.09 times album speed, and album cues would drift off within seconds.
 - *Proposed:* neither program supplies music. A person brings albums they already have, and lyrics are optional: the picture works from the cues alone.
@@ -188,7 +188,7 @@ MKA Studio, created 2026-12-23 at `D:\titania\mka-studio`. *Proposed scope:*
 1. **Lyrics.** Plain text without times, to SRT, to LRC. `D:\GitHub\MediaLab\LyricsLab` already aligns official lyrics to a transcript, flags doubtful lines and writes both formats. It is C# and WPF, so its method carries over and its interface does not.
 2. **Cues.** Separate the instruments, find beats, measures, drums, notes and sections, then let a person correct them. This exists as Python in `D:\rush-mix-viz\songs`.
 3. **Scoring.** A written brief, the rules above and the checks, given to a person's own LLM so it can write a score.
-4. **Packing.** Put lyrics, map and score into an MKA, and check the result.
+4. **Packing.** Put lyrics, map and score into a .sofi album, and check the result.
 
 Lessons for lyrics:
 

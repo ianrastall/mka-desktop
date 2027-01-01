@@ -48,7 +48,7 @@ def maps_of(events):
 
 def album(cues, name):
     """The silent album with cue data beside it, as text or bytes."""
-    path = WORK / 'albums' / f'{name}.mka'
+    path = WORK / 'albums' / f'{name}.sofi'
     if not path.exists():
         shutil.copyfile(WORK / 'silence.mka', path)
     path.with_suffix('.cues.json').write_bytes(cues if isinstance(cues, bytes) else cues.encode('utf-8'))
@@ -191,12 +191,15 @@ extras = next((e for e in events or [] if e['ev'] == 'extras'), {})
 check(maps_of(events) and len(maps_of(events)['list']) == 1, f'the whole Sophia file is read ({json.dumps(extras)[:160]})')
 
 
-for suffix in ('.strophe', '.mka'):
+for suffix in ('.strophe', '.mka', '.mp3', '.sofi.wav'):
     legacy = WORK / ('whole' + suffix)
     legacy.write_bytes(whole)
     old = core(legacy, suffix[1:])
-    old_maps = (maps_of(old) or {}).get('list', [])
-    check(len(old_maps) == 1 and old_maps[0]['length'] == LONG, f'legacy {suffix} cues are read')
+    check(any(e.get('command') == 'open' and e.get('status') == -7 for e in old or []) and not maps_of(old),
+          f'{suffix} is rejected even with valid album data')
+    refused_output = WORK / ('rejected' + suffix)
+    p = subprocess.run([sys.executable, ROOT / 'mix' / 'pack_sophia.py', refused_output, folder], capture_output=True)
+    check(p.returncode != 0 and not refused_output.exists(), f'packer refuses {suffix}')
 
 
 invalid = ['seek wrong', 'rel NaN', 'chapter 999999999999999', 'vol', 'mute bad', 'exclusive bad', 'sleep -1']

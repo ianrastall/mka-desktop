@@ -1,6 +1,6 @@
 # The Sophia file
 
-Version 1. The earlier `.strophe` extension uses this same format. A `.sofi` file is one song or a whole album: the music, the timed lyrics and the cues for the picture. `mix/pack_sophia.py` makes it and Sophia plays it.
+Version 1. A `.sofi` file is one song or a whole album: the music, the timed lyrics and the cues for the picture. `mix/pack_sophia.py` makes it and Sophia plays it.
 
 It is a Matroska audio file, so other players that read Matroska can play the sound. In it are:
 
@@ -12,7 +12,7 @@ It is a Matroska audio file, so other players that read Matroska can play the so
 | Attachment `lyrics.lrc` | The lyrics, timed from the beginning of the recording. A line may hold times for its words: `[01:02.50]<01:02.50>One <01:02.90>two` | |
 | Cover | As in any Matroska file | |
 
-A plain `.mka` may hold the same parts and is played in the same way. For any album the cues may also lie beside it as `ALBUM.cues.json`; those come first.
+Cues in `ALBUM.cues.json` beside `ALBUM.sofi` take precedence over the embedded cues. Sophia opens only files with the .sofi extension.
 
 # The cues
 

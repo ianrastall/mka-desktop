@@ -94,6 +94,7 @@ public:
     explicit MainViewModel(QObject* parent = nullptr);
 
     static QString applicationVersion();
+    static bool acceptsAlbum(const QString& path);
     static constexpr int skipChoices[] = {5, 10, 15, 30, 60};
     void start(LaunchOptions options);
     void stop();

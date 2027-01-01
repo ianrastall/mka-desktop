@@ -12,6 +12,15 @@
 
 using namespace sophia;
 
+TEST_CASE("Only Sophia albums can be opened")
+{
+    CHECK(MainViewModel::acceptsAlbum(QStringLiteral("C:/Music/Album.SoFi")));
+    CHECK_FALSE(MainViewModel::acceptsAlbum(QStringLiteral("Album.strophe")));
+    CHECK_FALSE(MainViewModel::acceptsAlbum(QStringLiteral("Album.mka")));
+    CHECK_FALSE(MainViewModel::acceptsAlbum(QStringLiteral("Album.sofi.wav")));
+    CHECK_FALSE(MainViewModel::acceptsAlbum(QStringLiteral(".sofi")));
+}
+
 TEST_CASE("Playback starts asynchronously with an empty store")
 {
     QTemporaryDir directory;
@@ -48,7 +57,7 @@ TEST_CASE("Position updates leave stable playback feedback alone")
 {
     QTemporaryDir directory;
     REQUIRE(directory.isValid());
-    QFile file(directory.filePath(QStringLiteral("beat.wav")));
+    QFile file(directory.filePath(QStringLiteral("beat.sofi")));
     REQUIRE(file.open(QIODevice::WriteOnly));
     QByteArray samples(8000 * 2 * 16, char(0));
     for (int i=0; i<32; ++i)

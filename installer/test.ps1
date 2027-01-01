@@ -7,4 +7,4 @@ $root = Split-Path -Parent $PSScriptRoot
 
 & (Join-Path (Get-TitaniaUiRoot (Join-Path $root "build\$Preset")) 'tools\Test-TitaniaInstall.ps1') @App `
     -Setup (Join-Path $root 'SophiaSetup.exe') `
-    -WorkDir (Join-Path $root 'build') -ExpectedFileTypes .mka, .sofi, .strophe -CliExe 'sophia-cli.exe'
+    -WorkDir (Join-Path $root 'build') -ExpectedFileTypes .sofi -CliExe 'sophia-cli.exe'

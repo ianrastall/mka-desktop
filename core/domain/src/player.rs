@@ -372,7 +372,7 @@ impl Player {
         let volume =
             store.get_setting("volume").and_then(|v| v.parse::<f64>().ok()).map_or(100.0, |v| v.clamp(0.0, 100.0));
         let mute = store.get_setting("mute").is_some_and(|m| m == "1");
-        let last_album = store.get_setting("last_album").unwrap_or_default();
+        let last_album = store.get_setting("last_album").filter(|path| crate::is_album(path)).unwrap_or_default();
 
         // keep-open is mandatory: without it a start position at the end
         // fails the load, and reaching the end unloads the file.
@@ -469,6 +469,9 @@ impl Player {
     pub fn open(&self, path: &str, request_id: u64) -> Result<(), ErrorCode> {
         if path.is_empty() || path.contains('\0') {
             return Err(ErrorCode::InvalidArgument);
+        }
+        if !crate::is_album(path) {
+            return Err(ErrorCode::Unsupported);
         }
         self.post(Command::Open { path: path.to_owned(), request_id })
     }

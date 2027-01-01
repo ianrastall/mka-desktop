@@ -272,7 +272,7 @@ impl Reader {
     /// Albums played most recently first, leaving out any never played.
     pub fn recent(&mut self, limit: usize) -> StoreResult<Vec<AlbumRow>> {
         let sql = format!(
-            "SELECT {} FROM album WHERE last_played_utc IS NOT NULL ORDER BY last_played_utc DESC, id DESC LIMIT ?1",
+            "SELECT {} FROM album WHERE last_played_utc IS NOT NULL AND substr(path, -5) = '.sofi' COLLATE NOCASE ORDER BY last_played_utc DESC, id DESC LIMIT ?1",
             Self::COLUMNS
         );
         let db = self.db()?;
@@ -309,16 +309,16 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (store, notice) = Store::open(dir.path()).unwrap();
         assert!(notice.is_none());
-        let record = store.find_or_create("D:\\albums\\A.mka", 10).unwrap();
+        let record = store.find_or_create("D:\\albums\\A.sofi", 10).unwrap();
         assert_eq!(record.position_ms, 0);
         store.save_position(record.id, 1234, 9000, false).unwrap();
         store.set_title(record.id, "An album").unwrap();
-        let again = store.find_or_create("d:\\ALBUMS\\a.mka", 10).unwrap();
+        let again = store.find_or_create("d:\\ALBUMS\\a.sofi", 10).unwrap();
         assert_eq!(again.id, record.id, "paths compare without case");
         assert_eq!(again.position_ms, 1234);
 
         let mut reader = Reader::new(dir.path());
-        let row = reader.album("D:\\albums\\A.mka").unwrap().unwrap();
+        let row = reader.album("D:\\albums\\A.sofi").unwrap().unwrap();
         assert_eq!((row.title.as_str(), row.duration_ms), ("An album", 9000));
         assert_eq!(reader.recent(10).unwrap().len(), 1);
         assert!(dir.path().join("mka-player.db.bak").exists());
@@ -342,7 +342,7 @@ mod tests {
         std::fs::write(dir.path().join(DATABASE_FILE), vec![0x55u8; 8192]).unwrap();
         let (store, notice) = Store::open(dir.path()).unwrap();
         assert!(notice.unwrap().contains("damaged"));
-        store.find_or_create("a.mka", 1).unwrap();
+        store.find_or_create("a.sofi", 1).unwrap();
         let aside = std::fs::read_dir(dir.path())
             .unwrap()
             .filter_map(|e| e.ok())

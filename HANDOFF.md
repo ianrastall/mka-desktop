@@ -1,3 +1,16 @@
+# Sophia 0.10.1 · 2027-01-01
+
+Sophia accepts only `.sofi` album filenames, case insensitive. The container and embedded cue schema are unchanged. The restriction applies to the open dialog, drops, startup, recent albums, playback, CLI commands and packer. The recent query applies the filter before the limit. Unsupported history is left in the database and previous files stay where they were. The public C ABI remains version 1 and reports an unsupported open request through its existing error response.
+
+## Verification
+
+- Both MSVC presets passed 10/10 via the Oberon runner, including 39 Rust tests, the C ABI caller, CLI, view models, offscreen UI and style checks. This patch changes filename checks and registration. The previous release's cue decoding and rendering performance measurements are below.
+- Packed a silent mixed-case .SoFi album with lyrics and cues. The Release and installed CLIs opened it and read its cues. The packer, open command and attachment command refused .mka, .strophe, .mp3, .sofi.wav, .sophia and extensionless names. Rejection left the loaded album in place.
+- The isolated setup check used test IDs and extensions in the current Windows account. A clean install, second install, Start shortcut smoke test without the SDK, uninstall and preservation of a user-created file passed when run separately from packaging. The production installer upgraded 0.10.0 in place. Verified the shortcut and its AppUserModelID, installed binary hashes, unchanged database hash and .sofi as the sole registered extension. The previous .mka and .strophe associations for this player are gone. VLC remains the .mka default. Setup is unsigned.
+- stage6_broken.py --seed 101 passed in a separate run. All 120 damaged albums completed without hanging or crashing. Of the 120 generated maps, all 92 accepted maps drew headlessly. An earlier 12-map trial fell below the acceptance ratio and six playback probes and the installer shortcut smoke test failed while the build disk was busy. Run these tests separately from packaging.
+
+## Previous release
+
 # Sophia 0.10.0 · 2027-01-01
 
 Work in `D:\oberon\sophia` on main. The independent checkout includes the previous history. The original Titania folder still contains the ignored recordings, film work and BPM backup. The older handoff below describes that folder as it was in December 2026.

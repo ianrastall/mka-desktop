@@ -155,7 +155,7 @@ public:
     void show(Picture picture)
     {
         switch (picture) {
-        case Picture::NoAlbum: message_->setText(tr("Open an album or drop an audio file here")); break;
+        case Picture::NoAlbum: message_->setText(tr("Open a Sophia album or drop a .sofi file here")); break;
         case Picture::NoCues: message_->setText(tr("No picture for this track. It has no cue data.")); break;
         case Picture::Preparing: message_->setText(tr("Preparing the picture…")); return;
         case Picture::Failed: message_->setText(tr("The picture could not be drawn. The music goes on.")); break;
@@ -521,8 +521,8 @@ void MainWindow::receiveLaunch(const QString& path)
 
 void MainWindow::openFile()
 {
-    const auto path = QFileDialog::getOpenFileName(this, tr("Open audio"), model_.preferences().lastFolder,
-        tr("Audio files (*.sofi *.strophe *.mka *.mkv *.webm *.flac *.m4a *.m4b *.mp3 *.ogg *.opus *.wav);;All files (*)"));
+    const auto path = QFileDialog::getOpenFileName(this, tr("Open Sophia album"), model_.preferences().lastFolder,
+        tr("Sophia albums (*.sofi)"));
     if (!path.isEmpty()) model_.open(path);
 }
 
@@ -912,13 +912,13 @@ void MainWindow::closeEvent(QCloseEvent* event)
 void MainWindow::dragEnterEvent(QDragEnterEvent* event)
 {
     const auto urls = event->mimeData()->urls();
-    if (urls.size() == 1 && urls.front().isLocalFile()) event->acceptProposedAction();
+    if (urls.size() == 1 && urls.front().isLocalFile() && MainViewModel::acceptsAlbum(urls.front().toLocalFile())) event->acceptProposedAction();
 }
 
 void MainWindow::dropEvent(QDropEvent* event)
 {
     const auto urls = event->mimeData()->urls();
-    if (urls.size() == 1 && urls.front().isLocalFile()) {
+    if (urls.size() == 1 && urls.front().isLocalFile() && MainViewModel::acceptsAlbum(urls.front().toLocalFile())) {
         model_.open(urls.front().toLocalFile());
         event->acceptProposedAction();
     }

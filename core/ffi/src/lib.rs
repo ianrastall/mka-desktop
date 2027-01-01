@@ -225,6 +225,9 @@ pub fn dispatch(core: &CoreHandle, req: messages::Request) -> messages::Response
             if g.path.is_empty() {
                 return error_response(id, ErrorKind::InvalidArgument, "No file was given.");
             }
+            if !sophia_core::is_album(&g.path) {
+                return error_response(id, ErrorKind::InvalidArgument, "Choose a .sofi album.");
+            }
             let snapshot = player.snapshot();
             let lyrics_tag = snapshot
                 .album
@@ -538,7 +541,7 @@ mod tests {
         );
         assert!(matches!(snapshot.result, Some(response::Result::Snapshot(_))));
         assert_eq!(snapshot.request_id, 1);
-        let missing = dir.path().join("absent.mka").to_str().unwrap().to_owned();
+        let missing = dir.path().join("absent.sofi").to_str().unwrap().to_owned();
         let opened = call(
             core,
             messages::Request {

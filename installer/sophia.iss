@@ -1,6 +1,7 @@
-; Keep the old ProgID working for existing .strophe associations.
+; The shared installer registers .sofi using the existing Sophia ProgID.
 
 #define SophiaType AppUserModelId + ".Sofi"
+#define MatroskaType AppUserModelId + ".Matroskaaudio"
 #define StropheType AppUserModelId + ".Strophe"
 #define Capabilities "Software\Titania\" + AppName + "\Capabilities"
 #define Former "MKA Desktop"
@@ -17,23 +18,19 @@ Type: files; Name: "{app}\canvas\MkaCanvas.exe"
 Type: files; Name: "{app}\canvas\MkaCanvas.pck"
 
 [Registry]
-; Offer both extensions. Preserve existing defaults, including third-party players.
-Root: HKA; Subkey: "Software\Classes\{#SophiaType}"; ValueType: string; ValueName: ""; ValueData: "Sophia album"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\{#SophiaType}"; ValueType: string; ValueName: ""; ValueData: "Sophia album"
 Root: HKA; Subkey: "Software\Classes\{#SophiaType}"; ValueType: string; ValueName: "FriendlyTypeName"; ValueData: "Sophia album"
-Root: HKA; Subkey: "Software\Classes\{#SophiaType}\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExe},0"
-Root: HKA; Subkey: "Software\Classes\{#SophiaType}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
 Root: HKA; Subkey: "Software\Classes\.sofi"; ValueType: string; ValueName: ""; ValueData: "{#SophiaType}"; Flags: createvalueifdoesntexist uninsdeletekeyifempty
-Root: HKA; Subkey: "Software\Classes\.sofi\OpenWithProgids"; ValueType: string; ValueName: "{#SophiaType}"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
-Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".sofi"; ValueData: ""
-Root: HKA; Subkey: "{#Capabilities}\FileAssociations"; ValueType: string; ValueName: ".sofi"; ValueData: "{#SophiaType}"
-Root: HKA; Subkey: "Software\Classes\{#StropheType}"; ValueType: string; ValueName: ""; ValueData: "Strophe"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\{#StropheType}"; ValueType: string; ValueName: "FriendlyTypeName"; ValueData: "Strophe"
-Root: HKA; Subkey: "Software\Classes\{#StropheType}\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExe},0"
-Root: HKA; Subkey: "Software\Classes\{#StropheType}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
-Root: HKA; Subkey: "Software\Classes\.strophe"; ValueType: string; ValueName: ""; ValueData: "{#StropheType}"; Flags: createvalueifdoesntexist uninsdeletekeyifempty
-Root: HKA; Subkey: "Software\Classes\.strophe\OpenWithProgids"; ValueType: string; ValueName: "{#StropheType}"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
-Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".strophe"; ValueData: ""
-Root: HKA; Subkey: "{#Capabilities}\FileAssociations"; ValueType: string; ValueName: ".strophe"; ValueData: "{#StropheType}"
+
+; Remove only this player's previous file associations. Windows and other players own their defaults.
+Root: HKA; Subkey: "Software\Classes\.mka\OpenWithProgids"; ValueType: none; ValueName: "{#MatroskaType}"; Flags: deletevalue
+Root: HKA; Subkey: "Software\Classes\.strophe\OpenWithProgids"; ValueType: none; ValueName: "{#StropheType}"; Flags: deletevalue
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: none; ValueName: ".mka"; Flags: deletevalue
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: none; ValueName: ".strophe"; Flags: deletevalue
+Root: HKA; Subkey: "{#Capabilities}\FileAssociations"; ValueType: none; ValueName: ".mka"; Flags: deletevalue
+Root: HKA; Subkey: "{#Capabilities}\FileAssociations"; ValueType: none; ValueName: ".strophe"; Flags: deletevalue
+Root: HKA; Subkey: "Software\Classes\{#MatroskaType}"; ValueType: none; Flags: deletekey
+Root: HKA; Subkey: "Software\Classes\{#StropheType}"; ValueType: none; Flags: deletekey
 ; The former name's entries. Its settings stay beside them.
 Root: HKA; Subkey: "Software\Titania\{#Former}\Capabilities"; ValueType: none; Flags: deletekey
 Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: none; ValueName: "{#Former}"; Flags: deletevalue
@@ -43,7 +40,7 @@ Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: none; ValueName
 Root: HKA; Subkey: "Software\Classes\Applications\Strophe.exe"; ValueType: none; Flags: deletekey
 
 [Code]
-// Only remove values still pointing to this installer on uninstall.
+// Preserve defaults belonging to other applications.
 procedure RemoveDefault(Extension, ProgId: String);
 var
   Key, Value: String;
@@ -54,11 +51,17 @@ begin
   RegDeleteKeyIfEmpty(HKCU, Key);
 end;
 
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+  begin
+    RemoveDefault('.mka', '{#MatroskaType}');
+    RemoveDefault('.strophe', '{#StropheType}');
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then
-  begin
     RemoveDefault('.sofi', '{#SophiaType}');
-    RemoveDefault('.strophe', '{#StropheType}');
-  end;
 end;

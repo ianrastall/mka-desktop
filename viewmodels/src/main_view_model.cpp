@@ -364,6 +364,12 @@ void MainViewModel::updatePicture()
     }
 }
 
+bool MainViewModel::acceptsAlbum(const QString& path)
+{
+    const auto name = QFileInfo(path).fileName();
+    return name.size() > 5 && name.endsWith(QStringLiteral(".sofi"), Qt::CaseInsensitive);
+}
+
 void MainViewModel::open(const QString& path)
 {
     if (path.isEmpty() || stopping_) {
@@ -371,6 +377,10 @@ void MainViewModel::open(const QString& path)
     }
     if (!player_) {
         options_.path = path;
+        return;
+    }
+    if (!acceptsAlbum(path)) {
+        setFailure(tr("Choose a Sophia album (.sofi)."));
         return;
     }
     const auto absolutePath = QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath());

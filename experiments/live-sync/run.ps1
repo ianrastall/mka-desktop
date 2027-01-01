@@ -13,8 +13,10 @@ try {
     if ($LASTEXITCODE) { throw 'The measuring program could not be built.' }
 } finally { Pop-Location }
 python "$PSScriptRoot\clicks.py" $out
-"open $out\clicks.wav", 'settle', 'vol 10', 'sleep 1500', 'quit' | & "$bin\sophia-cli.exe" --data "$out\data" --ao null | Out-Null
-$player = Start-Process "$bin\Sophia.exe" -PassThru -ArgumentList "--data `"$out\data`" --canvas --patch --play `"$out\clicks.wav`""
+ffmpeg -v error -y -i "$out\clicks.wav" -c:a flac -f matroska "$out\clicks.sofi"
+if ($LASTEXITCODE) { throw 'Could not pack the test album.' }
+"open $out\clicks.sofi", 'settle', 'vol 10', 'sleep 1500', 'quit' | & "$bin\sophia-cli.exe" --data "$out\data" --ao null | Out-Null
+$player = Start-Process "$bin\Sophia.exe" -PassThru -ArgumentList "--data `"$out\data`" --canvas --patch --play `"$out\clicks.sofi`""
 try {
     Start-Sleep 6
     & "$out\live_sync.exe" $player.Id 12

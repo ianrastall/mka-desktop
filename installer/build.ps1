@@ -39,4 +39,4 @@ Add-Content -LiteralPath (Join-Path $kit 'installer\Titania.iss') -Value "`r`n#i
     -SetupIcon (Join-Path $root 'app\resources\app.ico') `
     -OutputDir $root `
     -Notices @((Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD_PARTY.md'), $engineLicense, $dockingLicense, (Join-Path $root 'third_party\godot\GODOT_LICENSES.txt')) `
-    -FileTypes '.mka' -FileTypeName 'Matroska audio' -AppDescription 'Plays albums with a picture that follows the music, and their lyrics.'
+    -FileTypes '.sofi' -FileTypeName 'Sofi' -AppDescription 'Plays albums with a picture that follows the music, and their lyrics.'

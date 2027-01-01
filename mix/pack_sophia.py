@@ -4,7 +4,7 @@
 
 Each SONG_FOLDER holds song.wav and map.json, and lyrics.lrc if it has timed lyrics, timed from the start of the song. The songs follow one
 another without a gap, and each is a track. For one long recording, TRACKLIST is a text file with a line for each track: [MM:SS] Title.
-It needs ffmpeg. An OUT ending in .mka holds the same. The file holds the recording and the words: keep it out of Git.
+It needs ffmpeg. The file holds the recording and the words: keep it out of Git.
 """
 import argparse
 import json
@@ -21,8 +21,8 @@ ask.add_argument("songs", type=Path, nargs="+")
 ask.add_argument("--tracks", type=Path)
 ask.add_argument("--title")
 a = ask.parse_args()
-if a.out.suffix.lower() not in {".sofi", ".mka", ".strophe"}:
-    sys.exit("Choose .sofi or .mka for the output album.")
+if a.out.suffix.lower() != ".sofi":
+    sys.exit("Choose a .sofi filename for the output album.")
 if a.tracks and len(a.songs) > 1:
     sys.exit("--tracks is for one recording.")
 

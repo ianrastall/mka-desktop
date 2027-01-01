@@ -161,6 +161,10 @@ fn print_status(player: &Player, chapters: bool) {
 /// whether it is shown as notes or as the cover.
 fn print_attachments(path: &str) {
     use sophia_core::matroska;
+    if !sophia_core::is_album(path) {
+        reply("attachments", ErrorCode::Unsupported as i32);
+        return;
+    }
     let list = match matroska::read_attachments(std::path::Path::new(path)) {
         Ok(list) => list,
         Err(e) => {

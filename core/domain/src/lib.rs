@@ -27,6 +27,11 @@ pub fn default_engine_path() -> Option<PathBuf> {
     std::env::current_exe().ok()?.parent().map(|dir| dir.join("libmpv-2.dll"))
 }
 
+/// Sophia albums are identified by their final filename extension.
+pub fn is_album(path: &str) -> bool {
+    Path::new(path).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("sofi"))
+}
+
 /// An album played before, for the Open recent menu.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecentAlbum {
@@ -76,11 +81,21 @@ mod tests {
     use crate::store::Store;
 
     #[test]
+    fn requires_a_final_sofi_extension() {
+        for file in ["album.sofi", "My Album.SoFi", "D:/music/album.2.SOFI"] {
+            assert!(is_album(file));
+        }
+        for file in ["", ".sofi", "album", "track.mka", "track.strophe", "album.sofi.mp3", "album.sofi/track"] {
+            assert!(!is_album(file));
+        }
+    }
+
+    #[test]
     fn lists_recent_albums_with_a_title() {
         let data = tempfile::tempdir().unwrap();
         let music = tempfile::tempdir().unwrap();
-        let named = music.path().join("named.mka").to_str().unwrap().to_owned();
-        let plain = music.path().join("plain-file.mka").to_str().unwrap().to_owned();
+        let named = music.path().join("named.SOFI").to_str().unwrap().to_owned();
+        let plain = music.path().join("plain-file.sofi").to_str().unwrap().to_owned();
         std::fs::write(&named, b"").unwrap();
         {
             let (store, _) = Store::open(data.path()).unwrap();
@@ -89,9 +104,13 @@ mod tests {
             store.set_title(a.id, "Live at the Palladium").unwrap();
             let b = store.find_or_create(&plain, 0).unwrap();
             store.save_position(b.id, 0, 1000, false).unwrap();
+            for old in ["old.mka", "old.strophe", "wrong.sofi.wav"] {
+                let row = store.find_or_create(old, 0).unwrap();
+                store.save_position(row.id, 0, 1000, false).unwrap();
+            }
         }
         let mut reader = Reader::new(data.path());
-        let list = recent(&mut reader, 10).unwrap();
+        let list = recent(&mut reader, 2).unwrap();
         assert_eq!(list.len(), 2);
         let titles: Vec<&str> = list.iter().map(|a| a.title.as_str()).collect();
         assert!(titles.contains(&"Live at the Palladium"));
