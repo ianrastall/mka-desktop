@@ -6,17 +6,20 @@ It is a Matroska audio file, so other players that read Matroska can play the so
 
 | Part | Holds | Needed |
 | --- | --- | --- |
-| Audio track | The music | Yes |
-| Chapters | The songs, with their titles | |
+| Audio track | One 24-bit 96 kHz stereo FLAC stream | Yes |
+| Chapters | The songs, with their titles and time boundaries | Yes |
+| Attachment `studio.sofi` | Studio project version 1 with matching tracks, times and song XML | Yes |
 | Attachment `cues.json` | The cues, as below | Without them there is no picture |
 | Attachment `lyrics.lrc` | The lyrics, timed from the beginning of the recording. A line may hold times for its words: `[01:02.50]<01:02.50>One <01:02.90>two` | |
-| Cover | As in any Matroska file | |
+| Cover | A single 1000 by 1000 PNG attachment named `cover.png` | |
+
+Sophia Studio can also save an empty project. Add audio tracks in Studio before opening it in the player. Only explicit media and source tags can identify vinyl transfers here. Noise cannot reliably identify a source.
 
 Cues in `ALBUM.cues.json` beside `ALBUM.sofi` take precedence over the embedded cues. Sophia opens only files with the .sofi extension.
 
 # The cues
 
-`core/domain/src/maps.rs` checks them and `canvases/song_map.gd` reads them.
+`core/src/maps.c` checks them and `canvases/song_map.gd` reads them.
 
 They are JSON in UTF-8, at most 192 MiB. A file can contain up to 1,000 songs. Each cue list has a limit of 200,000 entries, each song title 4,096 UTF-8 bytes, and each Tube City palette list four looks. They are data only. Everything in them is checked and put in order, and the canvas gets a copy with only what was understood. If they cannot be used, the player says why and plays the music.
 

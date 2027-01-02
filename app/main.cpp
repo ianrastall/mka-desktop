@@ -29,7 +29,7 @@
 namespace {
 
 // The app was called this until 0.8.1. The saved positions are still kept under that name, as the core has it too
-// (core/domain/src/lib.rs).
+// (core/src/store.c).
 const auto formerName = QStringLiteral("MKA Desktop");
 
 class SessionLock {

@@ -8,7 +8,11 @@
 extern "C" {
 #endif
 
+#ifdef MP_BUILD_DLL
+#define MP_API __declspec(dllexport)
+#else
 #define MP_API __declspec(dllimport)
+#endif
 #define MP_CALL __cdecl
 
 typedef struct MpCore MpCore;

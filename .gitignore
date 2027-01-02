@@ -1,7 +1,6 @@
 /build/
 /CMakeUserPresets.json
 /.vs/
-/target/
 /third_party/libmpv/
 /third_party/planets/
 /third_party/stars/

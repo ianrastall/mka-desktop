@@ -1,8 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml")
-file(STRINGS "Cargo.toml" version_line REGEX "^version = \"[0-9]+\\.[0-9]+\\.[0-9]+\"$")
-string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" sophia_version "${version_line}")
-project(Sophia VERSION ${sophia_version} LANGUAGES C CXX)
+project(Sophia VERSION 0.11.0 LANGUAGES C CXX ASM_MASM)
 
 include(FetchContent)
 set(TITANIA_UI_REPOSITORY "https://github.com/ianrastall/titania-ui.git" CACHE STRING "titania-ui Git repository")
@@ -17,7 +14,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 if(MSVC)
     add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:/sdl;/guard:cf;/guard:ehcont>")
-    add_link_options(/guard:cf /CETCOMPAT)
+    add_link_options(/guard:cf /guard:ehcont /CETCOMPAT)
 endif()
 
 set(MKA_LIBMPV_DIR "${PROJECT_SOURCE_DIR}/third_party/libmpv" CACHE PATH "Directory with libmpv-2.dll and LICENSE.LGPL")
@@ -39,14 +36,4 @@ endif()
 if(BUILD_TESTING)
     find_package(Catch2 3 CONFIG REQUIRED)
     add_subdirectory(tests)
-endif()
-
-# Rust's standard library and the vcpkg Catch2 archive lack EH continuation
-# metadata (LNK2047). Enable linker checks wherever neither archive is used.
-if(MSVC)
-    foreach(target IN ITEMS qtadvanceddocking-qt6 core_c_tests fake_canvas)
-        if(TARGET ${target})
-            target_link_options(${target} PRIVATE /guard:ehcont)
-        endif()
-    endforeach()
 endif()

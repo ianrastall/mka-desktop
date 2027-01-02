@@ -592,6 +592,7 @@ bool MainViewModel::updateFeedback(const MkaPlayback& state, bool contextChanged
 
 QString MainViewModel::playbackNotice(const MkaPlayback& state) const
 {
+    if (state.rejection.size) return text(state.rejection);
     if (playback_.state == MKA_MISSING) {
         return tr("The file could not be found. Reconnect its drive or open it from its current location.\n%1").arg(album_.path);
     }

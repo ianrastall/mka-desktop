@@ -1,47 +1,33 @@
-find_program(CARGO cargo REQUIRED)
-set(MKA_RUST_TARGET x86_64-pc-windows-msvc)
-set(MKA_CARGO_DIR "${CMAKE_BINARY_DIR}/cargo")
-set(MKA_CARGO_ARGS --locked --target-dir "${MKA_CARGO_DIR}")
-if(CMAKE_BUILD_TYPE STREQUAL "Release")
-    list(APPEND MKA_CARGO_ARGS --release)
-    set(cargo_profile release)
+find_package(unofficial-sqlite3 CONFIG REQUIRED)
+find_package(expat CONFIG REQUIRED)
+find_package(PNG REQUIRED)
+find_package(yyjson CONFIG REQUIRED)
+
+set(mpv_lib "${CMAKE_CURRENT_BINARY_DIR}/mpv.lib")
+add_custom_command(OUTPUT "${mpv_lib}"
+    COMMAND lib /nologo /machine:x64 /def:${CMAKE_CURRENT_SOURCE_DIR}/mpv.def /out:${mpv_lib}
+    DEPENDS mpv.def VERBATIM)
+configure_file("${MKA_LIBMPV_DIR}/libmpv-2.dll" "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/libmpv-2.dll" COPYONLY)
+add_library(core STATIC src/album.c src/text.c src/project.c src/player.c src/store.c src/extras.c src/maps.c "${mpv_lib}")
+target_include_directories(core PUBLIC include PRIVATE "${MKA_LIBMPV_DIR}/include")
+target_link_libraries(core PRIVATE unofficial::sqlite3::sqlite3 expat::expat PNG::PNG yyjson::yyjson shell32 "${mpv_lib}")
+option(SOPHIA_PORTABLE "Use only portable C validation" OFF)
+if(SOPHIA_PORTABLE)
+    target_compile_definitions(core PRIVATE SOPHIA_PORTABLE)
 else()
-    set(cargo_profile debug)
+    add_library(scanner OBJECT asm/x64/check.asm)
+    target_sources(core PRIVATE $<TARGET_OBJECTS:scanner>)
 endif()
-set(cargo_bin "${MKA_CARGO_DIR}/${MKA_RUST_TARGET}/${cargo_profile}")
-set(stage "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
-set(rust_library "${cargo_bin}/sophia_native.lib")
-set(cli_exe "${stage}/sophia-cli.exe")
-set(abi_dll "${stage}/mka_player_ffi.dll")
-set(abi_lib "${cargo_bin}/mka_player_ffi.dll.lib")
-set(engine_dll "${stage}/libmpv-2.dll")
-file(GLOB_RECURSE rust_sources CONFIGURE_DEPENDS
-    "${PROJECT_SOURCE_DIR}/core/*.rs" "${PROJECT_SOURCE_DIR}/core/Cargo.toml"
-    "${PROJECT_SOURCE_DIR}/cli/*.rs" "${PROJECT_SOURCE_DIR}/cli/Cargo.toml"
-    "${PROJECT_SOURCE_DIR}/proto/*.proto")
-add_custom_command(
-    OUTPUT "${rust_library}" "${cli_exe}" "${abi_dll}" "${abi_lib}" "${engine_dll}"
-    COMMAND "${CARGO}" build --workspace ${MKA_CARGO_ARGS}
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "${stage}"
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${cargo_bin}/sophia-cli.exe" "${cli_exe}"
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${cargo_bin}/mka_player_ffi.dll" "${abi_dll}"
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${MKA_LIBMPV_DIR}/libmpv-2.dll" "${engine_dll}"
-    DEPENDS ${rust_sources} "${PROJECT_SOURCE_DIR}/Cargo.toml" "${PROJECT_SOURCE_DIR}/Cargo.lock"
-        "${PROJECT_SOURCE_DIR}/rust-toolchain.toml" "${PROJECT_SOURCE_DIR}/.cargo/config.toml"
-        "${MKA_LIBMPV_DIR}/libmpv-2.dll"
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-    USES_TERMINAL VERBATIM)
-add_custom_target(rust_core ALL DEPENDS "${rust_library}" "${cli_exe}" "${abi_dll}" "${abi_lib}" "${engine_dll}")
-add_library(core STATIC IMPORTED GLOBAL)
-set_target_properties(core PROPERTIES IMPORTED_LOCATION "${rust_library}"
-    INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/include"
-    INTERFACE_LINK_LIBRARIES "advapi32;bcrypt;ntdll;userenv;ws2_32")
-add_dependencies(core rust_core)
-add_library(core_c SHARED IMPORTED GLOBAL)
-set_target_properties(core_c PROPERTIES IMPORTED_LOCATION "${abi_dll}" IMPORTED_IMPLIB "${abi_lib}"
-    INTERFACE_INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/core_c/include")
-add_dependencies(core_c rust_core)
-set(MKA_CARGO "${CARGO}" PARENT_SCOPE)
-set(MKA_CARGO_ARGS "${MKA_CARGO_ARGS}" PARENT_SCOPE)
-set(MKA_CLI "${cli_exe}" PARENT_SCOPE)
-set(MKA_ENGINE "${engine_dll}" PARENT_SCOPE)
+add_library(core_c SHARED ../core_c/src/abi.c)
+target_include_directories(core_c PUBLIC ../core_c/include PRIVATE src)
+target_link_libraries(core_c PRIVATE core)
+target_compile_definitions(core_c PRIVATE MP_BUILD_DLL)
+set_target_properties(core_c PROPERTIES OUTPUT_NAME mka_player_ffi)
+add_executable(sophia-cli ../cli/src/main.c)
+target_include_directories(sophia-cli PRIVATE src)
+target_compile_definitions(sophia-cli PRIVATE SOPHIA_VERSION="${PROJECT_VERSION}")
+target_link_libraries(sophia-cli PRIVATE core yyjson::yyjson)
+foreach(t core core_c sophia-cli)
+    titania_set_warnings(${t} WARNINGS_AS_ERRORS)
+endforeach()
+set(MKA_CLI "$<TARGET_FILE:sophia-cli>" PARENT_SCOPE)

@@ -58,22 +58,7 @@ TEST_CASE("Position updates leave stable playback feedback alone")
     QTemporaryDir directory;
     REQUIRE(directory.isValid());
     QFile file(directory.filePath(QStringLiteral("beat.sofi")));
-    REQUIRE(file.open(QIODevice::WriteOnly));
-    QByteArray samples(8000 * 2 * 16, char(0));
-    for (int i=0; i<32; ++i)
-        for (int j=0; j<160; ++j)
-            samples[i*8000+2*j+1] = char((j%8<4 ? 60 : -60));
-    QDataStream wave(&file);
-    wave.setByteOrder(QDataStream::LittleEndian);
-    wave.writeRawData("RIFF", 4);
-    wave << quint32(36 + samples.size());
-    wave.writeRawData("WAVEfmt ", 8);
-    wave << quint32(16) << quint16(1) << quint16(1) << quint32(8000) << quint32(16000) << quint16(2) << quint16(16);
-    wave.writeRawData("data", 4);
-    wave << quint32(samples.size());
-    wave.writeRawData(samples.constData(), int(samples.size()));
-    REQUIRE(wave.status() == QDataStream::Ok);
-    file.close();
+    REQUIRE(QFile::copy(QStringLiteral(SOPHIA_FIXTURE), file.fileName()));
 
     // Cue data for the first eight of its sixteen seconds. There is no window here for a canvas to draw in.
     QFile cues(directory.filePath(QStringLiteral("beat.cues.json")));

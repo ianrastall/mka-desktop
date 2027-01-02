@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import wave
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -44,10 +45,17 @@ def shifted(text, by):
     return [re.sub(r"([\[<])(\d+):(\d\d(?:[.:]\d{1,3})?)([\]>])", move, line.strip()) for line in text.splitlines() if re.match(r"\s*\[\d+:\d\d", line)]
 
 
-rates, start, songs, tracks, words = [], 0.0, [], [], []
+start, songs, tracks, words = 0.0, [], [], []
 for folder in a.songs:
     with wave.open(str(folder / "song.wav")) as w:
-        rates.append(w.getframerate())
+        if w.getframerate() < 96000 or w.getsampwidth() < 3 or w.getnchannels() != 2:
+            sys.exit("Use stereo sources at 24-bit, 96 kHz or higher.")
+        tags = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries",
+            "stream_tags:format_tags", "-of", "json", folder / "song.wav"]))
+        for entry in [tags.get("format", {}), *tags.get("streams", [])]:
+            for key, value in entry.get("tags", {}).items():
+                if re.sub("[-_ ]", "", key.lower()) in ("source","media","originalmedia","sourcemedia","ripsource","mediatype","sourcemedium","medium","tmed") and re.search(r"\b(vinyl|needle[ -]?drop|lp|(?:33|45|78)\s*rpm)\b", value, re.I):
+                    sys.exit("Source tags identify a vinyl transfer.")
         long = w.getnframes() / w.getframerate()
     song = json.loads((folder / "map.json").read_text(encoding="utf-8"))
     if not 0 < song["length"] <= long + 0.5:
@@ -70,21 +78,49 @@ title = a.title or (tracks[0][1] if len(tracks) == 1 else songs[0]["map"].get("t
 about = [";FFMETADATA1", "title=" + plain(title)]
 for (at, name), end in zip(tracks, [t for t, _ in tracks[1:]] + [start]):
     about += ["[CHAPTER]", "TIMEBASE=1/1000", f"START={round(at * 1000)}", f"END={round(end * 1000)}", "title=" + plain(name)]
-rate = max(rates)
-join = "".join(f"[{i}:a]aresample={rate},aformat=sample_fmts=s16:channel_layouts=stereo[s{i}];" for i in range(len(songs)))
+if tracks[0][0] != 0 or len(tracks) > 1000 or start > 36001:
+    sys.exit("Start at zero and use up to 1000 tracks and ten hours.")
+
+def block(data, limit=65536):
+    raw = data.encode("utf-8")
+    if b"\0" in raw or len(raw) > limit:
+        sys.exit("Project field is invalid or too large.")
+    return str(len(raw)).encode() + b"\n" + raw + b"\n"
+
+project = bytearray(f"Sophia Studio project 1\n{len(tracks)}\n0\n0\n".encode())
+project += block(title) + block("") * 3
+for (at, name), end in zip(tracks, [t for t, _ in tracks[1:]] + [start]):
+    root = ET.Element("song", title=name)
+    section = ET.SubElement(root, "section", type="unknown")
+    for row in words:
+        text = re.sub(r"^(?:\[\d+:\d+\.\d+\])+", "", row)
+        text = re.sub(r"<\d+:\d+\.\d+>", "", text)
+        for minutes, seconds in re.findall(r"\[(\d+):(\d+\.\d+)\]", row):
+            instant = int(minutes) * 60 + float(seconds)
+            if text and at <= instant < end:
+                ms = round((instant - at) * 1000)
+                time = f"{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02}.{ms%1000:03}"
+                ET.SubElement(section, "line", anchor="true", start=time).text = text
+    project += f"{round(at*1e6)}\n{round(end*1e6)}\n{round((end-at)*1e6)}\n0\n".encode()
+    project += block(name) + block(ET.tostring(root, encoding="unicode"), 4194304)
+    if len(project) > 33554432:
+        sys.exit("Project exceeds 32 MiB.")
+rate = 96000
+join = "".join(f"[{i}:a]aresample={rate},aformat=sample_fmts=s32:channel_layouts=stereo[s{i}];" for i in range(len(songs)))
 join += "".join(f"[s{i}]" for i in range(len(songs))) + f"concat=n={len(songs)}:v=0:a=1[all]"
 with tempfile.TemporaryDirectory(dir=a.out.resolve().parent) as work:
     work = Path(work)
     (work / "about.txt").write_text("\n".join(about) + "\n", encoding="utf-8")
     (work / "cues.json").write_text(json.dumps({"format": "mka-cues", "version": 1, "duration": round(start, 3), "songs": songs}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    attached = [("cues.json", "application/json")]
+    (work / "studio.sofi").write_bytes(project)
+    attached = [("cues.json", "application/json"), ("studio.sofi", "application/octet-stream")]
     if words:
         (work / "lyrics.lrc").write_text("\n".join(words) + "\n", encoding="utf-8")
         attached.append(("lyrics.lrc", "text/plain"))
     command = ["ffmpeg", "-v", "error", "-y"]
     for folder in a.songs:
         command += ["-i", folder / "song.wav"]
-    command += ["-i", work / "about.txt", "-filter_complex", join, "-map", "[all]", "-map_metadata", str(len(songs)), "-map_chapters", str(len(songs)), "-c:a", "flac"]
+    command += ["-i", work / "about.txt", "-filter_complex", join, "-map", "[all]", "-map_metadata", str(len(songs)), "-map_chapters", str(len(songs)), "-c:a", "flac", "-bits_per_raw_sample", "24"]
     for i, (name, kind) in enumerate(attached):
         command += ["-attach", work / name, f"-metadata:s:t:{i}", "mimetype=" + kind, f"-metadata:s:t:{i}", "filename=" + name]
     subprocess.run([*command, "-f", "matroska", work / "album"], check=True)

@@ -11,7 +11,7 @@ This is the second version of the MKA Desktop idea, not another version of the R
 - A music player whose picture is driven by Sophia albums (.sofi). Those files carry timed lyrics (LRC) and cue data, and the player reads both.
 - Two repositories. This one is the player and its visualizer. The second, MKA Studio (`D:\titania\mka-studio`), holds the data, the method and the software that makes such files, including the way in for a person's own LLM.
 - Someone who watches the Rush Mix and wants to do the same with their music should be able to.
-- It stays a Titania application: a C++ shell over a Rust core, joined by a C interface, in MVVM layers. See [Structure](#structure).
+- It is an Oberon application with a C++23 Qt shell over a C17 and MASM core, joined by a C interface, in MVVM layers. See [Structure](#structure).
 - **At least five new wireframe canvases, besides Tube City, are planned and then built.** This is a step of its own, set out under [Canvases](#canvases).
 - One wireframe shape is not enough. There will be more than one canvas for an LLM to paint on, using Godot.
 - The first version's code is cleared. Its history stays in Git.
@@ -30,18 +30,18 @@ It also misread Tube City. The point was that the network can be *lit in section
 
 ## Structure
 
-**Decided:** C++ shell, Rust core, C interface, MVVM. In the terms of `design-specs/stack.md`:
+**Decided:** C++ shell, C17 and MASM core, C interface, MVVM. In the terms of `design-specs/stack.md`:
 
 | Layer | Language | Work in this app |
 | --- | --- | --- |
-| `core` | Rust | Playback state, MKA reading, cue file and lyrics parsing, the clock, and "what is happening now and next" for a canvas |
+| `core` | C17 and MASM | Playback state, MKA reading, cue file and lyrics parsing, the clock, and "what is happening now and next" for a canvas |
 | `core/include/mkaplayer/core.h` | C | The interface the view models call, in process |
 | `core_c` | C | The versioned interface for other programs |
 | `viewmodels` | C++, Qt Core and Gui | State and commands: album, track, lyrics, chosen canvas |
 | `app` | C++, Qt Widgets | Windows, panels and the area the canvas draws in |
 | Canvases | Godot | Drawing only. No playback, no file reading and no analysis |
 
-Cue files come from strangers, so parsing them in Rust also suits the standard's reason for choosing it.
+The core checks external cue data before it reaches the canvas.
 
 ## The map and the score
 

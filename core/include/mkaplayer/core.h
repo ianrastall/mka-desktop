@@ -33,11 +33,13 @@ typedef struct {
     double position, duration, volume;
     size_t chapter_count;
     MkaBytes path, title, artist, date, genre, comment, codec, last_album, lyric;
-    MkaBytes input_format, output_format, driver;
+    MkaBytes input_format, output_format, driver, rejection, album_tag;
+    int64_t file_size;
+    uint8_t was_finished;
 } MkaPlayback;
 
 typedef struct { double bpm; MkaBytes title; double start, end; } MkaChapter;
-typedef struct { MkaBytes path, title; uint8_t exists; } MkaRecentAlbum;
+typedef struct { MkaBytes path, title; uint8_t exists, finished; int64_t position_ms, duration_ms, played; } MkaRecentAlbum;
 typedef struct { MkaBytes cover, plain; size_t notes, cues; } MkaExtraInfo;
 typedef struct { MkaBytes name, text; } MkaNote;
 typedef struct { MkaBytes text; double start, end; size_t spans; } MkaCue;

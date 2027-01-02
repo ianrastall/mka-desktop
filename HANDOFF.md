@@ -1,10 +1,26 @@
+# Sophia 0.11.0 local checkpoint
+
+The Windows player now builds from C17 and x64 MASM with a C++23 Qt 6 shell. CMakeLists.txt supplies the version. The external ABI 1 header and protobuf field numbers remain stable. The engine DLL is the pinned copy alongside the executable. Alternate engine_path and --engine paths no longer select a DLL. Store startup leaves unreadable and newer stores untouched, with saving disabled. No automatic corrupt-store recovery is claimed.
+
+The reader accepts a Matroska album with a single 24-bit 96 kHz stereo FLAC stream and an embedded Studio v1 project. It checks track count and boundaries within 100 ms, UTF-8, XML structure, cover decoding and declared source tags. It does not inspect every audio frame, prove provenance, detect upsampling, or certify all lyric semantics. A standalone project belongs in Studio. Optional artwork must already be a 1000 by 1000 PNG.
+
+## Checks on 2027-01-02
+
+- Oberon runner Debug and Release both passed 10/10. A clean core rebuild resolved a Debug incremental link failure. CTest covers the ABI DLL, synthetic album, 15 rejected variants, retained position and restart, CLI, view models, offscreen shell and style. Studio's 19-second Cover.sofi fixture also loaded with three chapters, three maps, five lyric cues and a 5233-byte cover.
+- Headless stage6_broken.py with seed 6011, 24 damaged albums and 22 synthetic maps passed after sorting and clipping cues and omitting empty city overrides. Godot drew all 17 eligible maps. No window or real audio output was used.
+- Windows x64 Core i7-10700, MSVC 14.52 Release, one thread. check_text.exe scanned 8 MiB of synthetic text 64 times, 12.33 ms per pass in C and 1.74 ms in SSE2 MASM. bench_project.exe validated a 9 MiB, three-song project 12 times. Matched /O2 runs averaged 46.01 ms for C and 23.07 ms for MASM. Configure with -DSOPHIA_PORTABLE=ON to force C. SSE2 is part of the Windows x64 baseline.
+- This is a development checkpoint. Full legacy client parity, long-session and power-loss testing, real hardware and installer lifecycle remain unverified. The installed and published builds are unchanged.
+
+## Earlier releases
+
+
 # Sophia 0.10.1 · 2027-01-01
 
 Sophia accepts only `.sofi` album filenames, case insensitive. The container and embedded cue schema are unchanged. The restriction applies to the open dialog, drops, startup, recent albums, playback, CLI commands and packer. The recent query applies the filter before the limit. Unsupported history is left in the database and previous files stay where they were. The public C ABI remains version 1 and reports an unsupported open request through its existing error response.
 
 ## Verification
 
-- Both MSVC presets passed 10/10 via the Oberon runner, including 39 Rust tests, the C ABI caller, CLI, view models, offscreen UI and style checks. This patch changes filename checks and registration. The previous release's cue decoding and rendering performance measurements are below.
+- Both MSVC presets passed 10/10 via the Oberon runner, including 39 engine tests, the C ABI caller, CLI, view models, offscreen UI and style checks. This patch changes filename checks and registration. The previous release's cue decoding and rendering performance measurements are below.
 - Packed a silent mixed-case .SoFi album with lyrics and cues. The Release and installed CLIs opened it and read its cues. The packer, open command and attachment command refused .mka, .strophe, .mp3, .sofi.wav, .sophia and extensionless names. Rejection left the loaded album in place.
 - The isolated setup check used test IDs and extensions in the current Windows account. A clean install, second install, Start shortcut smoke test without the SDK, uninstall and preservation of a user-created file passed when run separately from packaging. The production installer upgraded 0.10.0 in place. Verified the shortcut and its AppUserModelID, installed binary hashes, unchanged database hash and .sofi as the sole registered extension. The previous .mka and .strophe associations for this player are gone. VLC remains the .mka default. Setup is unsigned.
 - stage6_broken.py --seed 101 passed in a separate run. All 120 damaged albums completed without hanging or crashing. Of the 120 generated maps, all 92 accepted maps drew headlessly. An earlier 12-map trial fell below the acceptance ratio and six playback probes and the installer shortcut smoke test failed while the build disk was busy. Run these tests separately from packaging.
@@ -15,14 +31,14 @@ Sophia accepts only `.sofi` album filenames, case insensitive. The container and
 
 Work in `D:\oberon\sophia` on main. The independent checkout includes the previous history. The original Titania folder still contains the ignored recordings, film work and BPM backup. The older handoff below describes that folder as it was in December 2026.
 
-- The Windows app, CLI and canvas helper are Sophia.exe, sophia-cli.exe and canvas/SophiaCanvas.exe. The version comes from Cargo.toml. Run the two MSVC presets through the Oberon runner. Run installer/build.ps1 inside the Titania toolchain.
+- The Windows app, CLI and canvas helper are Sophia.exe, sophia-cli.exe and canvas/SophiaCanvas.exe. The version comes from CMakeLists.txt. Run the two MSVC presets through the Oberon runner. Run installer/build.ps1 inside the Titania toolchain.
 - A .sofi album uses the existing .strophe format. The [file format](docs/sophia-file.md) and [packer](mix/pack_sophia.py) use the new name. The player still reads .strophe and .mka. Keep ABI 1, the AppId, AppUserModelID and existing playback store. See [inherited code and build exceptions](docs/titania-exceptions.md).
 - The reader enforces count limits during decoding and limits external cue bytes even if the file grows. The CLI rejects malformed numeric commands and checks the player queue and pending seeks before reporting settled state. A late position report after a paused jump no longer displaces the target.
 - Setup upgrades Strophe or MKA Desktop in place. Preferences import on normal first launch from Strophe, falling back to MKA Desktop. The smoke test and isolated data option skip import.
 
 ## Verification
 
-MSVC 19.52.37029, Rust 1.99.1, Qt 6.12, Godot 4.8, Windows x64, Core i7-10700 (16 logical processors).
+MSVC 19.52.37029, Qt 6.12, Godot 4.8, Windows x64, Core i7-10700 (16 logical processors).
 
 - Debug 10/10 and Release 10/10, including the C caller, core, CLI, service, view model, settings migration, offscreen UI and style tests. Release Sophia.exe reports Control Flow Guard, a function ID table and CET compatibility.
 - stage2_chapters.py passed 96 checks on Rush.strophe and 88 on Orb Mix.mka. The playback test measures one second after the seek completes. The 15 seeks took 156–172 ms including the CLI quiet interval. When the test timed playback from command submission, one seek delayed play by 935 ms. Startup latency under I/O load is still worth tracking.
@@ -55,7 +71,7 @@ Called MKA Desktop until 0.8.1. Version 0.9.0 plays a Strophe file or an MKA and
   - The app is named Strophe. The AppId, the AppUserModelID, the install folder (`Programs\MKA Desktop`) and the data folder (`%LOCALAPPDATA%\Titania\MKA Desktop`) keep the old name. The settings are copied once from the old name in the registry (`app/main.cpp`), and Setup takes away the old Start entry and program (`installer/strophe.iss`).
   - The file type `.strophe`: the music, timed lyrics and cues in one Matroska file (`docs/strophe-file.md`, `mix/pack_strophe.py`). `Rush.strophe` in this folder has twelve songs, 91 minutes; Git ignores it. MKA Studio does not write such files yet.
   - The picture of the next song is made ready while the present one plays (`next` in `canvases/host.gd`). It is there 17 to 35 ms after the song begins; before, it took 0.5 s for YYZ, 1.8 s for 2112 and 6.3 s for the Orb Mix. While it is made, the frames of the present song stay at 16.7 ms in the middle, 20 ms at most.
-  - Broken cues: `core/domain/src/maps.rs` puts the times in order and into the song, and says plainly why it refuses a file. The canvases stand routes with unknown worlds, songs of a few seconds and single rows. A picture that is not ready after three minutes is given up. `tests/stage6_broken.py GODOT --seed N` tries 25 wrong cue files, damaged Strophe files and 120 made-up maps in the canvases, in about a minute and a half. Seeds 1, 2 and 3 pass. Seven real songs are drawn as before, compared by the camera at 60 moments each.
+  - Broken cues: `core/src/maps.c` puts the times in order and into the song, and says plainly why it refuses a file. The canvases stand routes with unknown worlds, songs of a few seconds and single rows. A picture that is not ready after three minutes is given up. `tests/stage6_broken.py GODOT --seed N` tries 25 wrong cue files, damaged Strophe files and 120 made-up maps in the canvases, in about a minute and a half. Seeds 1, 2 and 3 pass. Seven real songs are drawn as before, compared by the camera at 60 moments each.
   - Memory of the canvas over 72 changes of song: 1.54 GB at first, 1.58 GB at the end, with the same number of handles.
   - Tested: 10 of 10 in Debug and Release; all canvas tests but the theremin and the Orb and Beastie rides; `stage2_chapters.py` (85 checks) and all parts of `stage3_resume.py` with `Rush.strophe`. Installed over 0.8.1: the settings came along, `.strophe` opens the app, and `stage5_window.py` passes against it (12 closings, at most 0.20 s).
   - Long play: `Rush.strophe` in the real window for 43 minutes, with four changes of song, then stopped by hand. The player stayed at 76 to 78 MB and the canvas at 2.0 to 2.2 GB, with the same number of handles, and each new song's picture was there half a second after it began. `tests/stage7_long.py` does this and can play an album to its end; that has not been done.
@@ -100,7 +116,7 @@ Called MKA Desktop until 0.8.1. Version 0.9.0 plays a Strophe file or an MKA and
 - A long mix is laid out on a thread of its own while the window answers: 6 to 9 s for the Orb Mix, during which the music plays and the picture is said to be on its way. In 0.6.0 the player would have ended the canvas after 6 s. The canvas says `working` every second meanwhile, and the player waits as long as it does.
 - Tested for 0.7.0 on 2026-12-27: 10 of 10 in Debug and Release; all tests of the canvases, those of the theremin after the release; the ride over the whole mix in six parts; `stage5_window.py` against the installed copy (24 closings, at most 0.25 s; it needs `--app` with the installed program, as the one in `build` finds Qt only inside the toolchain). Installed over 0.6.0 and launched from Start, with its history kept.
 - Setup is 273 MB, 81 MB before: the maps of Mercury, the Earth, the Moon and Mars are 45 MB each, as the films in 4K need them.
-- The playback, resume and interface code came back from commit `ba4fff2` without the tunnel, tempo and camera parts. New are the song clock (`core/domain/src/player.rs`), the reading of cues (`maps.rs`) and the canvas program's keeper (`services/`).
+- The playback, resume and interface code came back from commit `ba4fff2` without the tunnel, tempo and camera parts. New are the song clock (`core/src/player.c`), the reading of cues (`maps.c`) and the canvas program's keeper (`services/`).
 - Tried by hand on 2026-12-24 with 0.6.0: full screen and back, pause, an album of two songs with a cue map each, a canvas killed while playing (a new one after 2.4 s), closing (nothing left running), and the installed copy from Start.
 - `tests/stage2_chapters.py`, `stage3_resume.py` and `stage5_window.py` pass: chapters, resume after a kill, exits, closing the window, the space bar. They need albums of an hour or more, given by their full paths. The window closes within 0.24 s. Give the paths with backslashes. Stages 2 and 3 were not run again for 0.7.0 and 0.8.0.
 - The canvas program comes to the front when it opens. `Canvas::keepKeys` keeps the keyboard with the player; `stage5_window.py` fails without it.

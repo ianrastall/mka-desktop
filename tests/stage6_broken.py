@@ -50,7 +50,7 @@ def album(cues, name):
     """The silent album with cue data beside it, as text or bytes."""
     path = WORK / 'albums' / f'{name}.sofi'
     if not path.exists():
-        shutil.copyfile(WORK / 'silence.mka', path)
+        shutil.copyfile(WORK / 'whole.sofi', path)
     path.with_suffix('.cues.json').write_bytes(cues if isinstance(cues, bytes) else cues.encode('utf-8'))
     return path
 
@@ -144,7 +144,7 @@ random.seed(a.seed)
 if WORK.exists():
     shutil.rmtree(WORK)
 (WORK / 'albums').mkdir(parents=True)
-subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', f'anullsrc=r=8000:cl=mono:d={LONG}', '-c:a', 'flac', WORK / 'silence.mka'], check=True)
+subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', f'anullsrc=r=96000:cl=stereo:d={LONG}', '-c:a', 'flac', '-sample_fmt', 's32', '-bits_per_raw_sample', '24', WORK / 'silence.mka'], check=True)
 
 # ---- Cue data that is not what it should be: the album plays, and the reason is told in a few words.
 good = json.dumps({'length': LONG, 'measures': [0, 2, 4]})
@@ -168,6 +168,12 @@ def cue_file(item):
     return name, core(album(text, name), name, 'play', 'settle', 'sleep 1500', 'status')
 
 
+folder = WORK / 'song'
+folder.mkdir()
+subprocess.run(['ffmpeg', '-v', 'error', '-i', WORK / 'silence.mka', '-c:a', 'pcm_s24le', folder / 'song.wav'], check=True)
+(folder / 'map.json').write_text(good)
+(folder / 'lyrics.lrc').write_text('[00:01.00]<00:01.00>One <00:02.00>two\n[00:03.00]Three\n')
+subprocess.run([sys.executable, ROOT / 'mix' / 'pack_sophia.py', WORK / 'whole.sofi', folder], check=True, stdout=subprocess.DEVNULL)
 with ThreadPoolExecutor(6) as pool:
     for name, events in pool.map(cue_file, {**refused, **taken}.items()):
         said = maps_of(events)
@@ -179,12 +185,6 @@ with ThreadPoolExecutor(6) as pool:
             check(plays and said and len(said.get('list', [])) == 1, f'{name}: taken ({(said or {}).get("error", "")})')
 
 # ---- Damaged files: bytes changed, cut off or doubled in what surrounds the sound.
-folder = WORK / 'song'
-folder.mkdir()
-subprocess.run(['ffmpeg', '-v', 'error', '-i', WORK / 'silence.mka', '-c:a', 'pcm_s16le', folder / 'song.wav'], check=True)
-(folder / 'map.json').write_text(good)
-(folder / 'lyrics.lrc').write_text('[00:01.00]<00:01.00>One <00:02.00>two\n[00:03.00]Three\n')
-subprocess.run([sys.executable, ROOT / 'mix' / 'pack_sophia.py', WORK / 'whole.sofi', folder], check=True, stdout=subprocess.DEVNULL)
 whole = (WORK / 'whole.sofi').read_bytes()
 events = core(WORK / 'whole.sofi', 'whole')
 extras = next((e for e in events or [] if e['ev'] == 'extras'), {})

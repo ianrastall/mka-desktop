@@ -1,5 +1,4 @@
-// Messages across the MKA Player C ABI (version 1). Generated into Rust with
-// prost and into C# with Google.Protobuf during each build.
+// Messages across the MKA Player C ABI (version 1). See core_c/src/abi.c.
 //
 // Evolution: never reuse a field number; reserve removed fields and names.
 // Unknown fields are ignored. An unknown enum value in a request is rejected
