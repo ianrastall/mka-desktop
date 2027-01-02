@@ -371,13 +371,11 @@ class Context:
     def synthetic_albums(self):
         """Two generated albums, so the switching test has five."""
         made = []
-        for n, frequency in enumerate((330, 550)):
+        from silent_album import album
+        for n in range(2):
             path = self.work / f'synthetic{n}.sofi'
             if not path.exists():
-                subprocess.run(
-                    ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i',
-                     f'sine=frequency={frequency}:sample_rate=48000:duration=6000',
-                     '-ac', '1', '-c:a', 'libopus', '-b:a', '16k', '-f', 'matroska', str(path)], check=True)
+                album(path)
             made.append(str(path))
         return made
 

@@ -158,13 +158,14 @@ bool store_save(Store *s, State *state)
     bool ok = done(q);
     if (ok && state->album)
     {
+        // Opening a paused record or changing volume must not rewrite its resume point.
         q = stmt(
             db,
             "INSERT INTO album(path,title,file_size,position_ms,duration_ms,finished,last_played_utc,save_seq) "
             "VALUES(?,?,?,?,?,?,unixepoch(),1) ON CONFLICT(path) DO UPDATE SET "
             "title=excluded.title,file_size=excluded.file_size,"
             "position_ms=excluded.position_ms,duration_ms=excluded.duration_ms,finished=excluded.finished,"
-            "last_played_utc=excluded.last_played_utc,missing_since_utc=NULL,save_seq=save_seq+1");
+            "last_played_utc=excluded.last_played_utc,missing_since_utc=NULL,save_seq=save_seq+1 WHERE ?7");
         if (q)
         {
             bind_text(q, 1, v->path);
@@ -173,6 +174,7 @@ bool store_save(Store *s, State *state)
             sqlite3_bind_int64(q, 4, (int64_t)(v->position * 1000));
             sqlite3_bind_int64(q, 5, llround(v->duration * 1000));
             sqlite3_bind_int(q, 6, v->state == MKA_FINISHED || v->was_finished);
+            sqlite3_bind_int(q, 7, state->position_changed);
         }
         ok = done(q);
         if (ok)
@@ -184,7 +186,10 @@ bool store_save(Store *s, State *state)
         }
     }
     if (ok && !sqlite3_exec(db, "COMMIT", NULL, NULL, NULL))
+    {
+        state->position_changed = false;
         return true;
+    }
     sqlite3_exec(db, "ROLLBACK", NULL, NULL, NULL);
     return false;
 }

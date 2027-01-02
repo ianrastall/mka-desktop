@@ -1,4 +1,4 @@
-# Sophia 0.11.0 local checkpoint
+# Sophia 0.11.0
 
 The Windows player now builds from C17 and x64 MASM with a C++23 Qt 6 shell. CMakeLists.txt supplies the version. The external ABI 1 header and protobuf field numbers remain stable. The engine DLL is the pinned copy alongside the executable. Alternate engine_path and --engine paths no longer select a DLL. Store startup leaves unreadable and newer stores untouched, with saving disabled. No automatic corrupt-store recovery is claimed.
 
@@ -9,7 +9,12 @@ The reader accepts a Matroska album with a single 24-bit 96 kHz stereo FLAC stre
 - Oberon runner Debug and Release both passed 10/10. A clean core rebuild resolved a Debug incremental link failure. CTest covers the ABI DLL, synthetic album, 15 rejected variants, retained position and restart, CLI, view models, offscreen shell and style. Studio's 19-second Cover.sofi fixture also loaded with three chapters, three maps, five lyric cues and a 5233-byte cover.
 - Headless stage6_broken.py with seed 6011, 24 damaged albums and 22 synthetic maps passed after sorting and clipping cues and omitting empty city overrides. Godot drew all 17 eligible maps. No window or real audio output was used.
 - Windows x64 Core i7-10700, MSVC 14.52 Release, one thread. check_text.exe scanned 8 MiB of synthetic text 64 times, 12.33 ms per pass in C and 1.74 ms in SSE2 MASM. bench_project.exe validated a 9 MiB, three-song project 12 times. Matched /O2 runs averaged 46.01 ms for C and 23.07 ms for MASM. Configure with -DSOPHIA_PORTABLE=ON to force C. SSE2 is part of the Windows x64 baseline.
-- This is a development checkpoint. Full legacy client parity, long-session and power-loss testing, real hardware and installer lifecycle remain unverified. The installed and published builds are unchanged.
+- The final Debug and Release builds each passed 10/10, including the regression for reopening a paused album or changing its volume without rewriting the resume record. Final Release timings were 8.046 ms in C and 0.694 ms in MASM per 8 MiB scan, and 13.171 ms per 9 MiB project validation.
+- Three synthetic 100-minute Studio-format albums passed 272 chapter checks. The scaled resume suite passed 6 resume, 8 interrupted playback, 8 interrupted load, 4 interrupted pause, 4 interrupted seek and 41 album switching checks. One of eight exits took 4.56 seconds during concurrent setup testing, over the two-second target. All 16 isolated repeats passed.
+- A two-minute silent run crossed six songs with one Godot canvas, saved the finished position and closed in 0.47 seconds. An isolated installer with test registration passed clean install, reinstall, Start launch and uninstall, leaving its test document intact.
+- The production installer upgraded 0.10.1 to 0.11.0 in place. The six application and engine files matched the build. The Start shortcut and AppUserModelID, .sofi registration, existing .mka default and unchanged playback database passed verification. Only one player installation remained.
+- The installed player rejected all 15 malformed albums, retained playback and history and passed 12 window-close tests (slowest 0.55 seconds), startup resume, second-launch forwarding and five keyboard playback tests. The installed GUI played Studio’s Cover.sofi from start to finish using one canvas, recorded 19000 of 19000 ms as finished and closed in 0.92 seconds.
+- Playback tests used silent output and isolated data. Physical audio output, actual power loss, extended listening sessions and full legacy client parity remain unverified.
 
 ## Earlier releases
 

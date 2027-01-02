@@ -2,6 +2,7 @@
 from pathlib import Path
 import subprocess as sp
 import sys
+import sqlite3
 import json
 import tempfile
 import struct
@@ -77,5 +78,15 @@ with tempfile.TemporaryDirectory(dir=album.parent) as root:
     assert sum(e['ev'] == 'load_failed' for e in events) == len(bad), events
     assert any(e['ev'] == 'extras' and e['cover_bytes'] and e['cues'] >= 2 for e in events)
     assert any(e['ev'] == 'status' and e['path'] == str(valid) and e['pos'] == 4 for e in events)
-    assert any(e['ev'] == 'status' and e['pos'] == 4 for e in run([f'open {valid}', 'settle', 'status']))
+    def history():
+        db = sqlite3.connect(work / 'store' / 'mka-player.db')
+        try:
+            return db.execute('SELECT * FROM album').fetchall()
+        finally:
+            db.close()
+
+    before = history()
+    assert len(before) == 1
+    assert any(e['ev'] == 'status' and e['pos'] == 4 for e in run([f'open {valid}', 'settle', 'vol 55', 'settle', 'status']))
+    assert history() == before, 'reopening an album must preserve its resume record'
     print(f'{len(bad)} invalid albums rejected, playback and history retained')

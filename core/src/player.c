@@ -243,6 +243,7 @@ static void process(MkaPlayer *p, Request req)
                 v->position = 0;
             }
             v->was_finished = 0;
+            p->live.position_changed = true;
             v->state = MKA_PLAYING;
             mpv_set_property_string(m, "pause", "no");
         }
@@ -276,6 +277,7 @@ static void process(MkaPlayer *p, Request req)
             return;
         value = p->live.album->chapters[i].start;
     }
+    p->live.position_changed = true;
     v->position = fmin(v->duration, fmax(0, value));
     v->was_finished = 0;
     if (v->state == MKA_FINISHED)
@@ -309,6 +311,7 @@ static void tick(MkaPlayer *p)
     mpv_get_property(p->mpv, "eof-reached", MPV_FORMAT_FLAG, &eof);
     if (eof)
     {
+        p->live.position_changed = true;
         v->state = MKA_FINISHED;
         v->position = v->duration;
         v->was_finished = 1;
@@ -321,6 +324,7 @@ static void tick(MkaPlayer *p)
         pos != v->position)
     {
         v->position = pos;
+        p->live.position_changed = true;
         publish(p, 4, 0);
     }
     if (GetTickCount64() - p->last_save >= p->interval)

@@ -57,6 +57,7 @@ typedef struct
 {
     MkaPlayback v;
     Album *album;
+    bool position_changed;
     char input[64], output[64], driver[64];
 } State;
 struct MkaSnapshot
